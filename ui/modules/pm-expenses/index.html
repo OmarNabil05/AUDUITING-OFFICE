@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام المصروفات — Practice Management</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        .header h1 { color: #333; font-size: 2.5em; margin-bottom: 10px; }
+        .header p { color: #666; font-size: 1.1em; }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            background: #f0f0f0;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .tab-btn:hover { background: #e0e0e0; }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .stat-card h3 { color: #666; font-size: 0.9em; margin-bottom: 10px; text-transform: uppercase; }
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        .card h2 { color: #333; margin-bottom: 20px; font-size: 1.8em; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; color: #333; font-weight: 600; margin-bottom: 8px; }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #f5576c;
+        }
+        .btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4); }
+        .expense-item { padding: 20px; background: #f9f9f9; border-radius: 8px; margin-bottom: 15px; border-right: 4px solid #f5576c; }
+        .expense-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .expense-title { font-size: 1.2em; font-weight: 600; color: #333; }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        .status-draft { background: #e0e0e0; color: #333; }
+        .status-submitted { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d4edda; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+        .status-paid { background: #cfe2ff; color: #084298; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .category-badge {
+            display: inline-block;
+            padding: 8px 12px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 6px;
+            font-size: 0.85em;
+        }
+        .table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .table th { background: #f0f0f0; padding: 12px; text-align: right; border-bottom: 2px solid #ddd; }
+        .table td { padding: 12px; border-bottom: 1px solid #ddd; }
+        .table tr:hover { background: #f9f9f9; }
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .tabs { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💸 نظام المصروفات</h1>
+            <p>تسجيل وإدارة والموافقة على المصروفات</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="dashboard">📊 لوحة التحكم</button>
+            <button class="tab-btn" data-tab="expenses">📋 المصروفات</button>
+            <button class="tab-btn" data-tab="create">➕ مصروف جديد</button>
+            <button class="tab-btn" data-tab="approval">✅ الموافقات</button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div class="tab-content active" id="dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>المصروفات المعتمدة</h3>
+                    <div class="number" id="approvedTotal">0</div>
+                    <small style="color: #999;">SAR</small>
+                </div>
+                <div class="stat-card">
+                    <h3>قيد الموافقة</h3>
+                    <div class="number" id="submittedTotal">0</div>
+                    <small style="color: #999;">SAR</small>
+                </div>
+                <div class="stat-card">
+                    <h3>المرفوضة</h3>
+                    <div class="number" id="rejectedTotal">0</div>
+                    <small style="color: #999;">SAR</small>
+                </div>
+                <div class="stat-card">
+                    <h3>الإجمالي</h3>
+                    <div class="number" id="grandTotal">0</div>
+                    <small style="color: #999;">SAR</small>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>المصروفات حسب الفئة</h2>
+                <table class="table" id="categoryTable">
+                    <thead>
+                        <tr>
+                            <th>الفئة</th>
+                            <th>العدد</th>
+                            <th>الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="3" style="text-align: center;">جاري التحميل...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Expenses Tab -->
+        <div class="tab-content" id="expenses">
+            <div class="card">
+                <h2>المصروفات</h2>
+                <div style="margin-bottom: 20px; display: flex; gap: 10px;">
+                    <select id="categoryFilter" style="padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; width: 200px;">
+                        <option value="">جميع الفئات</option>
+                        <option value="office_supplies">مستلزمات المكتب</option>
+                        <option value="utilities">الخدمات</option>
+                        <option value="travel">السفر</option>
+                        <option value="meals">الطعام والشراب</option>
+                        <option value="other">أخرى</option>
+                    </select>
+                    <select id="statusFilter" style="padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; width: 200px;">
+                        <option value="">جميع الحالات</option>
+                        <option value="draft">مسودة</option>
+                        <option value="submitted">قيد الموافقة</option>
+                        <option value="approved">معتمد</option>
+                        <option value="rejected">مرفوض</option>
+                    </select>
+                </div>
+                <div id="expensesList">
+                    <div style="text-align: center; padding: 40px; color: #999;">جاري التحميل...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Tab -->
+        <div class="tab-content" id="create">
+            <div class="card">
+                <h2>➕ إضافة مصروف جديد</h2>
+                <form id="expenseForm">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="empId">معرف الموظف</label>
+                            <input type="number" id="empId" required placeholder="رقم الموظف">
+                        </div>
+                        <div class="form-group">
+                            <label for="expCategory">الفئة</label>
+                            <select id="expCategory" required>
+                                <option value="">اختر الفئة</option>
+                                <option value="office_supplies">مستلزمات المكتب</option>
+                                <option value="utilities">الخدمات (كهرباء، مياه)</option>
+                                <option value="salaries">الرواتب</option>
+                                <option value="rent">الإيجار</option>
+                                <option value="travel">السفر والانتقال</option>
+                                <option value="meals">الطعام والشراب</option>
+                                <option value="training">التدريب</option>
+                                <option value="maintenance">الصيانة</option>
+                                <option value="insurance">التأمين</option>
+                                <option value="other">أخرى</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="expAmount">المبلغ</label>
+                            <input type="number" id="expAmount" step="0.01" required placeholder="المبلغ">
+                        </div>
+                        <div class="form-group">
+                            <label for="expDate">تاريخ المصروف</label>
+                            <input type="date" id="expDate" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expDesc">البيان</label>
+                        <input type="text" id="expDesc" required placeholder="وصف المصروف">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expNotes">ملاحظات</label>
+                        <textarea id="expNotes" placeholder="ملاحظات إضافية..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn">💾 حفظ المصروف</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Approval Tab -->
+        <div class="tab-content" id="approval">
+            <div class="card">
+                <h2>✅ المصروفات قيد الموافقة</h2>
+                <div id="approvalList">
+                    <div style="text-align: center; padding: 40px; color: #999;">جاري التحميل...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:3333';
+        const EMPLOYEE_ID = 1;
+
+        // Initialize
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+                
+                if (btn.dataset.tab === 'dashboard') loadStats();
+                if (btn.dataset.tab === 'expenses') loadExpenses();
+                if (btn.dataset.tab === 'approval') loadApprovalList();
+            });
+        });
+
+        document.getElementById('expDate').valueAsDate = new Date();
+
+        loadStats();
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/api/expenses/stats/summary`);
+                const data = await response.json();
+                if (data.status === 'success') {
+                    document.getElementById('approvedTotal').textContent = data.data.totals.approved.toFixed(2);
+                    document.getElementById('submittedTotal').textContent = data.data.totals.submitted.toFixed(2);
+                    document.getElementById('rejectedTotal').textContent = data.data.totals.rejected.toFixed(2);
+                    document.getElementById('grandTotal').textContent = data.data.totals.grand_total.toFixed(2);
+                    
+                    // Fill category table
+                    const tbody = document.querySelector('#categoryTable tbody');
+                    const rows = Object.entries(data.data.by_category).map(([cat, info]) => `
+                        <tr>
+                            <td>${cat}</td>
+                            <td>${info.count}</td>
+                            <td>${info.total.toFixed(2)} SAR</td>
+                        </tr>
+                    `).join('');
+                    tbody.innerHTML = rows || '<tr><td colspan="3">لا توجد بيانات</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function loadExpenses() {
+            try {
+                const category = document.getElementById('categoryFilter')?.value || '';
+                const status = document.getElementById('statusFilter')?.value || '';
+                let url = `${API_BASE}/api/expenses/?employee_id=${EMPLOYEE_ID}`;
+                if (category) url += `&category=${category}`;
+                if (status) url += `&status=${status}`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data.status === 'success' && data.data.length > 0) {
+                    const html = data.data.map(exp => `
+                        <div class="expense-item">
+                            <div class="expense-header">
+                                <div>
+                                    <div class="expense-title">${exp.description}</div>
+                                    <span class="category-badge">${exp.category}</span>
+                                </div>
+                                <span class="status-badge status-${exp.status}">${exp.status}</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px;">
+                                <div><small style="color: #999;">المبلغ</small><br><strong>${exp.amount.toFixed(2)} SAR</strong></div>
+                                <div><small style="color: #999;">التاريخ</small><br><strong>${new Date(exp.created_at).toLocaleDateString('ar-SA')}</strong></div>
+                            </div>
+                        </div>
+                    `).join('');
+                    document.getElementById('expensesList').innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function loadApprovalList() {
+            try {
+                const response = await fetch(`${API_BASE}/api/expenses/?status=submitted`);
+                const data = await response.json();
+                if (data.status === 'success' && data.data.length > 0) {
+                    const html = data.data.map(exp => `
+                        <div class="expense-item">
+                            <div class="expense-header">
+                                <div>
+                                    <div class="expense-title">${exp.description}</div>
+                                    <span class="category-badge">${exp.category}</span>
+                                </div>
+                                <div style="display: flex; gap: 10px;">
+                                    <button class="btn" style="width: auto;" onclick="approveExpense(${exp.id})">✅ موافقة</button>
+                                    <button class="btn" style="width: auto; background: #dc3545;" onclick="rejectExpense(${exp.id})">❌ رفض</button>
+                                </div>
+                            </div>
+                            <div style="margin-top: 10px;">
+                                <small style="color: #999;">المبلغ: <strong>${exp.amount.toFixed(2)} SAR</strong></small>
+                            </div>
+                        </div>
+                    `).join('');
+                    document.getElementById('approvalList').innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function approveExpense(expenseId) {
+            try {
+                const response = await fetch(`${API_BASE}/api/expenses/${expenseId}/approval`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ expense_id: expenseId, action: 'approve' })
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    alert('✅ تم الموافقة على المصروف');
+                    loadApprovalList();
+                    loadStats();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function rejectExpense(expenseId) {
+            const reason = prompt('السبب:');
+            if (!reason) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/expenses/${expenseId}/approval`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ expense_id: expenseId, action: 'reject', approval_notes: reason })
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    alert('✅ تم رفض المصروف');
+                    loadApprovalList();
+                    loadStats();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const payload = {
+                employee_id: parseInt(document.getElementById('empId').value),
+                category: document.getElementById('expCategory').value,
+                amount: parseFloat(document.getElementById('expAmount').value),
+                expense_date: document.getElementById('expDate').value,
+                description: document.getElementById('expDesc').value,
+                notes: document.getElementById('expNotes').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/expenses/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    alert('✅ تم تسجيل المصروف بنجاح');
+                    e.target.reset();
+                    document.getElementById('expDate').valueAsDate = new Date();
+                    loadStats();
+                } else {
+                    alert('❌ خطأ: ' + data.detail);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ حدث خطأ');
+            }
+        });
+
+        document.getElementById('categoryFilter')?.addEventListener('change', loadExpenses);
+        document.getElementById('statusFilter')?.addEventListener('change', loadExpenses);
+    </script>
+</body>
+</html>

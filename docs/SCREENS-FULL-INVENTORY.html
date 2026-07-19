@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جرد كامل للشاشات — Practice Management</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 20px; background: #f8fafc; }
+        h1 { color: #1a365d; }
+        h2 { color: #2c5282; margin-top: 30px; }
+        table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+        th, td { padding: 12px; text-align: right; border: 1px solid #e2e8f0; }
+        th { background: #1a365d; color: white; }
+        .w { color: #2b6cb0; } .m { color: #276749; } .t { color: #c05621; }
+        .wf { background: #fff5f5; } .em { background: #faf5ff; }
+    </style>
+</head>
+<body>
+
+<h1>📋 جرد كامل لجميع الشاشات والنوافذ</h1>
+<p><strong>مكتب ضخم 100+ موظف | 2000+ عميل | Enterprise</strong></p>
+
+<!-- ========== DASHBOARDS ========== -->
+<h2>1. لوحات التحكم (6 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>Web</th><th>Mobile</th><th>الوظائف الأساسية</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Executive Dashboard</td><td>/dashboard/executive</td><td class="w">✓</td><td>-</td><td>إجمالي العملاء، إيرادات، مخاطر، إنتاجية</td></tr>
+<tr><td>2</td><td>Operations Dashboard</td><td>/dashboard/operations</td><td class="w">✓</td><td class="m">✓</td><td>المهام، Heatmap، بانتظار الموافقة</td></tr>
+<tr><td>3</td><td>Risk Dashboard</td><td>/dashboard/risk</td><td class="w">✓</td><td>-</td><td>Risk Score، SLA، تأخيرات</td></tr>
+<tr><td>4</td><td>Revenue & Billing Dashboard</td><td>/dashboard/revenue</td><td class="w">✓</td><td>-</td><td>فواتير، تحصيلات، ربحية</td></tr>
+<tr><td>5</td><td>Compliance Status Board</td><td>/dashboard/compliance</td><td class="w">✓</td><td>-</td><td>e-Invoice، ETA، تنبيهات تشريعية</td></tr>
+<tr><td>6</td><td>Deadlines Radar</td><td>/dashboard/deadlines</td><td class="w">✓</td><td class="m">✓</td><td>حرج/أحمر، إشعارات</td></tr>
+</tbody>
+</table>
+
+<!-- ========== CLIENTS ========== -->
+<h2>2. وحدة العملاء (28 شاشة)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Client List</td><td>/clients</td><td class="w">✓</td><td class="m">✓</td><td>قائمة، فلترة، بحث</td></tr>
+<tr><td>2</td><td>Client Add/New</td><td>/clients/new</td><td class="w">✓</td><td>-</td><td>نموذج إضافة عميل</td></tr>
+<tr><td>3</td><td>Client Profile — Overview</td><td>/clients/{id}</td><td class="w">✓</td><td class="m">✓</td><td>بيانات، مخاطر، SLA</td></tr>
+<tr><td>4</td><td>Client — Contracts List</td><td>/clients/{id}/contracts</td><td class="w">✓</td><td>-</td><td>عرض العقود</td></tr>
+<tr><td>5</td><td>Client — Contract Add/Edit</td><td>/clients/{id}/contracts/new</td><td class="w">✓</td><td>-</td><td>إضافة/تعديل عقد</td></tr>
+<tr><td>6</td><td>Client — Tax Center</td><td>/clients/{id}/tax</td><td class="w">✓</td><td>-</td><td>VAT، كسب عمل، مرتبات، إلخ</td></tr>
+<tr><td>7</td><td>Client — VAT Declaration</td><td>/clients/{id}/tax/vat/{period}</td><td class="w">✓</td><td>-</td><td>إقرار ضريبة مبيعات</td></tr>
+<tr><td>8</td><td>Client — Income Tax</td><td>/clients/{id}/tax/income</td><td class="w">✓</td><td>-</td><td>كسب عمل</td></tr>
+<tr><td>9</td><td>Client — Accounting</td><td>/clients/{id}/accounting</td><td class="w">✓</td><td>-</td><td>ميزان، قيود، تقارير</td></tr>
+<tr><td>10</td><td>Client — Audit Plan</td><td>/clients/{id}/audit/plan</td><td class="w">✓</td><td>-</td><td>خطة مراجعة</td></tr>
+<tr><td>11</td><td>Client — Audit Working Papers</td><td>/clients/{id}/audit/papers</td><td class="w">✓</td><td>-</td><td>أوراق عمل</td></tr>
+<tr><td>12</td><td>Client — Audit Report</td><td>/clients/{id}/audit/report</td><td class="w">✓</td><td>-</td><td>إصدار تقرير</td></tr>
+<tr><td>13</td><td>Client — Missions List</td><td>/clients/{id}/missions</td><td class="w">✓</td><td class="m">✓</td><td>مأموريات العميل</td></tr>
+<tr><td>14</td><td>Client — Mission Create/Edit</td><td>/clients/{id}/missions/new</td><td class="w">✓</td><td class="m">✓</td><td>إنشاء/تعديل مأمورية</td></tr>
+<tr><td>15</td><td>Client — Mission Protocol</td><td>/clients/{id}/missions/{mid}/protocol</td><td class="w">✓</td><td class="m">✓</td><td>كتابة محضر</td></tr>
+<tr><td>16</td><td>Client — Sessions List</td><td>/clients/{id}/sessions</td><td class="w">✓</td><td class="m">✓</td><td>جلسات العميل</td></tr>
+<tr><td>17</td><td>Client — Session Create/Edit</td><td>/clients/{id}/sessions/new</td><td class="w">✓</td><td class="m">✓</td><td>جلسة جديدة</td></tr>
+<tr><td>18</td><td>Client — Documents Vault</td><td>/clients/{id}/documents</td><td class="w">✓</td><td class="m">✓</td><td>مستندات العميل</td></tr>
+<tr><td>19</td><td>Client — Document Upload</td><td>/clients/{id}/documents/upload</td><td class="w">✓</td><td class="m">✓</td><td>رفع مستند</td></tr>
+<tr><td>20</td><td>Client — Document Viewer</td><td>/clients/{id}/documents/{docId}</td><td class="w">✓</td><td class="m">✓</td><td>عرض/مراجعة مستند</td></tr>
+<tr><td>21</td><td>Client — Communications</td><td>/clients/{id}/communications</td><td class="w">✓</td><td>-</td><td>إيميلات، واتساب، مكالمات</td></tr>
+<tr><td>22</td><td>Client — Billing</td><td>/clients/{id}/billing</td><td class="w">✓</td><td>-</td><td>أتعاب، فواتير، تحصيل</td></tr>
+<tr><td>23</td><td>Client — Activity Timeline</td><td>/clients/{id}/timeline</td><td class="w">✓</td><td class="m">✓</td><td>Digital Twin</td></tr>
+<tr><td>24</td><td>Client — ETA Status</td><td>/clients/{id}/compliance</td><td class="w">✓</td><td>-</td><td>حالة e-Invoice/e-Receipt</td></tr>
+<tr><td>25</td><td>Client — Request Pack (Portal)</td><td>/clients/{id}/requests</td><td class="w">✓</td><td>-</td><td>طلبات محددة للعميل</td></tr>
+<tr><td>26</td><td>Client — Notes & Memos</td><td>/clients/{id}/notes</td><td class="w">✓</td><td>-</td><td>ملاحظات داخلية</td></tr>
+<tr><td>27</td><td>Client — Permissions</td><td>/clients/{id}/permissions</td><td class="w">✓</td><td>-</td><td>صلاحيات الملف</td></tr>
+<tr><td>28</td><td>Client — Risk Score Detail</td><td>/clients/{id}/risk</td><td class="w">✓</td><td>-</td><td>تفاصيل مؤشر المخاطر</td></tr>
+</tbody>
+</table>
+
+<!-- ========== TASKS ========== -->
+<h2>3. المهام والـ Workflows (12 شاشة)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Task Board — Kanban</td><td>/tasks/board</td><td class="w">✓</td><td class="m">✓</td><td>لوحة Kanban</td></tr>
+<tr><td>2</td><td>Task Board — Gantt</td><td>/tasks/gantt</td><td class="w">✓</td><td>-</td><td>مخطط Gantt</td></tr>
+<tr><td>3</td><td>Task List (Filtered)</td><td>/tasks</td><td class="w">✓</td><td class="m">✓</td><td>قائمة مهام مع فلترة</td></tr>
+<tr><td>4</td><td>Task Detail</td><td>/tasks/{id}</td><td class="w">✓</td><td class="m">✓</td><td>تفاصيل المهمة</td></tr>
+<tr><td>5</td><td>Task Create</td><td>/tasks/new</td><td class="w">✓</td><td class="m">✓</td><td>إنشاء مهمة</td></tr>
+<tr><td>6</td><td>Task Approve/Review</td><td>/tasks/{id}/review</td><td class="w">✓</td><td class="m">✓</td><td>موافقة/مراجعة</td></tr>
+<tr><td>7</td><td>Workflow Templates List</td><td>/workflows</td><td class="w">✓</td><td>-</td><td>قوالب الورك فلو</td></tr>
+<tr><td>8</td><td>Workflow Template Edit</td><td>/workflows/{id}/edit</td><td class="w">✓</td><td>-</td><td>تعديل قالب</td></tr>
+<tr><td>9</td><td>Assignment Engine</td><td>/tasks/assign</td><td class="w">✓</td><td>-</td><td>توزيع تلقائي</td></tr>
+<tr><td>10</td><td>SLA Monitor</td><td>/tasks/sla</td><td class="w">✓</td><td>-</td><td>مراقبة SLA</td></tr>
+<tr><td>11</td><td>Escalation Queue</td><td>/tasks/escalations</td><td class="w">✓</td><td class="m">✓</td><td>المهام المُصعّدة</td></tr>
+<tr><td>12</td><td>My Tasks (Personnel)</td><td>/tasks/mine</td><td class="w">✓</td><td class="m">✓</td><td>مهامي</td></tr>
+</tbody>
+</table>
+
+<!-- ========== CALENDAR ========== -->
+<h2>4. التقويم (8 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Personal Calendar</td><td>/calendar</td><td class="w">✓</td><td class="m">✓</td><td>تقويم شخصي</td></tr>
+<tr><td>2</td><td>Department Calendar</td><td>/calendar/department</td><td class="w">✓</td><td>-</td><td>تقويم القسم</td></tr>
+<tr><td>3</td><td>Client Calendar</td><td>/calendar/client/{id}</td><td class="w">✓</td><td>-</td><td>تقويم عميل</td></tr>
+<tr><td>4</td><td>Sessions Calendar</td><td>/calendar/sessions</td><td class="w">✓</td><td class="m">✓</td><td>جلسات</td></tr>
+<tr><td>5</td><td>Authority Calendar</td><td>/calendar/authority</td><td class="w">✓</td><td>-</td><td>مصلحة</td></tr>
+<tr><td>6</td><td>Event Create/Edit</td><td>/calendar/event/new</td><td class="w">✓</td><td class="m">✓</td><td>إضافة موعد</td></tr>
+<tr><td>7</td><td>Conflict Detection</td><td>/calendar/conflicts</td><td class="w">✓</td><td>-</td><td>تعارضات</td></tr>
+<tr><td>8</td><td>Sync Settings</td><td>/calendar/sync</td><td class="w">✓</td><td>-</td><td>Google/Outlook</td></tr>
+</tbody>
+</table>
+
+<!-- ========== DOCUMENTS ========== -->
+<h2>5. المستندات (6 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Global Document Search</td><td>/documents</td><td class="w">✓</td><td>-</td><td>بحث عام</td></tr>
+<tr><td>2</td><td>Document OCR/Classify</td><td>/documents/ocr</td><td class="w">✓</td><td>-</td><td>OCR، تصنيف</td></tr>
+<tr><td>3</td><td>Document Compare</td><td>/documents/compare</td><td class="w">✓</td><td>-</td><td>مقارنة مستندات</td></tr>
+<tr><td>4</td><td>Document Version History</td><td>/documents/{id}/versions</td><td class="w">✓</td><td>-</td><td>سجل الإصدارات</td></tr>
+<tr><td>5</td><td>Audit Trail (Document)</td><td>/documents/{id}/audit</td><td class="w">✓</td><td>-</td><td>مين فتح/عدّل</td></tr>
+<tr><td>6</td><td>Duplicate Detection</td><td>/documents/duplicates</td><td class="w">✓</td><td>-</td><td>كشف تكرار</td></tr>
+</tbody>
+</table>
+
+<!-- ========== COMMUNICATIONS ========== -->
+<h2>6. الاتصالات والإيميلات (10 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>Email</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr class="em"><td>1</td><td>Email Inbox (Integrated)</td><td>/communications/email</td><td class="w">✓</td><td>-</td><td>✓</td><td>صندوق داخلي</td></tr>
+<tr class="em"><td>2</td><td>Email Compose</td><td>/communications/email/compose</td><td class="w">✓</td><td>-</td><td>✓</td><td>كتابة إيميل</td></tr>
+<tr class="em"><td>3</td><td>Email Link to Client</td><td>/communications/email/link</td><td class="w">✓</td><td>-</td><td>✓</td><td>ربط بالعميل</td></tr>
+<tr class="em"><td>4</td><td>Email → Task</td><td>/communications/email/to-task</td><td class="w">✓</td><td>-</td><td>✓</td><td>تحويل إلى مهمة</td></tr>
+<tr><td>5</td><td>Email Templates</td><td>/communications/templates</td><td class="w">✓</td><td>-</td><td>✓</td><td>قوالب جاهزة</td></tr>
+<tr><td>6</td><td>WhatsApp Messages</td><td>/communications/whatsapp</td><td class="w">✓</td><td class="m">✓</td><td>-</td><td>رسائل واتساب</td></tr>
+<tr><td>7</td><td>Client Portal (External)</td><td>/portal</td><td class="w">✓</td><td class="m">✓</td><td>-</td><td>بوابة العميل</td></tr>
+<tr><td>8</td><td>Portal — Upload Documents</td><td>/portal/upload</td><td class="w">✓</td><td class="m">✓</td><td>-</td><td>رفع من البوابة</td></tr>
+<tr><td>9</td><td>Portal — eSign</td><td>/portal/sign</td><td class="w">✓</td><td class="m">✓</td><td>-</td><td>توقيع إلكتروني</td></tr>
+<tr><td>10</td><td>Communication Timeline</td><td>/communications/timeline</td><td class="w">✓</td><td>-</td><td>✓</td><td>سجل كامل</td></tr>
+</tbody>
+</table>
+
+<!-- ========== HR ========== -->
+<h2>7. الموارد البشرية (12 شاشة)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Employee List</td><td>/hr/employees</td><td class="w">✓</td><td>-</td><td>قائمة الموظفين</td></tr>
+<tr><td>2</td><td>Employee Profile</td><td>/hr/employees/{id}</td><td class="w">✓</td><td>-</td><td>ملف موظف</td></tr>
+<tr><td>3</td><td>Employee Roles & Permissions</td><td>/hr/employees/{id}/roles</td><td class="w">✓</td><td>-</td><td>أدوار وصلاحيات</td></tr>
+<tr><td>4</td><td>Capacity Planning</td><td>/hr/capacity</td><td class="w">✓</td><td>-</td><td>تخطيط الأحمال</td></tr>
+<tr><td>5</td><td>Workload Heatmap</td><td>/hr/heatmap</td><td class="w">✓</td><td>-</td><td>خريطة الضغط</td></tr>
+<tr><td>6</td><td>Attendance</td><td>/hr/attendance</td><td class="w">✓</td><td class="m">✓</td><td>الحضور</td></tr>
+<tr><td>7</td><td>Field Tracking (Missions)</td><td>/hr/field</td><td class="w">✓</td><td class="m">✓</td><td>تتبع ميداني</td></tr>
+<tr><td>8</td><td>KPI Dashboard</td><td>/hr/kpi</td><td class="w">✓</td><td>-</td><td>مؤشرات الأداء</td></tr>
+<tr><td>9</td><td>Burnout Indicator</td><td>/hr/burnout</td><td class="w">✓</td><td>-</td><td>مؤشر الإجهاد</td></tr>
+<tr><td>10</td><td>Training & Certifications</td><td>/hr/training</td><td class="w">✓</td><td>-</td><td>تدريب وشهادات</td></tr>
+<tr><td>11</td><td>Performance Review</td><td>/hr/reviews</td><td class="w">✓</td><td>-</td><td>تقييم الأداء</td></tr>
+<tr><td>12</td><td>RBAC Matrix (Admin)</td><td>/hr/permissions</td><td class="w">✓</td><td>-</td><td>مصفوفة الصلاحيات</td></tr>
+</tbody>
+</table>
+
+<!-- ========== BILLING ========== -->
+<h2>8. الفوترة والمالية (10 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Time Tracking</td><td>/billing/time</td><td class="w">✓</td><td class="m">✓</td><td>تسجيل وقت</td></tr>
+<tr><td>2</td><td>Invoices List</td><td>/billing/invoices</td><td class="w">✓</td><td>-</td><td>قائمة الفواتير</td></tr>
+<tr><td>3</td><td>Invoice Create/Edit</td><td>/billing/invoices/new</td><td class="w">✓</td><td>-</td><td>إصدار فاتورة</td></tr>
+<tr><td>4</td><td>Receipts (سندات قبض)</td><td>/billing/receipts</td><td class="w">✓</td><td>-</td><td>سندات القبض</td></tr>
+<tr><td>5</td><td>Contracts (Fee Structure)</td><td>/billing/contracts</td><td class="w">✓</td><td>-</td><td>Fixed Fee, Retainer</td></tr>
+<tr><td>6</td><td>Revenue Forecast</td><td>/billing/forecast</td><td class="w">✓</td><td>-</td><td>توقعات الإيرادات</td></tr>
+<tr><td>7</td><td>Collection Dashboard</td><td>/billing/collections</td><td class="w">✓</td><td>-</td><td>التحصيلات</td></tr>
+<tr><td>8</td><td>Profitability per Client</td><td>/billing/profitability</td><td class="w">✓</td><td>-</td><td>ربحية العميل</td></tr>
+<tr><td>9</td><td>Auto Invoicing Settings</td><td>/billing/auto</td><td class="w">✓</td><td>-</td><td>إعدادات تلقائية</td></tr>
+<tr><td>10</td><td>Tax Documents (ETA)</td><td>/billing/eta</td><td class="w">✓</td><td>-</td><td>تكامل الفواتير ETA</td></tr>
+</tbody>
+</table>
+
+<!-- ========== COMPLIANCE ========== -->
+<h2>9. الامتثال مصر (6 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ETA API Status</td><td>/compliance/eta</td><td class="w">✓</td><td>-</td><td>حالة التكامل</td></tr>
+<tr><td>2</td><td>e-Invoice / e-Receipt Matrix</td><td>/compliance/matrix</td><td class="w">✓</td><td>-</td><td>مصفوفة الالتزام</td></tr>
+<tr><td>3</td><td>Rule Engine</td><td>/compliance/rules</td><td class="w">✓</td><td>-</td><td>قواعد قابلة للتحديث</td></tr>
+<tr><td>4</td><td>Legislative Alerts</td><td>/compliance/alerts</td><td class="w">✓</td><td>-</td><td>تنبيهات تشريعية</td></tr>
+<tr><td>5</td><td>Code Tracking</td><td>/compliance/codes</td><td class="w">✓</td><td>-</td><td>متابعة الأكواد</td></tr>
+<tr><td>6</td><td>Compliance Report per Client</td><td>/compliance/report</td><td class="w">✓</td><td>-</td><td>تقارير الامتثال</td></tr>
+</tbody>
+</table>
+
+<!-- ========== AI ========== -->
+<h2>10. AI Copilot (5 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>AI Assistant Panel</td><td>/ai/assistant</td><td class="w">✓</td><td class="m">✓</td><td>لوحة مساعد</td></tr>
+<tr><td>2</td><td>Client Summary (AI)</td><td>/ai/summary</td><td class="w">✓</td><td>-</td><td>تلخيص ملف العميل</td></tr>
+<tr><td>3</td><td>Next Step Suggestion</td><td>/ai/next-step</td><td class="w">✓</td><td>-</td><td>اقتراح الخطوة التالية</td></tr>
+<tr><td>4</td><td>Risk Analysis (AI)</td><td>/ai/risk</td><td class="w">✓</td><td>-</td><td>تحليل مخاطر</td></tr>
+<tr><td>5</td><td>Draft Responses</td><td>/ai/drafts</td><td class="w">✓</td><td>-</td><td>مسودة رسائل</td></tr>
+</tbody>
+</table>
+
+<!-- ========== REPORTS ========== -->
+<h2>11. التقارير والتحليلات (8 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Reports Home</td><td>/reports</td><td class="w">✓</td><td>-</td><td>صفحة التقارير</td></tr>
+<tr><td>2</td><td>Operational KPIs</td><td>/reports/operational</td><td class="w">✓</td><td>-</td><td>مؤشرات تشغيلية</td></tr>
+<tr><td>3</td><td>Financial KPIs</td><td>/reports/financial</td><td class="w">✓</td><td>-</td><td>مؤشرات مالية</td></tr>
+<tr><td>4</td><td>Risk Matrix</td><td>/reports/risk</td><td class="w">✓</td><td>-</td><td>مصفوفة المخاطر</td></tr>
+<tr><td>5</td><td>Season Load Prediction</td><td>/reports/season</td><td class="w">✓</td><td>-</td><td>توقع ضغط الموسم</td></tr>
+<tr><td>6</td><td>Cashflow Forecast</td><td>/reports/cashflow</td><td class="w">✓</td><td>-</td><td>توقعات التدفق النقدي</td></tr>
+<tr><td>7</td><td>Employee Performance</td><td>/reports/employees</td><td class="w">✓</td><td>-</td><td>أداء الموظفين</td></tr>
+<tr><td>8</td><td>Daily Performance Report</td><td>/reports/daily</td><td class="w">✓</td><td class="m">✓</td><td>تقرير يومي</td></tr>
+</tbody>
+</table>
+
+<!-- ========== ADMIN ========== -->
+<h2>12. الإدارة والإعدادات (10 شاشات)</h2>
+<table>
+<thead><tr><th>#</th><th>الشاشة</th><th>المسار</th><th>W</th><th>M</th><th>الوصف</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Users Management</td><td>/admin/users</td><td class="w">✓</td><td>-</td><td>إدارة المستخدمين</td></tr>
+<tr><td>2</td><td>Roles & Permissions</td><td>/admin/roles</td><td class="w">✓</td><td>-</td><td>الأدوار والصلاحيات</td></tr>
+<tr><td>3</td><td>Audit Logs</td><td>/admin/audit</td><td class="w">✓</td><td>-</td><td>سجل التدقيق</td></tr>
+<tr><td>4</td><td>2FA Settings</td><td>/admin/security</td><td class="w">✓</td><td>-</td><td>إعدادات الأمان</td></tr>
+<tr><td>5</td><td>Backup & Recovery</td><td>/admin/backup</td><td class="w">✓</td><td>-</td><td>نسخ احتياطي</td></tr>
+<tr><td>6</td><td>Integrations (API)</td><td>/admin/integrations</td><td class="w">✓</td><td>-</td><td>التكاملات</td></tr>
+<tr><td>7</td><td>Notification Settings</td><td>/admin/notifications</td><td class="w">✓</td><td>-</td><td>إعدادات الإشعارات</td></tr>
+<tr><td>8</td><td>Geo Restriction</td><td>/admin/geo</td><td class="w">✓</td><td>-</td><td>تقييد جغرافي</td></tr>
+<tr><td>9</td><td>System Health</td><td>/admin/health</td><td class="w">✓</td><td>-</td><td>صحة النظام</td></tr>
+<tr><td>10</td><td>Ops Room (Large Screen)</td><td>/ops</td><td class="w">✓</td><td>-</td><td>غرفة العمليات</td></tr>
+</tbody>
+</table>
+
+<!-- TOTAL -->
+<h2>📊 الإجمالي النهائي</h2>
+<table>
+<thead><tr><th>الموديول</th><th>عدد الشاشات</th></tr></thead>
+<tbody>
+<tr><td>Dashboards</td><td>6</td></tr>
+<tr><td>Clients</td><td>28</td></tr>
+<tr><td>Tasks & Workflows</td><td>12</td></tr>
+<tr><td>Calendar</td><td>8</td></tr>
+<tr><td>Documents</td><td>6</td></tr>
+<tr><td>Communications</td><td>10</td></tr>
+<tr><td>HR</td><td>12</td></tr>
+<tr><td>Billing</td><td>10</td></tr>
+<tr><td>Compliance</td><td>6</td></tr>
+<tr><td>AI Copilot</td><td>5</td></tr>
+<tr><td>Reports</td><td>8</td></tr>
+<tr><td>Admin</td><td>10</td></tr>
+<tr><td><strong>الإجمالي</strong></td><td><strong>~121 شاشة</strong></td></tr>
+</tbody>
+</table>
+
+<p><strong>Web:</strong> معظم الشاشات | <strong>Mobile:</strong> ~25 شاشة | <strong>Email Integration:</strong> 5 شاشات</p>
+
+</body>
+</html>

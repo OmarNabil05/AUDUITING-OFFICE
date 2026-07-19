@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>دليل جداول إكسترا</title>
+  <style>
+    body{font-family:'Segoe UI',sans-serif;margin:20px;background:#f8fafc;color:#1e293b;}
+    h1{color:#0d47a1;}
+    .alert{background:#fff3cd;border:1px solid #ffc107;padding:12px;border-radius:8px;margin:15px 0;}
+    table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);}
+    th,td{padding:12px;text-align:right;border:1px solid #e2e8f0;}
+    th{background:#0d47a1;color:#fff;}
+    tr:nth-child(even){background:#f8fafc;}
+  </style>
+</head>
+<body>
+  <h1>دليل جداول إكسترا — مرجع صحيح</h1>
+  <div class="alert"><strong>مهم:</strong> TBL016 = العملاء/الأطراف (ليس الحسابات!) | TBL004 = دليل الحسابات</div>
+
+  <h2>الجداول الأساسية</h2>
+  <table>
+    <thead><tr><th>الجدول</th><th>الدور بالعربي</th><th>الدور بالإنجليزي</th></tr></thead>
+    <tbody>
+      <tr><td>TBL001</td><td>العملات</td><td>Currencies</td></tr>
+      <tr><td><strong>TBL004</strong></td><td><strong>دليل الحسابات</strong></td><td>Chart of Accounts</td></tr>
+      <tr><td><strong>TBL005</strong></td><td><strong>مراكز التكلفة</strong></td><td>Cost Centers</td></tr>
+      <tr><td>TBL006</td><td>مجموعات المنتجات/الخدمات</td><td>Product/Service Groups</td></tr>
+      <tr><td>TBL007</td><td>المنتجات/الخدمات</td><td>Products/Services</td></tr>
+      <tr><td>TBL008</td><td>المستودعات</td><td>Warehouses</td></tr>
+      <tr><td>TBL009</td><td>أنواع القيود</td><td>Entry Types (صرف/قبض/قيد)</td></tr>
+      <tr><td>TBL010</td><td>رأس السند</td><td>Bond Header</td></tr>
+      <tr><td>TBL011</td><td>رأس القيد</td><td>Entry Header</td></tr>
+      <tr><td>TBL012</td><td>تفاصيل القيد</td><td>Entry Details</td></tr>
+      <tr><td>TBL015</td><td>مجموعات العملاء</td><td>Agent Groups</td></tr>
+      <tr><td><strong>TBL016</strong></td><td><strong>العملاء/الأطراف</strong></td><td>Agents (Customers/Vendors)</td></tr>
+      <tr><td>TBL020</td><td>أنواع الفواتير</td><td>Invoice Types</td></tr>
+      <tr><td>TBL022</td><td>رأس الفاتورة</td><td>Invoice Header</td></tr>
+      <tr><td>TBL023</td><td>تفاصيل الفاتورة</td><td>Invoice Details</td></tr>
+      <tr><td>TBL038</td><td>تفاصيل السند</td><td>Bond Details</td></tr>
+      <tr><td>TBL049</td><td>المشاريع</td><td>Projects</td></tr>
+      <tr><td>TBL050</td><td>الفروع</td><td>Branches</td></tr>
+    </tbody>
+  </table>
+
+  <h2>الفرق الجوهري</h2>
+  <p><strong>TBL004 (الحسابات):</strong> الحسابات المحاسبية — بنك، مدينون، موردون، إيرادات...</p>
+  <p><strong>TBL016 (العملاء):</strong> الأشخاص/الجهات — العملاء والموردين الذين نتعامل معهم.</p>
+  <p>العميل (TBL016) له حساب مدينون (TBL004) في القيود — لا تُخلط بينهما.</p>
+</body>
+</html>

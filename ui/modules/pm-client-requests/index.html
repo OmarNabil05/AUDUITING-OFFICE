@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طلبات العملاء — نظام تشغيلي المكتب</title>
+    <link rel="stylesheet" href="/static/theme.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma; background: #f5f5f5; }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        header h1 { font-size: 28px; margin-bottom: 8px; }
+        header p { opacity: 0.9; font-size: 14px; }
+        
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-right: 4px solid #667eea;
+        }
+        
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+        }
+        
+        .request-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+        }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-document { background: #e3f2fd; color: #1976d2; }
+        .badge-consultation { background: #fce4ec; color: #c2185b; }
+        .badge-analysis { background: #e0f2f1; color: #00897b; }
+        .badge-service { background: #fff3e0; color: #e65100; }
+        
+        .badge-pending { background: #fff3e0; color: #f57c00; }
+        .badge-converted { background: #e8f5e9; color: #388e3c; }
+        
+        .request-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .description {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #555;
+        }
+        
+        .request-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .action-btn:hover { background: #667eea; color: white; border-color: #667eea; }
+        .action-btn.danger:hover { background: #d32f2f; border-color: #d32f2f; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        button.btn-primary {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        button.btn-primary:hover { background: #5568d3; }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+        
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        
+        .form-container {
+            max-width: 450px;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📬 طلبات العملاء</h1>
+        <p>إدارة طلبات العملاء والمتابعة والتحويل إلى مهام</p>
+    </header>
+    
+    <div class="container">
+        <div class="form-container">
+            <h3 style="margin-bottom: 16px;">طلب جديد</h3>
+            <form onsubmit="createRequest(event)">
+                <div class="form-group">
+                    <label>العميل *</label>
+                    <select id="clientId" required>
+                        <option value="">اختر العميل</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>نوع الطلب *</label>
+                    <select id="requestType" required>
+                        <option value="">اختر النوع</option>
+                        <option value="document">📄 مستند</option>
+                        <option value="consultation">💬 استشارة</option>
+                        <option value="analysis">📊 تحليل</option>
+                        <option value="service">🔧 خدمة</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>الوصف *</label>
+                    <textarea id="description" required placeholder="اشرح الطلب بالتفصيل"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>الأولوية</label>
+                    <select id="priority">
+                        <option value="1">🔴 عالية جداً</option>
+                        <option value="2" selected>🟠 عالية</option>
+                        <option value="3">🟡 متوسطة</option>
+                        <option value="4">🟢 منخفضة</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn-primary" style="width: 100%;">✅ إرسال الطلب</button>
+            </form>
+        </div>
+        
+        <h2 style="margin-bottom: 16px;">قائمة الطلبات</h2>
+        <div style="margin-bottom: 16px;">
+            <button class="btn-primary" onclick="loadRequests()">🔄 تحديث</button>
+        </div>
+        
+        <div id="requests-list"></div>
+    </div>
+    
+    <script>
+        const API_BASE = '/api/pm';
+        
+        async function loadClients() {
+            try {
+                const res = await fetch(`${API_BASE}/clients`);
+                const data = await res.json();
+                const select = document.getElementById('clientId');
+                select.innerHTML = '<option value="">اختر العميل</option>' + 
+                    data.clients.map(c => `<option value="${c.CardGuide}">${c.ClientName}</option>`).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        
+        async function loadRequests() {
+            try {
+                const res = await fetch(`${API_BASE}/client-requests`);
+                const data = await res.json();
+                displayRequests(data.requests);
+            } catch (e) {
+                console.error(e);
+                document.getElementById('requests-list').innerHTML = '<div class="empty-state">❌ خطأ في التحميل</div>';
+            }
+        }
+        
+        function displayRequests(requests) {
+            const container = document.getElementById('requests-list');
+            
+            if (!requests || requests.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div style="font-size: 48px; margin-bottom: 16px;">📭</div><p>لا توجد طلبات</p></div>';
+                return;
+            }
+            
+            const typeIcons = {
+                'document': '📄',
+                'consultation': '💬',
+                'analysis': '📊',
+                'service': '🔧'
+            };
+            
+            const typeLabels = {
+                'document': 'مستند',
+                'consultation': 'استشارة',
+                'analysis': 'تحليل',
+                'service': 'خدمة'
+            };
+            
+            const priorityLabels = {
+                '1': '🔴 عالية جداً',
+                '2': '🟠 عالية',
+                '3': '🟡 متوسطة',
+                '4': '🟢 منخفضة'
+            };
+            
+            container.innerHTML = requests.map(req => `
+                <div class="card">
+                    <div class="request-header">
+                        <div class="request-title">
+                            ${typeIcons[req.request_type] || '📋'} ${req.description.substring(0, 60)}${req.description.length > 60 ? '...' : ''}
+                        </div>
+                        <span class="badge ${req.status === 'pending' ? 'badge-pending' : 'badge-converted'}">
+                            ${req.status === 'pending' ? '⏳ قيد الانتظار' : '✅ محول'}
+                        </span>
+                    </div>
+                    
+                    <div class="request-meta">
+                        <div>
+                            <strong>النوع:</strong><br>
+                            <span class="badge badge-${req.request_type}">${typeIcons[req.request_type]} ${typeLabels[req.request_type] || req.request_type}</span>
+                        </div>
+                        <div>
+                            <strong>الأولوية:</strong><br>
+                            ${priorityLabels[req.priority] || `اولوية ${req.priority}`}
+                        </div>
+                        <div>
+                            <strong>العميل:</strong><br>
+                            ${req.client_name || 'غير محدد'}
+                        </div>
+                    </div>
+                    
+                    <div class="description">
+                        <strong>التفاصيل:</strong><br>
+                        ${req.description}
+                    </div>
+                    
+                    <div class="request-actions">
+                        ${req.status === 'pending' ? `
+                            <button class="action-btn" onclick="convertToTask('${req.id}')">🔄 تحويل إلى مهمة</button>
+                            <button class="action-btn" onclick="editRequest('${req.id}')">✏️ تعديل</button>
+                        ` : ''}
+                        <button class="action-btn danger" onclick="deleteRequest('${req.id}')">🗑️ حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function createRequest(event) {
+            event.preventDefault();
+            
+            const clientId = document.getElementById('clientId').value;
+            const requestType = document.getElementById('requestType').value;
+            const description = document.getElementById('description').value;
+            const priority = document.getElementById('priority').value;
+            
+            try {
+                const res = await fetch(`${API_BASE}/client-requests/create`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        client_id: clientId,
+                        request_type: requestType,
+                        description: description,
+                        priority: parseInt(priority)
+                    })
+                });
+                
+                const data = await res.json();
+                if (data.status === 'success') {
+                    alert('✅ تم إرسال الطلب بنجاح!');
+                    event.target.reset();
+                    loadRequests();
+                } else {
+                    alert(`❌ خطأ: ${data.message}`);
+                }
+            } catch (e) {
+                alert(`❌ خطأ: ${e.message}`);
+            }
+        }
+        
+        async function convertToTask(requestId) {
+            if (!confirm('هل تريد تحويل هذا الطلب إلى مهمة؟')) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/client-requests/${requestId}/convert-to-task`, {method: 'POST'});
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    alert(`✅ تم تحويل الطلب إلى مهمة!\nمعرّف المهمة: ${data.task_id}`);
+                    loadRequests();
+                } else {
+                    alert(`❌ خطأ: ${data.message}`);
+                }
+            } catch (e) {
+                alert(`❌ خطأ: ${e.message}`);
+            }
+        }
+        
+        async function deleteRequest(requestId) {
+            if (!confirm('هل أنت متأكد من حذف هذا الطلب؟')) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/client-requests/${requestId}`, {method: 'DELETE'});
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    alert('✅ تم حذف الطلب!');
+                    loadRequests();
+                }
+            } catch (e) {
+                alert(`❌ خطأ: ${e.message}`);
+            }
+        }
+        
+        // التهيئة
+        document.addEventListener('DOMContentLoaded', () => {
+            loadClients();
+            loadRequests();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>البعثات الميدانية — نظام تشغيلي المكتب</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#00c853;}
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text);padding:20px;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;}
+    .card h2{margin:0 0 12px;font-size:1rem;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;}
+    .grid label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:4px;}
+    .grid input,.grid select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:100%;}
+    .btn{padding:10px 18px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;margin-top:8px;}
+    .status{margin-bottom:12px;font-size:0.9rem;}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--border);}
+    th{color:var(--muted);font-weight:600;}
+    .empty{padding:24px;color:var(--muted);text-align:center;}
+    .toolbar{margin-bottom:12px;}
+    .toolbar select,.toolbar button{padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;margin-left:6px;}
+  </style>
+</head>
+<body>
+  <div class="status" id="status">جاري التحميل...</div>
+  <div class="card">
+    <h2>مأمورية جديدة</h2>
+    <div class="grid">
+      <div><label>العميل *</label><select id="clientGuide"><option value="">— اختر —</option></select></div>
+      <div><label>المصلحة</label><input type="text" id="authority" placeholder="اسم المصلحة" /></div>
+      <div><label>التاريخ</label><input type="date" id="missionDate" /></div>
+      <div><label>المكلف</label><input type="text" id="assignedTo" placeholder="" /></div>
+      <div><label>الحالة</label><select id="missionStatus"><option value="قيد التنفيذ">قيد التنفيذ</option><option value="مكتملة">مكتملة</option></select></div>
+    </div>
+    <button type="button" class="btn" id="btnSave">حفظ المأمورية</button>
+  </div>
+  <div class="toolbar">
+    <select id="filterClient"><option value="">كل العملاء</option></select>
+    <button type="button" id="btnRefresh">تحديث</button>
+  </div>
+  <div class="card">
+    <h2>قائمة المأموريات</h2>
+    <table><thead><tr><th>رقم</th><th>المصلحة</th><th>التاريخ</th><th>المكلف</th><th>الحالة</th></tr></thead><tbody id="tbody"></tbody></table>
+    <div id="empty" class="empty" style="display:none;">لا توجد مأموريات.</div>
+  </div>
+  <script>
+    (function(){
+      var API_BASE = (new URLSearchParams(window.location.search)).get('api_base') || (document.referrer ? document.referrer.split('/').slice(0,3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
+      function msg(t,ok){document.getElementById('status').textContent=t; document.getElementById('status').className='status '+(ok?'ok':'err');}
+      function loadClients(){
+        fetch(API_BASE + '/api/pm/clients').then(function(r){return r.json();}).then(function(d){
+          var list = d.clients || [];
+          var sel = document.getElementById('clientGuide');
+          var sel2 = document.getElementById('filterClient');
+          sel.innerHTML = '<option value="">— اختر —</option>';
+          sel2.innerHTML = '<option value="">كل العملاء</option>';
+          list.forEach(function(c){
+            sel.innerHTML += '<option value="'+c.CardGuide+'">'+(c.ClientName||'')+'</option>';
+            sel2.innerHTML += '<option value="'+c.CardGuide+'">'+(c.ClientName||'')+'</option>';
+          });
+        }).catch(function(){});
+      }
+      function loadList(){
+        var cid = document.getElementById('filterClient').value;
+        var url = API_BASE + '/api/pm/missions' + (cid ? '?client_id=' + encodeURIComponent(cid) : '');
+        fetch(url).then(function(r){return r.json();})
+          .then(function(d){
+            var list = d.missions || [];
+            var tbody = document.getElementById('tbody');
+            tbody.innerHTML = '';
+            list.forEach(function(m){
+              tbody.innerHTML += '<tr><td>' + (m.MissionNumber||'—') + '</td><td>' + (m.Authority||'—') + '</td><td>' + (m.MissionDate||'—') + '</td><td>' + (m.AssignedTo||'—') + '</td><td>' + (m.Status||'—') + '</td></tr>';
+            });
+            document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+            msg('تم تحميل ' + list.length + ' مأمورية', true);
+          })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      }
+      document.getElementById('btnSave').onclick = function(){
+        var cid = document.getElementById('clientGuide').value;
+        if (!cid) { msg('اختر العميل', false); return; }
+        msg('جاري الحفظ...', true);
+        var body = {
+          ClientGuide: cid,
+          Authority: document.getElementById('authority').value.trim() || null,
+          MissionDate: document.getElementById('missionDate').value || null,
+          AssignedTo: document.getElementById('assignedTo').value.trim() || null,
+          Status: document.getElementById('missionStatus').value
+        };
+        fetch(API_BASE + '/api/pm/missions', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail||r.status); }); return r.json(); })
+          .then(function(d){ msg('تم الحفظ', true); loadList(); })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      };
+      document.getElementById('btnRefresh').onclick = loadList;
+      document.getElementById('filterClient').onchange = loadList;
+      loadClients();
+      loadList();
+    })();
+  </script>
+</body>
+</html>

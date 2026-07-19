@@ -1,0 +1,13 @@
+{
+  "server": "your-server",
+  "port": 1411,
+  "database": "PracticeManagement",
+  "uid": "sa",
+  "password": "your-password",
+  "use_windows_auth": false,
+  "xtra_server": "xtra.webhop.me",
+  "xtra_port": 1411,
+  "xtra_database": "La7_ahmedsalman2026",
+  "xtra_uid": "LA7",
+  "xtra_password": "LA72020"
+}

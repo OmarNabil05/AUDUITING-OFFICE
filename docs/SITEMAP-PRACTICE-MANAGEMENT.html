@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خريطة النوافذ — نظام إدارة الممارسة للمكاتب المحاسبية</title>
+    <style>
+        :root {
+            --primary: #1a365d;
+            --secondary: #2c5282;
+            --accent: #ed8936;
+            --success: #38a169;
+            --danger: #e53e3e;
+            --bg: #f7fafc;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: var(--bg);
+            color: #2d3748;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        .header h1 { margin: 0; font-size: 1.8rem; }
+        .header p { margin: 10px 0 0; opacity: .9; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.08);
+            border-right: 4px solid var(--primary);
+            transition: transform .2s, box-shadow .2s;
+        }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,.12); }
+        .card h2 {
+            margin: 0 0 15px;
+            font-size: 1.1rem;
+            color: var(--primary);
+        }
+        .card ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .card li {
+            padding: 6px 0;
+            border-bottom: 1px solid #eee;
+            font-size: .9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card li:last-child { border-bottom: none; }
+        .card li::before { content: "▸"; color: var(--accent); }
+        .section-title {
+            font-size: 1.4rem;
+            margin: 40px 0 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: .75rem;
+            margin-right: 5px;
+        }
+        .badge-web { background: #bee3f8; }
+        .badge-mobile { background: #c6f6d5; }
+        .badge-tablet { background: #feebc8; }
+        .badge-workflow { background: #feb2b2; }
+        .badge-email { background: #e9d8fd; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { padding: 10px; text-align: right; border: 1px solid #e2e8f0; }
+        th { background: var(--primary); color: white; }
+        .toc { position: sticky; top: 20px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+        .toc a { color: var(--secondary); text-decoration: none; display: block; padding: 5px 0; }
+        .toc a:hover { text-decoration: underline; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🗺️ خريطة النوافذ الكاملة — Practice Management System</h1>
+    <p>مكتب ضخم: 100+ موظف | 2000+ عميل | Enterprise Big4 Level</p>
+    <p><small>متكامل Web + Mobile + Tablet | ربط إيميلات | Workflows تلقائية</small></p>
+</div>
+
+<nav class="toc">
+    <strong>فهرس الخريطة</strong>
+    <a href="#main-nav">1. القائمة الرئيسية</a>
+    <a href="#dashboards">2. لوحات التحكم</a>
+    <a href="#clients">3. ملفات العملاء</a>
+    <a href="#tasks">4. المهام والـ Workflows</a>
+    <a href="#calendar">5. التقويم والمأموريات</a>
+    <a href="#docs">6. المستندات</a>
+    <a href="#comms">7. الاتصالات والإيميلات</a>
+    <a href="#hr">8. الموارد البشرية</a>
+    <a href="#billing">9. الفوترة والمالية</a>
+    <a href="#compliance">10. الامتثال ومصر</a>
+    <a href="#ai">11. الذكاء الاصطناعي</a>
+    <a href="#workflows">12. الورك فلو</a>
+    <a href="#integrations">13. التكاملات</a>
+</nav>
+
+<!-- ==================== 1. القائمة الرئيسية ==================== -->
+<h2 class="section-title" id="main-nav">1️⃣ القائمة الرئيسية (Main Navigation)</h2>
+<div class="grid">
+    <div class="card">
+        <h2>الوحدات الأساسية</h2>
+        <ul>
+            <li>Dashboard المركزية</li>
+            <li>Clients (العملاء)</li>
+            <li>Tasks & Workflows</li>
+            <li>Calendar</li>
+            <li>Documents</li>
+            <li>Communications</li>
+            <li>HR & Employees</li>
+            <li>Billing & Invoicing</li>
+            <li>Compliance (Egypt)</li>
+            <li>AI Copilot</li>
+            <li>Reports & Analytics</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 2. لوحات التحكم ==================== -->
+<h2 class="section-title" id="dashboards">2️⃣ لوحات التحكم (Dashboards)</h2>
+<div class="grid">
+    <div class="card">
+        <h2>Executive Dashboard <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>إجمالي العملاء النشطين</li>
+            <li>إيرادات الشهر/الربع</li>
+            <li>عدد الإقرارات المقدمة</li>
+            <li>المخاطر الحرجة (Top 10)</li>
+            <li>إنتاجية الموظفين</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Operations Dashboard <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>المهام المفتوحة / المنجزة</li>
+            <li>عبء العمل Heatmap</li>
+            <li>مهام اليوم / الأسبوع</li>
+            <li>بانتظار الموافقة</li>
+            <li>أولوية AI</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Risk Dashboard <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>Risk Score لكل عميل</li>
+            <li>تأخيرات SLA</li>
+            <li>نقص مستندات</li>
+            <li>جلسات قريبة</li>
+            <li>إقرارات متأخرة</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Revenue & Billing <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>فواتير الشهر</li>
+            <li>التحصيلات</li>
+            <li>الأتعاب المعلقة</li>
+            <li>ربحية الأعمدة</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Compliance Status Board <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>حالة e-Invoice / e-Receipt</li>
+            <li>ETA API Status</li>
+            <li>تنبيهات تشريعية</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Deadlines Radar <span class="badge badge-web">Web</span> <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>حرج/أحمر 24 ساعة</li>
+            <li>هذا الأسبوع</li>
+            <li>هذا الشهر</li>
+            <li>إشعارات فورية</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 3. ملفات العملاء ==================== -->
+<h2 class="section-title" id="clients">3️⃣ وحدة العملاء (Clients Module)</h2>
+<div class="grid">
+    <div class="card">
+        <h2>Client List <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>قائمة العملاء (جدول/بطاقات)</li>
+            <li>فلترة: نشاط / مخاطر / مسؤول / التزام</li>
+            <li>بحث متقدم</li>
+            <li>تصدير Excel</li>
+            <li>إضافة عميل جديد</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client Profile — Overview <span class="badge badge-web">Web</span> <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>البيانات القانونية</li>
+            <li>رقم تسجيل ضريبي</li>
+            <li>حالة e-Invoice / e-Receipt</li>
+            <li>مستوى المخاطر</li>
+            <li>SLA</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Contracts <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>عرض العقود</li>
+            <li>تواريخ التجديد</li>
+            <li>تنبيهات تلقائية</li>
+            <li>رفع عقد جديد</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Tax Center <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>VAT (شهري/ربعي)</li>
+            <li>كسب عمل</li>
+            <li>مرتبات</li>
+            <li>خصم وإضافة</li>
+            <li>تسويات / لجان / طعون</li>
+            <li>مواقف ETA API</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Accounting <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>استلام ميزان</li>
+            <li>قيود مراجعة</li>
+            <li>تقارير</li>
+            <li>ملاحظات</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Audit <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>خطة مراجعة</li>
+            <li>أوراق عمل</li>
+            <li>Sampling</li>
+            <li>Review Notes</li>
+            <li>إصدار تقرير</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Missions & Sessions <span class="badge badge-web">Web</span> <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>مأموريات</li>
+            <li>لجان</li>
+            <li>جلسات</li>
+            <li>محاضر</li>
+            <li>متابعة</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Documents Vault <span class="badge badge-web">Web</span> <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>Versioning</li>
+            <li>OCR</li>
+            <li>تصنيف ذكي</li>
+            <li>صلاحيات</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Communications <span class="badge badge-email">Email</span></h2>
+        <ul>
+            <li>إيميلات مرتبطة</li>
+            <li>رسائل واتساب</li>
+            <li>مكالمات مسجلة</li>
+            <li>Timeline كامل</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Billing <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>أتعاب</li>
+            <li>فواتير</li>
+            <li>سندات قبض</li>
+            <li>مدفوعات</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client — Activity Timeline <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>Digital Twin</li>
+            <li>كل حركة على العميل</li>
+            <li>Dependencies</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 4. المهام والـ Workflows ==================== -->
+<h2 class="section-title" id="tasks">4️⃣ المهام والـ Workflows</h2>
+<div class="grid">
+    <div class="card">
+        <h2>Task Board <span class="badge badge-web">Web</span> <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>عرض Kanban</li>
+            <li>عرض Gantt</li>
+            <li>SLA Monitor</li>
+            <li>Priority AI Engine</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Workflow Templates <span class="badge badge-workflow">Workflow</span></h2>
+        <ul>
+            <li>إقرار VAT شهري</li>
+            <li>مأمورية</li>
+            <li>مراجعة دفترية</li>
+            <li>إعداد ميزانية</li>
+            <li>تسجيل شركة</li>
+            <li>طعن ضريبي</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Assignment Engine <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>توزيع تلقائي حسب التخصص</li>
+            <li>عبء العمل</li>
+            <li>الأداء السابق</li>
+            <li>مستوى المخاطر</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Approval Flow <span class="badge badge-web">Web</span> <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>Junior → Senior → Manager → Partner</li>
+            <li>Track Changes</li>
+            <li>Version compare</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 5. التقويم والمأموريات ==================== -->
+<h2 class="section-title" id="calendar">5️⃣ التقويم الذكي</h2>
+<div class="grid">
+    <div class="card">
+        <h2>أنواع التقويم <span class="badge badge-web">Web</span> <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>Calendar شخصي</li>
+            <li>Calendar قسم</li>
+            <li>Calendar عميل</li>
+            <li>Calendar جلسات</li>
+            <li>Calendar مصلحة</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>مميزات التقويم</h2>
+        <ul>
+            <li>Reminder Escalation</li>
+            <li>Auto Reschedule</li>
+            <li>Conflict Detection</li>
+            <li>Mobile Sync</li>
+            <li>Google / Outlook Sync</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 6. المستندات ==================== -->
+<h2 class="section-title" id="docs">6️⃣ Document Intelligence</h2>
+<div class="grid">
+    <div class="card">
+        <h2>المستندات</h2>
+        <ul>
+            <li>OCR عربي/إنجليزي</li>
+            <li>تصنيف تلقائي</li>
+            <li>استخراج رقم تسجيل / تاريخ / مبلغ</li>
+            <li>مقارنة مستندات</li>
+            <li>كشف تكرار</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 7. الاتصالات والإيميلات ==================== -->
+<h2 class="section-title" id="comms">7️⃣ Email & Communication Hub</h2>
+<div class="grid">
+    <div class="card">
+        <h2>Email Integration <span class="badge badge-email">Email</span></h2>
+        <ul>
+            <li>ربط Office365 / Gmail</li>
+            <li>ربط الإيميل بالعميل تلقائياً</li>
+            <li>تحويل الإيميل إلى Task</li>
+            <li>تتبع فتح الرسائل</li>
+            <li>قوالب جاهزة</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>WhatsApp Business API <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>طلب مستندات</li>
+            <li>تنبيهات إقرارات</li>
+            <li>Reminder</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Client Portal <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>رفع مستندات</li>
+            <li>توقيع إلكتروني</li>
+            <li>تتبع حالة الطلب</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 8. الموارد البشرية ==================== -->
+<h2 class="section-title" id="hr">8️⃣ HR & Employees</h2>
+<div class="grid">
+    <div class="card">
+        <h2>Employee Profile <span class="badge badge-web">Web</span></h2>
+        <ul>
+            <li>دور</li>
+            <li>صلاحيات</li>
+            <li>شهادات</li>
+            <li>تقييم</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Capacity Planning</h2>
+        <ul>
+            <li>Workload Heatmap</li>
+            <li>Forecast</li>
+            <li>Burnout Indicator</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Attendance & Field <span class="badge badge-mobile">Mobile</span></h2>
+        <ul>
+            <li>تسجيل حضور مأمورية</li>
+            <li>GPS Tracking</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>KPI Dashboard</h2>
+        <ul>
+            <li>عدد الإقرارات</li>
+            <li>زمن الإنجاز</li>
+            <li>نسبة الأخطاء</li>
+            <li>رضا العملاء</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 9. الفوترة ==================== -->
+<h2 class="section-title" id="billing">9️⃣ Billing & Financial</h2>
+<div class="grid">
+    <div class="card">
+        <h2>الفوترة</h2>
+        <ul>
+            <li>Time Tracking</li>
+            <li>Fixed Fee Contracts</li>
+            <li>Retainers</li>
+            <li>Success Fees</li>
+            <li>Auto Invoicing</li>
+            <li>Revenue Forecast</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 10. الامتثال ==================== -->
+<h2 class="section-title" id="compliance">🔟 Compliance (مصر)</h2>
+<div class="grid">
+    <div class="card">
+        <h2>Egypt Layer</h2>
+        <ul>
+            <li>ETA API Integration</li>
+            <li>حالة الإيصال الإلكتروني</li>
+            <li>متابعة الأكواد</li>
+            <li>تنبيه تغييرات تشريعية</li>
+            <li>قاعدة قوانين Rule Engine</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 11. الذكاء الاصطناعي ==================== -->
+<h2 class="section-title" id="ai">1️⃣1️⃣ AI Copilot</h2>
+<div class="grid">
+    <div class="card">
+        <h2>AI Features</h2>
+        <ul>
+            <li>تلخيص ملف العميل</li>
+            <li>اقتراح الخطوة التالية</li>
+            <li>تحليل مخاطر</li>
+            <li>تجهيز ردود جاهزة</li>
+            <li>تحليل تأخر الموظفين</li>
+            <li>توقع ضغط الموسم الضريبي</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ==================== 12. الورك فلو التفصيلي ==================== -->
+<h2 class="section-title" id="workflows">1️⃣2️⃣ الورك فلو التفصيلي (Workflows)</h2>
+<table>
+    <thead>
+        <tr>
+            <th>الورك فلو</th>
+            <th>المراحل</th>
+            <th>المخرجات</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>إقرار VAT شهري</td>
+            <td>Trigger → طلب مستندات → إدخال → مراجعة → اعتماد → Submit ETA</td>
+            <td>Task مغلق + UUID مسجل</td>
+        </tr>
+        <tr>
+            <td>مأمورية</td>
+            <td>إخطار → تجهيز مستندات → حضور (GPS) → محضر → رد → متابعة</td>
+            <td>Case مغلق</td>
+        </tr>
+        <tr>
+            <td>مراجعة دفترية</td>
+            <td>طلبات عميل → استلام → فحص → مراجعة مدير → تقرير → تسليم</td>
+            <td>تقرير معتمد</td>
+        </tr>
+        <tr>
+            <td>طعن ضريبي</td>
+            <td>استلام قرار → تجهيز مذكرة → تقديم → جلسات → نتيجة</td>
+            <td>حكم / قرار</td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- ==================== 13. التكاملات ==================== -->
+<h2 class="section-title" id="integrations">1️⃣3️⃣ التكاملات (Integrations)</h2>
+<table>
+    <thead>
+        <tr>
+            <th>النوع</th>
+            <th>التفاصيل</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td>Email</td><td>Office365, Gmail — ربط تلقائي بالعميل، تحويل إلى Task</td></tr>
+        <tr><td>Calendar</td><td>Google Calendar, Outlook — مزامنة ثنائية</td></tr>
+        <tr><td>ETA</td><td>e-Invoice / e-Receipt — API Integration</td></tr>
+        <tr><td>WhatsApp</td><td>Business API للتنبيهات وطلب المستندات</td></tr>
+        <tr><td>Mobile App</td><td>إشعارات، رفع مستند، تسجيل مأمورية، موافقات</td></tr>
+    </tbody>
+</table>
+
+<!-- ملخص عدد الشاشات -->
+<h2 class="section-title">📊 ملخص عدد النوافذ/الشاشات</h2>
+<table>
+    <thead>
+        <tr>
+            <th>الموديول</th>
+            <th>عدد الشاشات</th>
+            <th>Web</th>
+            <th>Mobile</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td>Dashboards</td><td>6</td><td>✓</td><td>2</td></tr>
+        <tr><td>Clients</td><td>11</td><td>✓</td><td>4</td></tr>
+        <tr><td>Tasks & Workflows</td><td>4</td><td>✓</td><td>2</td></tr>
+        <tr><td>Calendar</td><td>2</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Documents</td><td>1</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Communications</td><td>3</td><td>✓</td><td>1</td></tr>
+        <tr><td>HR</td><td>4</td><td>✓</td><td>1</td></tr>
+        <tr><td>Billing</td><td>1</td><td>✓</td><td>-</td></tr>
+        <tr><td>Compliance</td><td>1</td><td>✓</td><td>-</td></tr>
+        <tr><td>AI Copilot</td><td>1</td><td>✓</td><td>-</td></tr>
+        <tr><td colspan="2"><strong>الإجمالي التقريبي</strong></td><td><strong>~45 شاشة Web</strong></td><td><strong>~11 شاشة Mobile</strong></td></tr>
+    </tbody>
+</table>
+
+<footer style="margin-top: 50px; padding: 20px; text-align: center; color: #718096;">
+    <p>Practice Management Sitemap — Enterprise Blueprint | مكتب ضخم 100+ موظف / 2000+ عميل</p>
+</footer>
+
+</body>
+</html>

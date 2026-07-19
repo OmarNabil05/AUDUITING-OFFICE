@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>المستخدمون والصلاحيات — نظام تشغيلي المكتب</title>
+  <link rel="stylesheet" href="/static/theme.css" />
+  <style>
+    .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .tab { padding: 12px 20px; cursor: pointer; color: var(--muted); border-radius: 8px 8px 0 0; }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--card); color: var(--accent); border: 1px solid var(--border); border-bottom-color: var(--bg); margin-bottom: -1px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; }
+    .badge-role { background: rgba(124,77,255,0.2); color: var(--accent); }
+    .badge-active { background: rgba(63,185,80,0.2); color: var(--green); }
+    .badge-inactive { background: rgba(248,81,73,0.2); color: var(--red); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 100; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 500px; width: 90%; }
+    .modal h3 { margin-bottom: 16px; }
+    .perm-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .perm-row:last-child { border-bottom: none; }
+    .perm-row label { margin: 0; flex: 1; }
+    .perm-chk { width: auto; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="status" id="status">جاري التحميل...</div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="users">👤 المستخدمون</div>
+      <div class="tab" data-tab="roles">🎭 الأدوار</div>
+      <div class="tab" data-tab="permissions">🔐 الصلاحيات (TBL013)</div>
+    </div>
+
+    <!-- تبويب المستخدمون -->
+    <div id="panel-users" class="tab-panel active">
+      <div class="card">
+        <h2>إنشاء مستخدم جديد</h2>
+        <div class="grid">
+          <div><label>اسم المستخدم *</label><input type="text" id="userName" placeholder="admin" /></div>
+          <div><label>كلمة المرور</label><input type="password" id="userPassword" placeholder="للمستخدمين الجدد" /></div>
+          <div><label>الاسم الكامل</label><input type="text" id="userFullName" placeholder="" /></div>
+          <div><label>البريد</label><input type="email" id="userEmail" placeholder="" /></div>
+          <div><label>الهاتف</label><input type="text" id="userPhone" placeholder="" /></div>
+          <div><label>الدور</label><select id="userRole"><option value="">— اختر —</option></select></div>
+        </div>
+        <button type="button" class="btn" id="btnCreateUser">إنشاء المستخدم</button>
+      </div>
+      <div class="card">
+        <h2>قائمة المستخدمين</h2>
+        <div class="toolbar">
+          <button type="button" class="btn btn-sec" id="btnRefreshUsers">تحديث</button>
+        </div>
+        <table>
+          <thead><tr><th>اسم المستخدم</th><th>الاسم الكامل</th><th>الدور</th><th>آخر دخول</th><th>حالة</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+        <div id="usersEmpty" class="empty" style="display:none;">لا يوجد مستخدمون. نفّذ سكربت 13_pm_users_roles.sql ثم 14_seed_roles.sql</div>
+      </div>
+    </div>
+
+    <!-- تبويب الأدوار -->
+    <div id="panel-roles" class="tab-panel">
+      <div class="card">
+        <h2>إنشاء دور جديد</h2>
+        <div class="grid">
+          <div><label>كود الدور</label><input type="text" id="roleCode" placeholder="AUDITOR" /></div>
+          <div><label>اسم الدور</label><input type="text" id="roleName" placeholder="مدقق" /></div>
+        </div>
+        <button type="button" class="btn" id="btnCreateRole">إنشاء الدور</button>
+      </div>
+      <div class="card">
+        <h2>قائمة الأدوار</h2>
+        <table>
+          <thead><tr><th>كود</th><th>الاسم</th></tr></thead>
+          <tbody id="rolesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- تبويب الصلاحيات -->
+    <div id="panel-permissions" class="tab-panel">
+      <div class="card">
+        <h2>تعيين صلاحية لدور</h2>
+        <p style="color:var(--muted); margin-bottom:12px;">مرجع TBL013 — مجموعات المستخدمين في إكسترا</p>
+        <div class="grid">
+          <div><label>الدور</label><select id="permRole"><option value="">— اختر —</option></select></div>
+          <div><label>كود الصلاحية</label><input type="text" id="permCode" placeholder="PM_CLIENTS" list="permCodes" /></div>
+          <div><label>الاسم (اختياري)</label><input type="text" id="permName" placeholder="العملاء" /></div>
+          <div class="perm-row" style="grid-column:1/-1; display:flex; flex-wrap:wrap; gap:16px; padding:12px 0;">
+            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permView" checked class="perm-chk" /> عرض</label>
+            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permCreate" class="perm-chk" /> إنشاء</label>
+            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permEdit" class="perm-chk" /> تعديل</label>
+            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permDelete" class="perm-chk" /> حذف</label>
+            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permApprove" class="perm-chk" /> موافقة</label>
+          </div>
+        </div>
+        <button type="button" class="btn" id="btnAssignPerm">تعيين الصلاحية</button>
+      </div>
+      <datalist id="permCodes">
+        <option value="PM_CLIENTS">
+        <option value="PM_TASKS">
+        <option value="PM_MISSIONS">
+        <option value="PM_COST_CENTERS">
+        <option value="PM_APPROVALS">
+        <option value="PM_USERS">
+        <option value="PM_PERMISSIONS">
+        <option value="PM_SETTINGS">
+        <option value="PM_REPORTS">
+      </datalist>
+      <div class="card">
+        <h2>صلاحيات حسب الدور</h2>
+        <div class="toolbar">
+          <label>عرض: </label>
+          <select id="filterPermRole"><option value="">كل الأدوار</option></select>
+          <button type="button" class="btn btn-sec" id="btnRefreshPerms">تحديث</button>
+        </div>
+        <table>
+          <thead><tr><th>الدور</th><th>الصلاحية</th><th>عرض</th><th>إنشاء</th><th>تعديل</th><th>حذف</th><th>موافقة</th></tr></thead>
+          <tbody id="permsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      var API_BASE = (new URLSearchParams(window.location.search)).get('api_base') || (document.referrer ? document.referrer.split('/').slice(0,3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
+      var roles = [];
+
+      function msg(t, ok){ var s = document.getElementById('status'); s.textContent = t; s.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'err' : ''); }
+
+      function loadRoles(cb){
+        fetch(API_BASE + '/api/pm/roles').then(function(r){ return r.json(); })
+          .then(function(d){ roles = d.roles || []; cb && cb(); return roles; })
+          .catch(function(e){ msg('خطأ تحميل الأدوار: ' + e.message, false); return []; });
+      }
+
+      function fillRoleSelects(){
+        var opts = roles.map(function(r){ return '<option value="' + r.CardGuide + '">' + (r.RoleName || r.RoleCode) + '</option>'; }).join('');
+        ['userRole','permRole','filterPermRole'].forEach(function(id){
+          var el = document.getElementById(id);
+          var first = el.id === 'filterPermRole' ? '<option value="">كل الأدوار</option>' : '<option value="">— اختر —</option>';
+          el.innerHTML = first + opts;
+        });
+      }
+
+      // تبويبات
+      document.querySelectorAll('.tab').forEach(function(tab){
+        tab.addEventListener('click', function(){
+          document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+          document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+          tab.classList.add('active');
+          var pid = 'panel-' + tab.getAttribute('data-tab');
+          document.getElementById(pid).classList.add('active');
+        });
+      });
+
+      // المستخدمون
+      function loadUsers(){
+        fetch(API_BASE + '/api/pm/users?active_only=false').then(function(r){ return r.json(); })
+          .then(function(d){
+            var list = d.users || [];
+            var tbody = document.getElementById('usersBody');
+            tbody.innerHTML = list.map(function(u){
+              var role = roles.find(function(r){ return r.CardGuide === u.RoleGuide; });
+              var roleName = role ? (role.RoleName || role.RoleCode) : '—';
+              var badge = u.IsActive ? '<span class="badge badge-active">نشط</span>' : '<span class="badge badge-inactive">معطّل</span>';
+              var last = u.LastLoginAt ? new Date(u.LastLoginAt).toLocaleString('ar-EG') : '—';
+              return '<tr><td>' + (u.UserName || '—') + '</td><td>' + (u.FullName || '—') + '</td><td><span class="badge badge-role">' + roleName + '</span></td><td>' + last + '</td><td>' + badge + '</td></tr>';
+            }).join('');
+            document.getElementById('usersEmpty').style.display = list.length ? 'none' : 'block';
+            msg('تم تحميل ' + list.length + ' مستخدم', true);
+          })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); document.getElementById('usersEmpty').style.display = 'block'; });
+      }
+
+      document.getElementById('btnCreateUser').onclick = function(){
+        var userName = document.getElementById('userName').value.trim();
+        if (!userName){ msg('اسم المستخدم مطلوب', false); return; }
+        msg('جاري الإنشاء...', true);
+        var body = {
+          UserName: userName,
+          Password: document.getElementById('userPassword').value || null,
+          FullName: document.getElementById('userFullName').value.trim() || null,
+          Email: document.getElementById('userEmail').value.trim() || null,
+          Phone: document.getElementById('userPhone').value.trim() || null,
+          RoleGuide: document.getElementById('userRole').value || null,
+          IsActive: true
+        };
+        fetch(API_BASE + '/api/pm/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail || r.status); }); return r.json(); })
+          .then(function(){ msg('تم إنشاء المستخدم بنجاح', true); document.getElementById('userName').value = ''; document.getElementById('userPassword').value = ''; loadUsers(); })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      };
+
+      document.getElementById('btnRefreshUsers').onclick = loadUsers;
+
+      // الأدوار
+      function loadRolesList(){
+        fetch(API_BASE + '/api/pm/roles').then(function(r){ return r.json(); })
+          .then(function(d){
+            var list = d.roles || [];
+            document.getElementById('rolesBody').innerHTML = list.map(function(r){
+              return '<tr><td>' + (r.RoleCode || '—') + '</td><td>' + (r.RoleName || '—') + '</td></tr>';
+            }).join('');
+          });
+      }
+
+      document.getElementById('btnCreateRole').onclick = function(){
+        var code = document.getElementById('roleCode').value.trim();
+        var name = document.getElementById('roleName').value.trim();
+        if (!code || !name){ msg('كود واسم الدور مطلوبان', false); return; }
+        msg('جاري الإنشاء...', true);
+        fetch(API_BASE + '/api/pm/roles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ RoleCode: code, RoleName: name }) })
+          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail || r.status); }); return r.json(); })
+          .then(function(){ msg('تم إنشاء الدور', true); loadRoles(function(){ fillRoleSelects(); loadRolesList(); }); })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      };
+
+      // الصلاحيات
+      function loadPerms(){
+        var role = document.getElementById('filterPermRole').value;
+        var url = API_BASE + '/api/pm/permissions' + (role ? '?role_guide=' + encodeURIComponent(role) : '');
+        fetch(url).then(function(r){ return r.json(); })
+          .then(function(d){
+            var list = d.permissions || [];
+            var tbody = document.getElementById('permsBody');
+            tbody.innerHTML = list.map(function(p){
+              var role = roles.find(function(r){ return r.CardGuide === p.RoleGuide; });
+              var roleName = p.RoleName || (role ? role.RoleName : '—');
+              var v = p.CanView ? '✓' : '—'; var c = p.CanCreate ? '✓' : '—'; var e = p.CanEdit ? '✓' : '—'; var d = p.CanDelete ? '✓' : '—'; var a = p.CanApprove ? '✓' : '—';
+              return '<tr><td>' + roleName + '</td><td>' + (p.PermissionCode || '—') + '</td><td>' + v + '</td><td>' + c + '</td><td>' + e + '</td><td>' + d + '</td><td>' + a + '</td></tr>';
+            }).join('');
+          });
+      }
+
+      document.getElementById('btnAssignPerm').onclick = function(){
+        var roleGuide = document.getElementById('permRole').value;
+        var code = document.getElementById('permCode').value.trim();
+        if (!roleGuide || !code){ msg('الدور وكود الصلاحية مطلوبان', false); return; }
+        msg('جاري التعيين...', true);
+        var body = {
+          RoleGuide: roleGuide,
+          PermissionCode: code,
+          PermissionName: document.getElementById('permName').value.trim() || null,
+          CanView: document.getElementById('permView').checked,
+          CanCreate: document.getElementById('permCreate').checked,
+          CanEdit: document.getElementById('permEdit').checked,
+          CanDelete: document.getElementById('permDelete').checked,
+          CanApprove: document.getElementById('permApprove').checked
+        };
+        fetch(API_BASE + '/api/pm/permissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail || r.status); }); return r.json(); })
+          .then(function(){ msg('تم تعيين الصلاحية', true); document.getElementById('permCode').value = ''; loadPerms(); })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      };
+
+      document.getElementById('btnRefreshPerms').onclick = loadPerms;
+      document.getElementById('filterPermRole').addEventListener('change', loadPerms);
+
+      // تهيئة
+      loadRoles(function(){
+        fillRoleSelects();
+        loadUsers();
+        loadRolesList();
+        loadPerms();
+      });
+    })();
+  </script>
+</body>
+</html>

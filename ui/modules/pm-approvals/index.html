@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>الموافقات الإدارية — نظام تشغيلي المكتب</title>
+  <style>
+    /* موبايل أولاً — شاشة واحدة كبيرة، أزرار واضحة */
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;padding:12px;padding-bottom:80px;font-size:16px;}
+    .header{background:linear-gradient(135deg,#7c4dff,#0d47a1);padding:16px;border-radius:12px;margin-bottom:16px;text-align:center;}
+    .header h1{font-size:1.2rem;}
+    .count{font-size:2rem;font-weight:800;margin:8px 0;}
+    .card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-bottom:12px;}
+    .card-title{font-weight:700;margin-bottom:6px;}
+    .card-meta{font-size:0.85rem;color:#8b949e;}
+    .btns{display:flex;gap:12px;margin-top:16px;}
+    .btn{flex:1;padding:14px 20px;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;transition:transform 0.15s;}
+    .btn:active{transform:scale(0.98);}
+    .btn-approve{background:#238636;color:#fff;}
+    .btn-reject{background:#da3633;color:#fff;}
+    .empty{padding:40px;text-align:center;color:#8b949e;}
+    .fixed-footer{position:fixed;bottom:0;left:0;right:0;background:#161b22;border-top:1px solid #30363d;padding:12px;display:flex;gap:10px;}
+    .fixed-footer .btn{flex:1;}
+    .status{font-size:0.9rem;margin-bottom:12px;min-height:1.2em;}
+    .status.ok{color:#3fb950;}
+    .status.err{color:#f85149;}
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📱 الموافقات — الموبايل</h1>
+    <div class="count" id="count">0</div>
+    <div>بانتظار موافقتك</div>
+  </div>
+  <div class="status" id="status"></div>
+  <div id="list"></div>
+  <div id="empty" class="empty" style="display:none;">لا توجد موافقات بانتظارك</div>
+
+  <script>
+    (function(){
+      var API = (new URLSearchParams(window.location.search)).get('api_base') || (document.referrer ? document.referrer.split('/').slice(0,3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
+      function msg(t,ok){var s=document.getElementById('status');s.textContent=t;s.className='status '+(ok?'ok':'err');}
+      function load(){
+        fetch(API + '/api/pm/approvals/pending').then(function(r){return r.json();})
+          .then(function(d){
+            var items = d.items || [];
+            document.getElementById('count').textContent = items.length;
+            var list = document.getElementById('list');
+            list.innerHTML = '';
+            items.forEach(function(item){
+              var div = document.createElement('div');
+              div.className = 'card';
+              div.innerHTML = '<div class="card-title">' + (item.TaskTitle||'—') + '</div>' +
+                '<div class="card-meta">' + (item.ClientName||'') + ' | ' + (item.AssignedTo||'') + '</div>' +
+                '<div class="btns">' +
+                '<button class="btn btn-approve" data-id="' + item.CardGuide + '" data-action="approve">✓ اعتماد</button>' +
+                '<button class="btn btn-reject" data-id="' + item.CardGuide + '" data-action="reject">✗ رفض</button>' +
+                '</div>';
+              list.appendChild(div);
+            });
+            document.getElementById('empty').style.display = items.length ? 'none' : 'block';
+            msg('تم تحميل ' + items.length + ' عنصر', true);
+            list.querySelectorAll('.btn').forEach(function(b){
+              b.onclick = function(){ doAction(b.getAttribute('data-id'), b.getAttribute('data-action')); };
+            });
+          })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      }
+      function doAction(id, action){
+        msg('جاري...', true);
+        var url = API + '/api/pm/tasks/' + id + '/' + (action === 'approve' ? 'approve' : 'reject');
+        fetch(url, {method: 'PATCH'}).then(function(r){return r.json();})
+          .then(function(){ msg(action === 'approve' ? 'تم الاعتماد ✓' : 'تم الرفض', true); load(); })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      }
+      load();
+    })();
+  </script>
+</body>
+</html>

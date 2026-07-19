@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة التحكم — مكتب الممارسة</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #7c4dff;
+      --green: #34d399;
+      --red: #f87171;
+      --yellow: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Tajawal', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1400px; margin: 0 auto; }
+    h1 { margin-bottom: 24px; font-size: 1.8rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kpi-label { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .kpi-value { font-size: 2rem; font-weight: 700; color: var(--accent); }
+    .kpi-meta { font-size: 0.75rem; color: var(--muted); }
+    .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+    .status-green { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .status-yellow { background: rgba(251, 191, 36, 0.15); color: var(--yellow); }
+    .status-red { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+    .section { margin-bottom: 32px; }
+    .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; border-bottom: 2px solid var(--accent); padding-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: var(--card); padding: 12px 16px; text-align: right; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+    td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    tr:hover { background: rgba(124, 77, 255, 0.05); }
+    .btn { padding: 8px 16px; border: none; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .btn:hover { opacity: 0.9; }
+    .btn-danger { background: var(--red); }
+    .loader { text-align: center; padding: 40px; color: var(--muted); }
+    .empty { text-align: center; padding: 32px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏢 لوحة التحكم المركزية</h1>
+
+    <!-- KPI Cards -->
+    <div class="grid">
+      <div class="kpi-card">
+        <div class="kpi-label">إجمالي الملفات</div>
+        <div class="kpi-value" id="totalCases">0</div>
+        <div class="kpi-meta">مفتوحة وقيد التنفيذ</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">المتأخرة 🔴</div>
+        <div class="kpi-value" id="overdueCases" style="color: var(--red);">0</div>
+        <div class="kpi-meta">تحتاج متابعة فوري</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">مستوى المخاطر</div>
+        <div class="kpi-value" id="highRiskCases" style="color: var(--yellow);">0</div>
+        <div class="kpi-meta">عملاء عالية المخاطر</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">معدل الإنجاز</div>
+        <div class="kpi-value" id="completionRate" style="color: var(--green);">0%</div>
+        <div class="kpi-meta">هذا الشهر</div>
+      </div>
+    </div>
+
+    <!-- Cases Section -->
+    <div class="section">
+      <div class="section-title">📋 الملفات المفتوحة</div>
+      <table>
+        <thead>
+          <tr>
+            <th>الرقم</th>
+            <th>العميل</th>
+            <th>نوع الملف</th>
+            <th>المالك</th>
+            <th>الحالة</th>
+            <th>المخاطر</th>
+            <th>الموعد</th>
+            <th>الإجراء</th>
+          </tr>
+        </thead>
+        <tbody id="casesTable">
+          <tr><td colspan="8" class="loader">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Team Performance -->
+    <div class="section">
+      <div class="section-title">👥 أداء الفريق</div>
+      <table>
+        <thead>
+          <tr>
+            <th>الموظف</th>
+            <th>إجمالي المهام</th>
+            <th>مكتملة</th>
+            <th>قيد التنفيذ</th>
+            <th>متأخرة</th>
+            <th>نسبة الإنجاز</th>
+            <th>الضغط</th>
+          </tr>
+        </thead>
+        <tbody id="teamTable">
+          <tr><td colspan="7" class="loader">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    var API = (new URLSearchParams(location.search)).get('api_base') || 'http://127.0.0.1:3333';
+    var refreshInterval = 30000; // 30 ثانية
+
+    function loadDashboard() {
+      Promise.all([
+        fetch(API + '/api/pm/cases').then(r => r.json()),
+        fetch(API + '/api/pm/kpi/team-performance').then(r => r.json())
+      ]).then(([casesData, teamData]) => {
+        // حساب KPIs
+        var cases = casesData.cases || [];
+        var totalCases = cases.length;
+        var overdueCases = cases.filter(c => new Date(c.DueDate) < new Date() && c.Status !== 'مكتملة').length;
+        var highRiskCases = cases.filter(c => c.RiskLevel >= 2).length;
+        var completedCases = cases.filter(c => c.Status === 'مكتملة').length;
+        var completionRate = totalCases > 0 ? Math.round((completedCases / totalCases) * 100) : 0;
+
+        document.getElementById('totalCases').textContent = totalCases;
+        document.getElementById('overdueCases').textContent = overdueCases;
+        document.getElementById('highRiskCases').textContent = highRiskCases;
+        document.getElementById('completionRate').textContent = completionRate + '%';
+
+        // ملء جدول الملفات
+        var tbody = document.getElementById('casesTable');
+        tbody.innerHTML = '';
+        cases.slice(0, 10).forEach(c => {
+          var riskColor = c.RiskLevel >= 2 ? 'status-red' : c.RiskLevel === 1.5 ? 'status-yellow' : 'status-green';
+          var statusColor = c.Status === 'مكتملة' ? 'status-green' : c.Status === 'مفتوحة' ? 'status-yellow' : 'status-red';
+          var dueDate = c.DueDate ? new Date(c.DueDate).toLocaleDateString('ar-EG') : '—';
+          tbody.innerHTML += `<tr>
+            <td><strong>${c.CaseCode || '—'}</strong></td>
+            <td>${c.ClientName || '—'}</td>
+            <td>${c.CaseType || '—'}</td>
+            <td>${c.OwnerName || 'غير مخصص'}</td>
+            <td><span class="status-badge ${statusColor}">${c.Status}</span></td>
+            <td><span class="status-badge ${riskColor}">مستوى ${c.RiskLevel}</span></td>
+            <td>${dueDate}</td>
+            <td><button class="btn" onclick="alert('تعديل: ${c.CaseCode}')">عرض</button></td>
+          </tr>`;
+        });
+
+        // ملء جدول الفريق
+        var teamBody = document.getElementById('teamTable');
+        teamBody.innerHTML = '';
+        (teamData.team_kpi || []).forEach(emp => {
+          var pressure = emp.TotalTasks > 15 ? '🔴 عالي' : emp.TotalTasks > 8 ? '🟡 متوسط' : '🟢 منخفض';
+          teamBody.innerHTML += `<tr>
+            <td>${emp.EmployeeName}</td>
+            <td>${emp.TotalTasks}</td>
+            <td>${emp.CompletedTasks}</td>
+            <td>${emp.InProgressTasks}</td>
+            <td>${emp.OverdueTasks}</td>
+            <td><strong>${emp.CompletionRate}</strong></td>
+            <td>${pressure}</td>
+          </tr>`;
+        });
+      }).catch(e => {
+        console.error('Error:', e);
+        document.getElementById('casesTable').innerHTML = `<tr><td colspan="8" class="empty">❌ خطأ في تحميل البيانات: ${e.message}</td></tr>`;
+      });
+    }
+
+    loadDashboard();
+    setInterval(loadDashboard, refreshInterval);
+  })();
+  </script>
+</body>
+</html>

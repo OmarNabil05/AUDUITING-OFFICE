@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>العقود — نظام تشغيلي المكتب</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#7c4dff;--green:#34d399;--red:#f87171;}
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:20px;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;}
+    .card h2{margin:0 0 12px;font-size:1rem;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+    .grid label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:4px;}
+    .grid input,.grid select,.grid textarea{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:100%;}
+    .btn{padding:10px 18px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;margin-top:8px;}
+    .btn-del{padding:5px 10px;font-size:0.8rem;border-radius:6px;background:var(--red);color:#fff;border:none;cursor:pointer;}
+    .status{margin-bottom:12px;font-size:0.9rem;padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--border);}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--border);}
+    th{color:var(--muted);font-weight:600;font-size:0.85rem;}
+    .empty{padding:24px;color:var(--muted);text-align:center;}
+    .toolbar{margin-bottom:12px;display:flex;gap:8px;align-items:center;}
+    .toolbar select,.toolbar button{padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;}
+    .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:0.75rem;background:rgba(124,77,255,0.15);color:var(--accent);}
+  </style>
+</head>
+<body>
+  <div class="status" id="status">جاري التحميل...</div>
+
+  <div class="card">
+    <h2>عقد جديد</h2>
+    <div class="grid">
+      <div><label>العميل *</label><select id="clientGuide"><option value="">— اختر —</option></select></div>
+      <div><label>رقم العقد</label><input type="text" id="contractNumber" placeholder="2024/001" /></div>
+      <div><label>نوع الخدمة</label><input type="text" id="serviceType" placeholder="مراجعة / إقرارات / استشارات..." /></div>
+      <div><label>تاريخ البداية</label><input type="date" id="startDate" /></div>
+      <div><label>تاريخ النهاية</label><input type="date" id="endDate" /></div>
+      <div><label>القيمة</label><input type="number" id="amount" placeholder="0.00" step="0.01" /></div>
+      <div><label>العملة</label><select id="currencyCode"><option value="EGP">جنيه مصري (EGP)</option><option value="USD">دولار (USD)</option><option value="SAR">ريال (SAR)</option></select></div>
+      <div style="grid-column:span 2"><label>ملاحظات</label><input type="text" id="notes" placeholder="" /></div>
+    </div>
+    <button type="button" class="btn" id="btnSave">حفظ العقد</button>
+  </div>
+
+  <div class="toolbar">
+    <select id="filterClient"><option value="">كل العملاء</option></select>
+    <button type="button" id="btnRefresh">تحديث</button>
+  </div>
+
+  <div class="card">
+    <h2>قائمة العقود</h2>
+    <table>
+      <thead><tr><th>العميل</th><th>رقم العقد</th><th>نوع الخدمة</th><th>من</th><th>إلى</th><th>القيمة</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none;">لا توجد عقود.</div>
+  </div>
+
+  <script>
+  (function(){
+    var API = (new URLSearchParams(location.search)).get('api_base') || location.origin || 'http://127.0.0.1:3333';
+    function msg(t,ok){var el=document.getElementById('status');el.textContent=t;el.style.borderColor=ok?'#34d399':'#f87171';}
+
+    function loadClients(cb){
+      fetch(API+'/api/pm/clients').then(r=>r.json()).then(d=>{
+        var list = d.clients||[];
+        ['clientGuide','filterClient'].forEach(function(id){
+          var sel=document.getElementById(id);
+          var old=sel.value;
+          sel.innerHTML = id==='filterClient'?'<option value="">كل العملاء</option>':'<option value="">— اختر —</option>';
+          list.forEach(c=>{ sel.innerHTML+='<option value="'+c.CardGuide+'">'+(c.ClientName||'')+'</option>'; });
+          sel.value=old;
+        });
+        if(cb) cb(list);
+      }).catch(()=>{});
+    }
+
+    function loadList(){
+      var cl=document.getElementById('filterClient').value;
+      var url=API+'/api/pm/contracts'+(cl?'?client_id='+encodeURIComponent(cl):'');
+      fetch(url).then(r=>r.json()).then(d=>{
+        var list=d.contracts||[];
+        var tb=document.getElementById('tbody');
+        tb.innerHTML='';
+        list.forEach(c=>{
+          var amt = c.Amount ? parseFloat(c.Amount).toLocaleString('ar-EG',{minimumFractionDigits:2})+' '+c.CurrencyCode : '—';
+          tb.innerHTML+='<tr>'+
+            '<td>'+(c.ClientName||'—')+'</td>'+
+            '<td><span class="badge">'+(c.ContractNumber||'—')+'</span></td>'+
+            '<td>'+(c.ServiceType||'—')+'</td>'+
+            '<td>'+(c.StartDate?c.StartDate.slice(0,10):'—')+'</td>'+
+            '<td>'+(c.EndDate?c.EndDate.slice(0,10):'—')+'</td>'+
+            '<td>'+amt+'</td>'+
+            '<td><button class="btn-del" data-id="'+c.CardGuide+'">حذف</button></td>'+
+          '</tr>';
+        });
+        document.getElementById('empty').style.display=list.length?'none':'block';
+        msg('تم تحميل '+list.length+' عقد',true);
+      }).catch(e=>msg('خطأ: '+e.message,false));
+    }
+
+    document.getElementById('btnSave').onclick=function(){
+      var cg=document.getElementById('clientGuide').value;
+      if(!cg){msg('اختر العميل أولاً',false);return;}
+      msg('جاري الحفظ...',true);
+      var body={
+        ClientGuide:cg,
+        ContractNumber:document.getElementById('contractNumber').value.trim()||null,
+        ServiceType:document.getElementById('serviceType').value.trim()||null,
+        StartDate:document.getElementById('startDate').value||null,
+        EndDate:document.getElementById('endDate').value||null,
+        Amount:parseFloat(document.getElementById('amount').value)||null,
+        CurrencyCode:document.getElementById('currencyCode').value,
+        Notes:document.getElementById('notes').value.trim()||null
+      };
+      fetch(API+'/api/pm/contracts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+        .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
+        .then(d=>{msg('تم حفظ العقد',true);loadList();['contractNumber','serviceType','startDate','endDate','amount','notes'].forEach(id=>document.getElementById(id).value='');})
+        .catch(e=>msg('خطأ: '+e.message,false));
+    };
+
+    document.getElementById('tbody').addEventListener('click',function(e){
+      if(e.target.classList.contains('btn-del')){
+        if(!confirm('حذف هذا العقد؟'))return;
+        fetch(API+'/api/pm/contracts/'+e.target.dataset.id,{method:'DELETE'})
+          .then(r=>r.json()).then(()=>loadList()).catch(e=>msg('خطأ: '+e.message,false));
+      }
+    });
+
+    document.getElementById('btnRefresh').onclick=loadList;
+    document.getElementById('filterClient').onchange=loadList;
+    loadClients();
+    loadList();
+  })();
+  </script>
+</body>
+</html>

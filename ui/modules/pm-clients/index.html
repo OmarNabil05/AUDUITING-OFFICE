@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>العملاء — نظام تشغيلي المكتب</title>
+  <link rel="stylesheet" href="/static/theme.css" />
+</head>
+<body>
+  <div class="page">
+  <div class="status" id="status">جاري التحميل...</div>
+  <div class="card">
+    <h2>عميل جديد (PM_Clients)</h2>
+    <div class="grid">
+      <div><label>اسم العميل *</label><input type="text" id="clientName" placeholder="الاسم الكامل" /></div>
+      <div><label>رقم البطاقة</label><input type="text" id="cardNumber" placeholder="" /></div>
+      <div><label>الرقم الضريبي</label><input type="text" id="taxCode" placeholder="" /></div>
+      <div><label>الهاتف</label><input type="text" id="phone" /></div>
+      <div><label>الجوال</label><input type="text" id="mobile" /></div>
+      <div><label>البريد</label><input type="email" id="email" /></div>
+      <div><label>العنوان</label><input type="text" id="address" /></div>
+      <div><label>مستوى المخاطر</label><input type="number" id="riskScore" value="0" min="0" max="100" /></div>
+    </div>
+    <button type="button" class="btn" id="btnSave">حفظ العميل</button>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="بحث بالاسم أو الرقم الضريبي..." />
+    <button type="button" id="btnSearch">بحث</button>
+    <button type="button" id="btnRefresh">تحديث</button>
+  </div>
+  <div class="card">
+    <h2>قائمة العملاء</h2>
+    <table><thead><tr><th>الاسم</th><th>رقم ضريبي</th><th>الهاتف</th><th>المخاطر</th><th>SLA</th></tr></thead><tbody id="tbody"></tbody></table>
+    <div id="empty" class="empty" style="display:none;">لا توجد بيانات. تحقق من الاتصال وقاعدة PM_Clients.</div>
+  </div>
+  </div>
+  <script>
+    (function(){
+      var API_BASE = (new URLSearchParams(window.location.search)).get('api_base') || (document.referrer ? document.referrer.split('/').slice(0,3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
+      function msg(t,ok){var s=document.getElementById('status');s.textContent=t;s.className='status '+(ok===true?'ok':ok===false?'err':'');}
+      function loadList(){
+        var q=document.getElementById('search').value.trim();
+        var url = API_BASE + '/api/pm/clients' + (q ? '?search=' + encodeURIComponent(q) : '');
+        fetch(url).then(function(r){return r.json();})
+          .then(function(d){
+            var list = d.clients || [];
+            var tbody = document.getElementById('tbody');
+            tbody.innerHTML = '';
+            list.forEach(function(c){
+              tbody.innerHTML += '<tr><td>' + (c.ClientName||'—') + '</td><td>' + (c.TaxCode||'—') + '</td><td>' + (c.Phone||c.Mobile||'—') + '</td><td>' + (c.RiskScore||0) + '</td><td>' + (c.SLA_Days||'—') + '</td></tr>';
+            });
+            document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+            msg('تم تحميل ' + list.length + ' عميل', true);
+          })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); document.getElementById('empty').style.display = 'block'; document.getElementById('tbody').innerHTML = ''; });
+      }
+      document.getElementById('btnSave').onclick = function(){
+        var name = document.getElementById('clientName').value.trim();
+        if (!name) { msg('اسم العميل مطلوب', false); return; }
+        msg('جاري الحفظ...', true);
+        var body = {
+          ClientName: name,
+          CardNumber: document.getElementById('cardNumber').value.trim() || null,
+          TaxCode: document.getElementById('taxCode').value.trim() || null,
+          Phone: document.getElementById('phone').value.trim() || null,
+          Mobile: document.getElementById('mobile').value.trim() || null,
+          Email: document.getElementById('email').value.trim() || null,
+          Address: document.getElementById('address').value.trim() || null,
+          RiskScore: parseInt(document.getElementById('riskScore').value, 10) || 0
+        };
+        fetch(API_BASE + '/api/pm/clients', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail||r.status); }); return r.json(); })
+          .then(function(d){ msg('تم حفظ العميل بنجاح', true); document.getElementById('clientName').value = ''; loadList(); })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      };
+      document.getElementById('btnSearch').onclick = loadList;
+      document.getElementById('btnRefresh').onclick = function(){ document.getElementById('search').value = ''; loadList(); };
+      loadList();
+    })();
+  </script>
+</body>
+</html>

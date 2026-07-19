@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>الموظفون — نظام تشغيلي المكتب</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#7c4dff;--green:#34d399;--red:#f87171;}
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:20px;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;}
+    .card h2{margin:0 0 12px;font-size:1rem;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+    .grid label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:4px;}
+    .grid input,.grid select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:100%;}
+    .btn{padding:10px 18px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;margin-top:8px;}
+    .btn-edit{padding:5px 10px;font-size:0.8rem;border-radius:6px;background:#1d4ed8;color:#fff;border:none;cursor:pointer;margin-left:4px;}
+    .btn-del{padding:5px 10px;font-size:0.8rem;border-radius:6px;background:var(--red);color:#fff;border:none;cursor:pointer;}
+    .status{margin-bottom:12px;font-size:0.9rem;padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--border);}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--border);}
+    th{color:var(--muted);font-weight:600;font-size:0.85rem;}
+    .empty{padding:24px;color:var(--muted);text-align:center;}
+    .toolbar{margin-bottom:12px;display:flex;gap:8px;}
+    .toolbar button{padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;}
+    .badge-active{display:inline-block;padding:2px 8px;border-radius:20px;font-size:0.75rem;background:rgba(52,211,153,0.15);color:#34d399;}
+    .badge-inactive{display:inline-block;padding:2px 8px;border-radius:20px;font-size:0.75rem;background:rgba(248,113,113,0.15);color:#f87171;}
+  </style>
+</head>
+<body>
+  <div class="status" id="status">جاري التحميل...</div>
+
+  <div class="card">
+    <h2>موظف جديد</h2>
+    <div class="grid">
+      <div><label>اسم الموظف *</label><input type="text" id="empName" placeholder="" /></div>
+      <div><label>المسمى الوظيفي</label><input type="text" id="empRole" placeholder="محاسب / مراجع / مساعد..." /></div>
+      <div><label>القسم (مركز التكلفة)</label><select id="costCenterGuide"><option value="">— اختر —</option></select></div>
+      <div><label>الهاتف</label><input type="tel" id="empPhone" placeholder="" /></div>
+      <div><label>البريد الإلكتروني</label><input type="email" id="empEmail" placeholder="" /></div>
+    </div>
+    <button type="button" class="btn" id="btnSave">حفظ</button>
+  </div>
+
+  <div class="toolbar">
+    <button type="button" id="btnRefresh">تحديث</button>
+  </div>
+
+  <div class="card">
+    <h2>قائمة الموظفين</h2>
+    <table>
+      <thead><tr><th>الاسم</th><th>المسمى</th><th>القسم</th><th>الهاتف</th><th>الحالة</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none;">لا يوجد موظفون.</div>
+  </div>
+
+  <script>
+  (function(){
+    var API = (new URLSearchParams(location.search)).get('api_base') || location.origin || 'http://127.0.0.1:3333';
+    function msg(t,ok){var el=document.getElementById('status');el.textContent=t;el.style.borderColor=ok?'#34d399':'#f87171';}
+
+    fetch(API+'/api/pm/cost-centers').then(r=>r.json()).then(d=>{
+      var sel=document.getElementById('costCenterGuide');
+      (d.cost_centers||[]).forEach(c=>{ sel.innerHTML+='<option value="'+c.CardGuide+'">'+(c.CostCenterName||'')+'</option>'; });
+    }).catch(()=>{});
+
+    function loadList(){
+      fetch(API+'/api/pm/employees').then(r=>r.json()).then(d=>{
+        var list=d.employees||[];
+        var tb=document.getElementById('tbody');
+        tb.innerHTML='';
+        list.forEach(e=>{
+          var badge=e.IsActive?'<span class="badge-active">نشط</span>':'<span class="badge-inactive">غير نشط</span>';
+          tb.innerHTML+='<tr>'+
+            '<td>'+e.EmployeeName+'</td>'+
+            '<td>'+(e.Role||'—')+'</td>'+
+            '<td>'+(e.CostCenterName||'—')+'</td>'+
+            '<td>'+(e.Phone||'—')+'</td>'+
+            '<td>'+badge+'</td>'+
+            '<td><button class="btn-del" data-id="'+e.CardGuide+'">تعطيل</button></td>'+
+          '</tr>';
+        });
+        document.getElementById('empty').style.display=list.length?'none':'block';
+        msg('تم تحميل '+list.length+' موظف',true);
+      }).catch(e=>msg('خطأ: '+e.message,false));
+    }
+
+    document.getElementById('btnSave').onclick=function(){
+      var name=document.getElementById('empName').value.trim();
+      if(!name){msg('اسم الموظف مطلوب',false);return;}
+      msg('جاري الحفظ...',true);
+      var body={
+        EmployeeName:name,
+        Role:document.getElementById('empRole').value.trim()||null,
+        CostCenterGuide:document.getElementById('costCenterGuide').value||null,
+        Phone:document.getElementById('empPhone').value.trim()||null,
+        Email:document.getElementById('empEmail').value.trim()||null,
+        IsActive:true
+      };
+      fetch(API+'/api/pm/employees',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+        .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
+        .then(()=>{msg('تم الحفظ',true);loadList();['empName','empRole','empPhone','empEmail'].forEach(id=>document.getElementById(id).value='');document.getElementById('costCenterGuide').value='';})
+        .catch(e=>msg('خطأ: '+e.message,false));
+    };
+
+    document.getElementById('tbody').addEventListener('click',function(e){
+      if(e.target.classList.contains('btn-del')){
+        if(!confirm('تعطيل هذا الموظف؟'))return;
+        fetch(API+'/api/pm/employees/'+e.target.dataset.id,{
+          method:'PATCH',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({EmployeeName:'',IsActive:false})
+        }).then(()=>loadList()).catch(e=>msg('خطأ: '+e.message,false));
+      }
+    });
+
+    document.getElementById('btnRefresh').onclick=loadList;
+    loadList();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Local secrets / DB connection (use settings.example.json)
+config/settings.json
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+
+# Logs / temp / test dumps
+*.log
+*.tmp
+.DS_Store
+system_audit_report.json
+test_results_final.json

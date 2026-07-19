@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>الإعدادات — Practice Management</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1419;
+      --surface: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #7c4dff;
+      --green: #3fb950;
+      --red: #f85149;
+      --radius: 10px;
+    }
+    
+    body {
+      font-family: 'Tajawal', -apple-system, sans-serif;
+      background: linear-gradient(135deg, var(--bg) 0%, #0c0e12 100%);
+      color: var(--text);
+      padding: 24px;
+      min-height: 100vh;
+    }
+    
+    .container { max-width: 900px; margin: 0 auto; }
+    
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 32px;
+      font-size: 0.95rem;
+    }
+    
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    
+    .section h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .section-icon {
+      font-size: 1.3rem;
+    }
+    
+    .form-group {
+      margin-bottom: 16px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: 'Tajawal', sans-serif;
+    }
+    
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.1);
+    }
+    
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    
+    .row.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+      font-family: 'Tajawal', sans-serif;
+    }
+    
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #9568ff;
+      box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3);
+    }
+    
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+    
+    .btn-secondary:hover {
+      background: #3d4152;
+    }
+    
+    .btn-danger {
+      background: var(--red);
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #da3633;
+    }
+    
+    .btn-success {
+      background: var(--green);
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #26843b;
+    }
+    
+    .message {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      min-height: 1.4em;
+      display: none;
+    }
+    
+    .message.show {
+      display: block;
+    }
+    
+    .message.success {
+      background: rgba(63, 185, 80, 0.1);
+      border: 1px solid rgba(63, 185, 80, 0.3);
+      color: #3fb950;
+    }
+    
+    .message.error {
+      background: rgba(248, 81, 73, 0.1);
+      border: 1px solid rgba(248, 81, 73, 0.3);
+      color: #f85149;
+    }
+    
+    .message.info {
+      background: rgba(124, 77, 255, 0.1);
+      border: 1px solid rgba(124, 77, 255, 0.3);
+      color: #b4a7ff;
+    }
+    
+    .info-box {
+      background: rgba(124, 77, 255, 0.1);
+      border-left: 3px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: #b4a7ff;
+      margin-bottom: 16px;
+    }
+    
+    .color-preview {
+      display: inline-block;
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      border: 2px solid var(--border);
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    
+    .developer-only {
+      background: rgba(248, 81, 73, 0.05);
+      border-left: 3px solid var(--red);
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+    
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    
+    .status-badge.active {
+      background: rgba(63, 185, 80, 0.2);
+      color: #3fb950;
+    }
+    
+    .status-badge.inactive {
+      background: rgba(139, 148, 158, 0.2);
+      color: var(--muted);
+    }
+    
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .tab-button {
+      padding: 12px 20px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+    }
+    
+    .tab-button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    
+    .tab-content {
+      display: none;
+    }
+    
+    .tab-content.active {
+      display: block;
+    }
+    
+    .loading {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⚙️ إعدادات النظام</h1>
+    <p class="subtitle">إدارة إعدادات المكتب والنظام والتهيئة (للمطورين فقط)</p>
+
+    <!-- Tabs Navigation -->
+    <div class="tabs">
+      <button class="tab-button active" data-tab="system">🏢 النظام</button>
+      <button class="tab-button" data-tab="branding">🎨 العلامة التجارية</button>
+      <button class="tab-button" data-tab="initialization">⚙️ التهيئة</button>
+      <button class="tab-button" data-tab="database">💾 قاعدة البيانات</button>
+    </div>
+
+    <!-- TAB 1: System Settings -->
+    <div id="system" class="tab-content active">
+      <div class="section">
+        <h2>
+          <span class="section-icon">🏢</span>
+          إعدادات المكتب
+        </h2>
+        
+        <div class="form-group">
+          <label>اسم المكتب</label>
+          <input type="text" id="office_name" placeholder="مكتب كمال عبود للمحاسبة والمراجعة" />
+        </div>
+        
+        <div class="form-group">
+          <label>البريد الإلكتروني للإرسال</label>
+          <input type="email" id="email_from_address" placeholder="noreply@kamalaboud.com" />
+        </div>
+        
+        <div class="form-group">
+          <label>اسم المرسل</label>
+          <input type="text" id="email_from_name" placeholder="مكتب كمال عبود" />
+        </div>
+        
+        <div class="row">
+          <div class="form-group">
+            <label>المدة القصوى للجلسة (بالدقائق)</label>
+            <input type="number" id="session_timeout_minutes" placeholder="30" />
+          </div>
+          <div class="form-group">
+            <label>المنطقة الزمنية</label>
+            <select id="timezone">
+              <option value="UTC">UTC</option>
+              <option value="Asia/Riyadh">توقيت مكة المكرمة</option>
+              <option value="Asia/Kuwait">توقيت الكويت</option>
+              <option value="Asia/Dubai">توقيت الإمارات</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="button-group">
+          <button class="btn-primary" id="saveSysSettings">💾 حفظ الإعدادات</button>
+        </div>
+        <div id="sysMsg" class="message"></div>
+      </div>
+
+      <div class="section">
+        <h2>
+          <span class="section-icon">📧</span>
+          تفعيل الميزات
+        </h2>
+        
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="enable_client_portal" />
+            تفعيل بورتال العملاء
+          </label>
+        </div>
+        
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="enable_email_notifications" />
+            تفعيل إشعارات الإيميل
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Branding -->
+    <div id="branding" class="tab-content">
+      <div class="section">
+        <h2>
+          <span class="section-icon">🎨</span>
+          الألوان والخلفية
+        </h2>
+        
+        <div class="form-group">
+          <label>صورة الخلفية (URL)</label>
+          <input type="text" id="background_image_url" placeholder="/static/assets/kamalPhoto.jpeg" />
+          <small style="color: var(--muted);">استخدم URL مطلق أو نسبي من /static/</small>
+        </div>
+        
+        <div class="row">
+          <div class="form-group">
+            <label>درجة شفافية الخلفية (0.0 - 1.0)</label>
+            <input type="number" id="background_opacity" placeholder="0.95" min="0" max="1" step="0.05" />
+            <small style="color: var(--muted);">مثال: 0.95 = 95% معتم</small>
+          </div>
+          <div class="form-group">
+            <label>موضع الخلفية</label>
+            <select id="background_position">
+              <option value="center">وسط</option>
+              <option value="center right">وسط - يمين</option>
+              <option value="center left">وسط - يسار</option>
+              <option value="top">أعلى</option>
+              <option value="bottom">أسفل</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="row">
+          <div class="form-group">
+            <label>اللون الأساسي</label>
+            <div style="display: flex; gap: 10px;">
+              <input type="color" id="primary_color" value="#7c4dff" style="width: 60px; padding: 5px;" />
+              <input type="text" id="primary_color_text" placeholder="#7c4dff" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>اللون الثانوي</label>
+            <div style="display: flex; gap: 10px;">
+              <input type="color" id="secondary_color" value="#38bdf8" style="width: 60px; padding: 5px;" />
+              <input type="text" id="secondary_color_text" placeholder="#38bdf8" />
+            </div>
+          </div>
+        </div>
+        
+        <div class="button-group">
+          <button class="btn-primary" id="saveBrandingSettings">💾 حفظ إعدادات التصميم</button>
+        </div>
+        <div id="brandMsg" class="message"></div>
+      </div>
+
+      <div class="section">
+        <h2>
+          <span class="section-icon">🖼️</span>
+          الشعار والصور
+        </h2>
+        
+        <div class="form-group">
+          <label>شعار المكتب (Logo URL)</label>
+          <input type="text" id="office_logo_url" placeholder="/static/assets/sir_consult_logo.jpg" />
+        </div>
+        
+        <div class="button-group">
+          <button class="btn-primary" id="saveLogoSettings">💾 حفظ</button>
+        </div>
+        <div id="logoMsg" class="message"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Initialization (Developer Only) -->
+    <div id="initialization" class="tab-content">
+      <div class="developer-only">
+        <strong style="color: var(--red);">⚠️ للمطورين فقط</strong>
+        <p style="margin-top: 8px; font-size: 0.9rem;">هذه الخيارات مخصصة للمطورين فقط وقد تؤثر على النظام</p>
+      </div>
+
+      <div class="section">
+        <h2>
+          <span class="section-icon">🗄️</span>
+          تهيئة الجداول
+        </h2>
+        
+        <div class="info-box">
+          🔧 بدء أول مرة؟ اضغط الزر أدناه لتهيئة جميع جداول البورتال والإعدادات
+        </div>
+        
+        <p style="margin-bottom: 16px; color: var(--muted);">ستقوم هذه العملية بإنشاء الجداول الناقصة فقط (لا تحذف بيانات موجودة ولا تمس جداول TBL*):</p>
+        <ul style="margin-left: 20px; color: var(--muted); margin-bottom: 20px; font-size: 0.9rem;">
+          <li>أساسي: PM_CostCenters, PM_Clients, PM_Employees, PM_Tasks, PM_Contracts, PM_Missions, PM_Documents, PM_Emails, PM_GPS_Log</li>
+          <li>مستخدمون: PM_Roles, PM_Users, PM_Permissions, PM_UserPermissions</li>
+          <li>سير عمل: PM_Cases, PM_WorkflowTasks, PM_Hierarchy, PM_ActivityLog</li>
+          <li>مهام v2: PM_TaskTemplates, PM_TaskTemplateSteps, PM_TaskSteps, PM_Reminders, PM_ClientRequests</li>
+          <li>بورتال: sys_settings, client_*, email_templates</li>
+          <li>مالي: invoices, invoice_items, payments, expenses</li>
+        </ul>
+        
+        <div class="button-group">
+          <button class="btn-success" id="initializeTables">🚀 تهيئة الجداول</button>
+          <button class="btn-secondary" id="checkHealth">🔍 فحص صحة النظام</button>
+        </div>
+        <div id="initMsg" class="message"></div>
+      </div>
+
+      <div class="section">
+        <h2>
+          <span class="section-icon">📊</span>
+          إحصائيات النظام
+        </h2>
+        
+        <div id="healthStats" style="color: var(--muted);">
+          <p>اضغط "فحص صحة النظام" للحصول على إحصائيات النظام...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Database Connection -->
+    <div id="database" class="tab-content">
+      <div class="section">
+        <h2>
+          <span class="section-icon">🔗</span>
+          إعدادات قاعدة البيانات
+        </h2>
+        
+        <div class="info-box">
+          💡 تغيير إعدادات الاتصال بـ SQL Server (يتم التحقق من الإعدادات في config/settings.json)
+        </div>
+        
+        <div class="row">
+          <div class="form-group">
+            <label>السيرفر</label>
+            <input type="text" id="conn_server" placeholder="localhost" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label>البورت</label>
+            <input type="number" id="conn_port" placeholder="1433" autocomplete="off" />
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>قاعدة البيانات</label>
+          <input type="text" id="conn_database" placeholder="PracticeManagement" autocomplete="off" />
+        </div>
+        
+        <div class="row">
+          <div class="form-group">
+            <label>اسم المستخدم</label>
+            <input type="text" id="conn_uid" placeholder="sa" autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label>كلمة المرور</label>
+            <input type="password" id="conn_password" placeholder="" autocomplete="current-password" />
+          </div>
+        </div>
+        
+        <div class="button-group">
+          <button type="button" class="btn-secondary" id="testConn">🧪 اختبار الاتصال</button>
+          <button type="button" class="btn-primary" id="saveConn">💾 حفظ الإعدادات</button>
+        </div>
+        <div id="connMsg" class="message"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API = window.location.origin;
+    
+    // ======= TAB NAVIGATION =======
+    document.querySelectorAll('.tab-button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const tab = this.dataset.tab;
+        
+        document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        this.classList.add('active');
+        document.getElementById(tab).classList.add('active');
+      });
+    });
+    
+    // ======= MESSAGE HELPER =======
+    function showMsg(elementId, text, type = 'success') {
+      const el = document.getElementById(elementId);
+      el.textContent = text;
+      el.className = `message show ${type}`;
+      setTimeout(() => el.classList.remove('show'), 5000);
+    }
+    
+    // ======= SYSTEM SETTINGS =======
+    async function loadSettings() {
+      try {
+        const res = await fetch(`${API}/api/settings/system`);
+        const data = await res.json();
+        
+        if (data.data) {
+          Object.keys(data.data).forEach(key => {
+            const input = document.getElementById(key);
+            if (input) {
+              if (input.type === 'checkbox') {
+                input.checked = data.data[key];
+              } else {
+                input.value = data.data[key];
+              }
+            }
+          });
+        }
+      } catch (e) {
+        console.error('خطأ في تحميل الإعدادات:', e);
+      }
+    }
+    
+    document.getElementById('saveSysSettings')?.addEventListener('click', async function() {
+      const updates = {
+        office_name: document.getElementById('office_name').value,
+        email_from_address: document.getElementById('email_from_address').value,
+        email_from_name: document.getElementById('email_from_name').value,
+        session_timeout_minutes: document.getElementById('session_timeout_minutes').value
+      };
+      
+      try {
+        const res = await fetch(`${API}/api/settings/system/batch-update`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updates)
+        });
+        const data = await res.json();
+        showMsg('sysMsg', data.message || 'تم الحفظ ✅', 'success');
+      } catch (e) {
+        showMsg('sysMsg', `خطأ: ${e.message}`, 'error');
+      }
+    });
+    
+    // ======= BRANDING SETTINGS =======
+    document.getElementById('saveBrandingSettings')?.addEventListener('click', async function() {
+      const updates = {
+        background_image_url: document.getElementById('background_image_url').value,
+        background_opacity: document.getElementById('background_opacity').value,
+        background_position: document.getElementById('background_position').value,
+        primary_color: document.getElementById('primary_color').value,
+        secondary_color: document.getElementById('secondary_color').value
+      };
+      
+      try {
+        const res = await fetch(`${API}/api/settings/system/batch-update`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updates)
+        });
+        const data = await res.json();
+        showMsg('brandMsg', data.message || 'تم الحفظ ✅', 'success');
+      } catch (e) {
+        showMsg('brandMsg', `خطأ: ${e.message}`, 'error');
+      }
+    });
+    
+    // ======= INITIALIZATION =======
+    document.getElementById('initializeTables')?.addEventListener('click', async function() {
+      this.disabled = true;
+      const spinner = document.createElement('span');
+      spinner.className = 'loading';
+      this.appendChild(spinner);
+      
+      try {
+        const res = await fetch(`${API}/api/settings/initialize-tables`, {
+          method: 'POST'
+        });
+        const data = await res.json();
+        showMsg('initMsg', `✅ ${data.message}`, 'success');
+      } catch (e) {
+        showMsg('initMsg', `❌ خطأ: ${e.message}`, 'error');
+      } finally {
+        this.disabled = false;
+        spinner.remove();
+      }
+    });
+    
+    document.getElementById('checkHealth')?.addEventListener('click', async function() {
+      try {
+        const res = await fetch(`${API}/api/settings/health-check`);
+        const data = await res.json();
+        
+        let html = `<strong>حالة النظام: ${data.status === 'healthy' ? '✅ سليم' : '⚠️ ' + data.status}</strong><br>`;
+        if (data.statistics) {
+          html += `<br>📊 الإحصائيات:<br>`;
+          html += `• العملاء: ${data.statistics.total_clients}<br>`;
+          html += `• المستخدمون: ${data.statistics.total_users}<br>`;
+          html += `• الطلبات: ${data.statistics.client_requests}`;
+        }
+        
+        document.getElementById('healthStats').innerHTML = html;
+      } catch (e) {
+        document.getElementById('healthStats').textContent = `❌ خطأ: ${e.message}`;
+      }
+    });
+    
+    // ======= DATABASE CONNECTION =======
+    function getConnectionFormValues() {
+      return {
+        server: document.getElementById('conn_server').value.trim(),
+        port: Number(document.getElementById('conn_port').value) || 1433,
+        database: document.getElementById('conn_database').value.trim(),
+        uid: document.getElementById('conn_uid').value.trim(),
+        password: document.getElementById('conn_password').value
+      };
+    }
+
+    function fillConnectionForm(data) {
+      if (!data) return;
+      document.getElementById('conn_server').value = data.server ?? '';
+      document.getElementById('conn_port').value = data.port ?? '';
+      document.getElementById('conn_database').value = data.database ?? '';
+      document.getElementById('conn_uid').value = data.uid ?? '';
+      document.getElementById('conn_password').value = data.password ?? '';
+    }
+
+    async function loadConnectionSettings() {
+      try {
+        const res = await fetch(`${API}/api/settings/connection`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        fillConnectionForm(data);
+      } catch (e) {
+        console.error('خطأ في تحميل إعدادات الاتصال:', e);
+        showMsg('connMsg', `❌ تعذر تحميل الإعدادات: ${e.message}`, 'error');
+      }
+    }
+
+    document.getElementById('testConn')?.addEventListener('click', async function() {
+      const body = getConnectionFormValues();
+      if (!body.server || !body.database) {
+        showMsg('connMsg', '❌ السيرفر واسم القاعدة مطلوبان', 'error');
+        return;
+      }
+      showMsg('connMsg', '⏳ جاري الاختبار...', 'info');
+      try {
+        const res = await fetch(`${API}/api/settings/test-connection`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showMsg('connMsg', '✅ الاتصال ناجح!', 'success');
+        } else {
+          showMsg('connMsg', `❌ فشل الاختبار: ${data.detail || 'خطأ غير معروف'}`, 'error');
+        }
+      } catch (e) {
+        showMsg('connMsg', `❌ فشل الاختبار: ${e.message}`, 'error');
+      }
+    });
+
+    document.getElementById('saveConn')?.addEventListener('click', async function() {
+      const body = getConnectionFormValues();
+      if (!body.server || !body.database) {
+        showMsg('connMsg', '❌ السيرفر واسم القاعدة مطلوبان', 'error');
+        return;
+      }
+      showMsg('connMsg', '⏳ جاري الحفظ...', 'info');
+      try {
+        const res = await fetch(`${API}/api/settings/connection`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `HTTP ${res.status}`);
+        }
+        showMsg('connMsg', '✅ تم حفظ الإعدادات في config/settings.json', 'success');
+        await loadConnectionSettings();
+      } catch (e) {
+        showMsg('connMsg', `❌ فشل الحفظ: ${e.message}`, 'error');
+      }
+    });
+
+    // Keep connection values visible when switching tabs (do not reset the form)
+    document.querySelectorAll('.tab-button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        if (this.dataset.tab === 'database') {
+          // Re-fill from server only if fields are empty (e.g. first visit to tab)
+          const server = document.getElementById('conn_server').value.trim();
+          if (!server) loadConnectionSettings();
+        }
+      });
+    });
+    
+    // Initial load
+    loadSettings();
+    loadConnectionSettings();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بورتال العملاء — مساحة العميل والوسيط</title>
+  <link rel="stylesheet" href="/static/theme.css" />
+  <style>
+    :root {
+      --bg: rgba(7, 10, 18, 0.82);
+      --panel: rgba(16, 22, 32, 0.88);
+      --panel-2: rgba(21, 28, 41, 0.92);
+      --line: rgba(255, 255, 255, 0.08);
+      --text: #eff4fb;
+      --muted: #9ca8ba;
+      --brand: #67d1ff;
+      --brand-2: #8a7dff;
+      --good: #34d399;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+      --shadow: 0 18px 60px rgba(0, 0, 0, 0.28);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: 'Tajawal', 'Segoe UI', system-ui, sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(135deg, rgba(7,10,18,0.55), rgba(7,10,18,0.82)),
+        url('/static/assets/kamalPhoto.jpeg') center center / cover fixed no-repeat;
+      padding: 20px;
+    }
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .glass {
+      background: linear-gradient(180deg, rgba(18,24,36,0.94), rgba(12,16,24,0.90));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      border-radius: var(--radius);
+    }
+    .sidebar {
+      padding: 20px;
+      position: sticky;
+      top: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(103,209,255,0.2), rgba(138,125,255,0.2));
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,0.12);
+      font-size: 1.5rem;
+    }
+    .brand h1 { margin: 0; font-size: 1.2rem; }
+    .brand p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+    .pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+    .section-title {
+      margin: 18px 0 10px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .nav {
+      display: grid;
+      gap: 8px;
+    }
+    .nav button {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text);
+      text-align: right;
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .nav button:hover { background: rgba(255,255,255,0.05); }
+    .nav button.active {
+      background: linear-gradient(135deg, rgba(103,209,255,0.16), rgba(138,125,255,0.16));
+      border-color: rgba(103,209,255,0.2);
+    }
+    .nav small { color: var(--muted); }
+    .main {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+    .hero {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .hero-copy {
+      padding: 10px 8px;
+    }
+    .hero h2 { margin: 0 0 12px; font-size: 2rem; line-height: 1.2; }
+    .hero p { margin: 0 0 12px; color: var(--muted); line-height: 1.8; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font: inherit;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      box-shadow: 0 12px 28px rgba(103,209,255,0.18);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 16px 36px rgba(103,209,255,0.26); }
+    .btn.secondary {
+      background: rgba(255,255,255,0.08);
+      box-shadow: none;
+      border: 1px solid rgba(255,255,255,0.10);
+      color: var(--text);
+    }
+    .hero-side {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .metric {
+      padding: 18px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .metric span { color: var(--muted); font-size: 0.85rem; }
+    .metric strong { font-size: 2rem; line-height: 1; }
+    .metric.good strong { color: var(--good); }
+    .metric.warn strong { color: var(--warn); }
+    .metric.brand strong { color: var(--brand); }
+    .metric.bad strong { color: var(--bad); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px;
+    }
+    .tab {
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, rgba(103,209,255,0.16), rgba(138,125,255,0.16));
+      border-color: rgba(103,209,255,0.2);
+    }
+    .panel { padding: 20px; }
+    .panel h3 { margin: 0 0 16px; font-size: 1.15rem; }
+    .grid-2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 8px; }
+    .field.full { grid-column: 1 / -1; }
+    label { color: var(--muted); font-size: 0.88rem; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      outline: none;
+      font: inherit;
+    }
+    textarea { min-height: 130px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: rgba(103,209,255,0.5); box-shadow: 0 0 0 3px rgba(103,209,255,0.10); }
+    .dropzone {
+      border: 1.5px dashed rgba(103,209,255,0.35);
+      border-radius: 18px;
+      padding: 16px;
+      background: rgba(103,209,255,0.06);
+      display: grid;
+      gap: 10px;
+    }
+    .dropzone strong { font-size: 0.95rem; }
+    .dropzone small { color: var(--muted); line-height: 1.6; }
+    .preview-list { display: grid; gap: 10px; margin-top: 14px; }
+    .preview-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .preview-meta { display: grid; gap: 4px; }
+    .preview-meta small { color: var(--muted); }
+    .list { display: grid; gap: 12px; }
+    .item {
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .item-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .item h4 { margin: 0 0 6px; font-size: 1rem; }
+    .item p { margin: 0; color: var(--muted); line-height: 1.8; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border: 1px solid rgba(255,255,255,0.09);
+      background: rgba(255,255,255,0.04);
+      white-space: nowrap;
+    }
+    .badge.good { color: var(--good); }
+    .badge.warn { color: var(--warn); }
+    .badge.bad { color: var(--bad); }
+    .badge.brand { color: var(--brand); }
+    .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .timeline { display: grid; gap: 10px; }
+    .timeline-item {
+      padding: 14px 16px;
+      border-right: 3px solid rgba(103,209,255,0.55);
+      background: rgba(255,255,255,0.04);
+      border-radius: 14px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .toolbar .left, .toolbar .right { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .search { min-width: 260px; }
+    .muted { color: var(--muted); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .notice {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(103,209,255,0.08);
+      border: 1px solid rgba(103,209,255,0.18);
+      color: #dbefff;
+      line-height: 1.7;
+    }
+    .status {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+    .status.ok { color: var(--good); }
+    .status.err { color: var(--bad); }
+    .empty {
+      text-align: center;
+      padding: 34px 18px;
+      color: var(--muted);
+      border-radius: 18px;
+      border: 1px dashed rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.03);
+    }
+    .small { font-size: 0.84rem; }
+    .hidden { display: none !important; }
+    @media (max-width: 1180px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .hero, .grid-2 { grid-template-columns: 1fr; }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      body { padding: 12px; }
+      .metric-grid, .form-grid, .split { grid-template-columns: 1fr; }
+      .hero h2 { font-size: 1.55rem; }
+      .search { min-width: 0; width: 100%; }
+      .toolbar { align-items: stretch; }
+      .toolbar .left, .toolbar .right { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar glass">
+      <div class="brand">
+        <div class="brand-badge">🏢</div>
+        <div>
+          <h1>بورتال العملاء</h1>
+          <p>مساحة العميل والوسيط لرفع الملفات، إرسال الطلبات، واستقبال التعليمات والتقارير.</p>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        <span class="pill">Live Workspace</span>
+        <span class="pill">Secure Uploads</span>
+        <span class="pill">Reports</span>
+      </div>
+
+      <div class="section-title">التنقل</div>
+      <div class="nav">
+        <button class="tab active" data-tab="overview"><span>لوحة البورتال</span><small>01</small></button>
+        <button class="tab" data-tab="uploads"><span>رفع الصور والملفات</span><small>02</small></button>
+        <button class="tab" data-tab="requests"><span>الطلبات والتعليمات</span><small>03</small></button>
+        <button class="tab" data-tab="notifications"><span>التنبيهات والرسائل</span><small>04</small></button>
+        <button class="tab" data-tab="reports"><span>التقارير والمخرجات</span><small>05</small></button>
+      </div>
+
+      <div class="section-title">إعدادات الوصول</div>
+      <div class="field">
+        <label for="apiBase">API Base</label>
+        <input id="apiBase" placeholder="http://127.0.0.1:3333" />
+      </div>
+      <div class="split" style="margin-top:12px;">
+        <div class="field">
+          <label for="clientId">Client ID</label>
+          <input id="clientId" type="number" min="1" />
+        </div>
+        <div class="field">
+          <label for="userId">User ID</label>
+          <input id="userId" type="number" min="1" />
+        </div>
+      </div>
+      <div class="status" id="statusBox">جاهز.</div>
+    </aside>
+
+    <main class="main">
+      <section class="hero glass">
+        <div class="hero-copy">
+          <span class="badge brand">Client + Mediator Workspace</span>
+          <h2>واجهة حديثة للعميل: يرفع، يطلب، يستقبل، ويتابع كل شيء من مكان واحد.</h2>
+          <p>
+            هذه نسخة مدير/وسيطة من بورتال العملاء، لكنها مصممة لتبدو مثل بوابة عميل احترافية:
+            رفع صور ومستندات، طلبات عمل وتعليمات، تنبيهات لحظية، وتقارير جاهزة للتحميل.
+          </p>
+          <p>
+            البورتال الآن يتكلم مع API مباشر، ويمكن ربطه لاحقًا بصلاحيات حقيقية، هوية العميل، وإشعارات مخصصة لكل شركة.
+          </p>
+          <div class="hero-actions">
+            <button class="btn" id="quickRequestBtn">طلب جديد</button>
+            <button class="btn secondary" id="quickUploadBtn">رفع ملف</button>
+            <button class="btn secondary" id="refreshAllBtn">تحديث البيانات</button>
+          </div>
+        </div>
+        <div class="hero-side">
+          <div class="notice">
+            <strong>طريقة الاستخدام</strong><br>
+            1) ارفع صورة أو ملف.<br>
+            2) أرسل طلبًا أو تعليمات.<br>
+            3) راجع الردود والتقارير من نفس المساحة.
+          </div>
+          <div class="timeline glass" style="padding:16px;">
+            <div class="timeline-item">
+              <strong>رفع فوري</strong>
+              <div class="muted small">رفع الصور والمرفقات مع رابط مباشر للطلب.</div>
+            </div>
+            <div class="timeline-item">
+              <strong>رسائل العميل</strong>
+              <div class="muted small">التعليمات والردود تظهر كخط زمني واضح.</div>
+            </div>
+            <div class="timeline-item">
+              <strong>تقارير جاهزة</strong>
+              <div class="muted small">تقارير منسقة مع إمكانية التحميل والمشاركة.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="metric-grid">
+        <div class="metric glass brand"><span>إجمالي الطلبات</span><strong id="totalRequests">0</strong></div>
+        <div class="metric glass warn"><span>قيد المراجعة</span><strong id="pendingRequests">0</strong></div>
+        <div class="metric glass good"><span>التقارير</span><strong id="totalReports">0</strong></div>
+        <div class="metric glass bad"><span>التنبيهات</span><strong id="totalNotifications">0</strong></div>
+      </section>
+
+      <section class="glass panel section active" id="overviewSection">
+        <div class="toolbar">
+          <div class="left">
+            <h3 style="margin:0;">لوحة التحكم</h3>
+            <span class="badge">أحدث النشاطات</span>
+          </div>
+          <div class="right">
+            <input class="search" id="searchBox" placeholder="ابحث في الطلبات أو التقارير أو الإشعارات..." />
+          </div>
+        </div>
+        <div class="split">
+          <div class="glass panel" style="padding:18px;">
+            <h3>آخر الطلبات</h3>
+            <div class="list" id="recentRequests"></div>
+          </div>
+          <div class="glass panel" style="padding:18px;">
+            <h3>آخر التعليمات</h3>
+            <div class="list" id="recentNotifications"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass panel section" id="uploadsSection">
+        <div class="toolbar">
+          <div class="left">
+            <h3 style="margin:0;">رفع الصور والملفات</h3>
+            <span class="badge">صور · PDF · مستندات</span>
+          </div>
+          <div class="right">
+            <button class="btn secondary" id="clearUploadsBtn">مسح القائمة</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="glass panel" style="padding:18px;">
+            <div class="dropzone">
+              <strong>اسحب الملفات أو اخترها</strong>
+              <small>سيتم رفع الملف إلى مجلد عام داخل النظام وإرجاع رابط مباشر يمكن إرفاقه بالطلب أو التقرير.</small>
+              <input type="file" id="uploadInput" accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.ppt,.pptx,.txt" multiple />
+              <button class="btn" id="uploadBtn">رفع الملفات</button>
+            </div>
+            <div class="status" id="uploadStatus">لم يتم اختيار ملفات بعد.</div>
+          </div>
+          <div class="glass panel" style="padding:18px;">
+            <h3>الملفات المرفوعة</h3>
+            <div class="preview-list" id="uploadPreviewList">
+              <div class="empty">لا توجد ملفات مرفوعة حتى الآن.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass panel section" id="requestsSection">
+        <div class="toolbar">
+          <div class="left">
+            <h3 style="margin:0;">الطلبات والتعليمات</h3>
+            <span class="badge brand">من العميل إلى الوسيط</span>
+          </div>
+          <div class="right">
+            <button class="btn secondary" id="refreshRequestsBtn">تحديث الطلبات</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="glass panel" style="padding:18px;">
+            <h3>إرسال طلب أو تعليمات</h3>
+            <form id="requestForm" class="form-grid">
+              <div class="field">
+                <label for="requestType">نوع الطلب</label>
+                <select id="requestType">
+                  <option value="instruction">تعليمات</option>
+                  <option value="inquiry">استفسار</option>
+                  <option value="support">دعم</option>
+                  <option value="document">مستند</option>
+                  <option value="complaint">ملاحظة / شكوى</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="requestPriority">الأولوية</label>
+                <select id="requestPriority">
+                  <option value="low">منخفضة</option>
+                  <option value="normal" selected>عادية</option>
+                  <option value="high">عالية</option>
+                </select>
+              </div>
+              <div class="field full">
+                <label for="requestTitle">العنوان</label>
+                <input id="requestTitle" placeholder="مثال: تحديث عقد، إصدار تقرير، مراجعة صورة مستند" required />
+              </div>
+              <div class="field full">
+                <label for="requestDescription">الوصف / التعليمات</label>
+                <textarea id="requestDescription" placeholder="اكتب ما تحتاجه بالتفصيل..." required></textarea>
+              </div>
+              <div class="field full">
+                <label for="requestAttachment">مرفق للطلب (اختياري)</label>
+                <input id="requestAttachment" type="file" accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.csv,.txt" />
+              </div>
+              <div class="field full">
+                <label for="requestDriveLink">رابط Google Drive (اختياري)</label>
+                <input id="requestDriveLink" placeholder="https://drive.google.com/..." />
+              </div>
+              <div class="field full">
+                <label for="requestContactEmail">البريد المطلوب التواصل عليه (اختياري)</label>
+                <input id="requestContactEmail" type="email" placeholder="client@example.com" />
+              </div>
+              <div class="field full">
+                <button class="btn" type="submit">إرسال الطلب</button>
+              </div>
+            </form>
+          </div>
+          <div class="glass panel" style="padding:18px;">
+            <h3>سجل الطلبات</h3>
+            <div class="list" id="requestsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass panel section" id="notificationsSection">
+        <div class="toolbar">
+          <div class="left">
+            <h3 style="margin:0;">التنبيهات والرسائل</h3>
+            <span class="badge warn">تعليمات داخلية</span>
+          </div>
+          <div class="right">
+            <button class="btn secondary" id="refreshNotificationsBtn">تحديث الرسائل</button>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="glass panel" style="padding:18px;">
+            <h3>إنشاء بيانات دخول للعميل</h3>
+            <form id="clientAccessForm" class="form-grid">
+              <div class="field">
+                <label for="accessFullName">اسم العميل</label>
+                <input id="accessFullName" placeholder="الاسم الكامل" required />
+              </div>
+              <div class="field">
+                <label for="accessUsername">اسم المستخدم</label>
+                <input id="accessUsername" placeholder="username" required />
+              </div>
+              <div class="field">
+                <label for="accessEmail">البريد الإلكتروني</label>
+                <input id="accessEmail" type="email" placeholder="name@example.com" />
+              </div>
+              <div class="field">
+                <label for="accessPhone">رقم الهاتف</label>
+                <input id="accessPhone" placeholder="05xxxxxxxx" />
+              </div>
+              <div class="field full">
+                <label for="accessPassword">كلمة مرور مؤقتة (اختياري)</label>
+                <input id="accessPassword" placeholder="لو تُركت فارغة سيتم توليد كلمة مرور تلقائيًا" />
+              </div>
+              <div class="field full">
+                <button class="btn" type="submit">إنشاء حساب العميل</button>
+              </div>
+            </form>
+            <div class="status" id="clientAccessStatus">استخدم هذه الأداة لإنشاء يوزر وباسورد وإرسالها للعميل.</div>
+          </div>
+          <div class="glass panel" style="padding:18px;">
+            <h3>نص جاهز للإرسال للعميل</h3>
+            <textarea id="shareMessageBox" style="min-height:220px;" readonly>سيظهر هنا النص الجاهز بعد إنشاء الحساب.</textarea>
+            <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn secondary" id="copyShareMsgBtn" type="button">نسخ النص</button>
+            </div>
+          </div>
+        </div>
+        <div class="list" id="notificationsList"></div>
+      </section>
+
+      <section class="glass panel section" id="reportsSection">
+        <div class="toolbar">
+          <div class="left">
+            <h3 style="margin:0;">التقارير والمخرجات</h3>
+            <span class="badge good">جاهز للتحميل</span>
+          </div>
+          <div class="right">
+            <button class="btn secondary" id="refreshReportsBtn">تحديث التقارير</button>
+          </div>
+        </div>
+        <div class="split">
+          <div class="glass panel" style="padding:18px;">
+            <h3>تقارير العميل</h3>
+            <div class="list" id="reportsList"></div>
+          </div>
+          <div class="glass panel" style="padding:18px;">
+            <h3>خط سير العمل</h3>
+            <div class="timeline" id="workflowTimeline"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const API_BASE = params.get('api_base') || (document.referrer ? document.referrer.split('/').slice(0, 3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
+    const CLIENT_ID = Number(params.get('client_id') || 1);
+    const CLIENT_USER_ID = Number(params.get('client_user_id') || CLIENT_ID);
+    const appState = { uploads: [], requests: [], notifications: [], reports: [] };
+
+    const statusBox = document.getElementById('statusBox');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const uploadPreviewList = document.getElementById('uploadPreviewList');
+    const requestsList = document.getElementById('requestsList');
+    const notificationsList = document.getElementById('notificationsList');
+    const reportsList = document.getElementById('reportsList');
+    const recentRequests = document.getElementById('recentRequests');
+    const recentNotifications = document.getElementById('recentNotifications');
+    const workflowTimeline = document.getElementById('workflowTimeline');
+    const clientAccessStatus = document.getElementById('clientAccessStatus');
+    const shareMessageBox = document.getElementById('shareMessageBox');
+
+    document.getElementById('apiBase').value = API_BASE;
+    document.getElementById('clientId').value = CLIENT_ID;
+    document.getElementById('userId').value = CLIENT_USER_ID;
+
+    function setStatus(message, kind) {
+      statusBox.textContent = message;
+      statusBox.className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    function fmtDate(value) {
+      if (!value) return '—';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('ar-SA');
+    }
+
+    function safeText(value) {
+      return String(value || '').replace(/[<>]/g, '');
+    }
+
+    function requestStatusLabel(status) {
+      if (status === 'resolved') return ['مكتمل', 'good'];
+      if (status === 'in_progress') return ['قيد التنفيذ', 'brand'];
+      if (status === 'review') return ['قيد المراجعة', 'warn'];
+      return ['معلق', 'warn'];
+    }
+
+    function notificationTypeLabel(type) {
+      if (type === 'instruction') return ['تعليمات', 'brand'];
+      if (type === 'report') return ['تقرير', 'good'];
+      if (type === 'warning') return ['تنبيه', 'warn'];
+      return ['رسالة', 'brand'];
+    }
+
+    function reportTypeLabel(type) {
+      if (!type) return 'تقرير';
+      return type;
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+      document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+      document.getElementById(tabId + 'Section').classList.add('active');
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('quickRequestBtn').addEventListener('click', () => switchTab('requests'));
+    document.getElementById('quickUploadBtn').addEventListener('click', () => switchTab('uploads'));
+    document.getElementById('refreshAllBtn').addEventListener('click', () => refreshAll());
+    document.getElementById('refreshRequestsBtn').addEventListener('click', () => loadRequests());
+    document.getElementById('refreshNotificationsBtn').addEventListener('click', () => loadNotifications());
+    document.getElementById('refreshReportsBtn').addEventListener('click', () => loadReports());
+    document.getElementById('clearUploadsBtn').addEventListener('click', () => {
+      appState.uploads = [];
+      renderUploads();
+      uploadStatus.textContent = 'تم مسح قائمة الملفات.';
+    });
+
+    document.getElementById('searchBox').addEventListener('input', (event) => {
+      const query = event.target.value.trim().toLowerCase();
+      renderAllLists(query);
+    });
+
+    document.getElementById('apiBase').addEventListener('change', () => {
+      localStorage.setItem('pm_api_base', document.getElementById('apiBase').value.trim());
+      setStatus('تم تحديث رابط الـ API.', 'ok');
+    });
+    document.getElementById('clientId').addEventListener('change', () => {
+      localStorage.setItem('pm_client_id', document.getElementById('clientId').value);
+      refreshAll();
+    });
+    document.getElementById('userId').addEventListener('change', () => {
+      localStorage.setItem('pm_client_user_id', document.getElementById('userId').value);
+      loadNotifications();
+    });
+
+    document.getElementById('uploadBtn').addEventListener('click', uploadSelectedFiles);
+    document.getElementById('requestForm').addEventListener('submit', submitRequest);
+    document.getElementById('clientAccessForm').addEventListener('submit', createClientAccess);
+    document.getElementById('copyShareMsgBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(shareMessageBox.value || '');
+        clientAccessStatus.textContent = 'تم نسخ الرسالة.';
+        clientAccessStatus.className = 'status ok';
+      } catch (error) {
+        clientAccessStatus.textContent = 'تعذر النسخ التلقائي. انسخ الرسالة يدويًا.';
+        clientAccessStatus.className = 'status err';
+      }
+    });
+
+    function renderMetricCounts(stats) {
+      document.getElementById('totalRequests').textContent = stats.total_requests ?? 0;
+      document.getElementById('pendingRequests').textContent = stats.pending_requests ?? 0;
+      document.getElementById('totalReports').textContent = stats.total_reports ?? 0;
+      document.getElementById('totalNotifications').textContent = appState.notifications.length;
+    }
+
+    function renderUploads() {
+      if (!appState.uploads.length) {
+        uploadPreviewList.innerHTML = '<div class="empty">لا توجد ملفات مرفوعة حتى الآن.</div>';
+        return;
+      }
+
+      uploadPreviewList.innerHTML = appState.uploads.map(file => `
+        <div class="preview-item">
+          <div class="preview-meta">
+            <strong>${safeText(file.file_name)}</strong>
+            <small>${safeText(file.file_url)}</small>
+          </div>
+          <span class="badge good">${Math.round((file.file_size || 0) / 1024)} KB</span>
+        </div>
+      `).join('');
+    }
+
+    function renderRequests(filter = '') {
+      const rows = appState.requests.filter(item => {
+        const text = [item.title, item.description, item.request_type, item.priority, item.status].join(' ').toLowerCase();
+        return !filter || text.includes(filter);
+      });
+
+      if (!rows.length) {
+        requestsList.innerHTML = '<div class="empty">لا توجد طلبات متطابقة.</div>';
+        return;
+      }
+
+      requestsList.innerHTML = rows.map(item => {
+        const [label, cls] = requestStatusLabel(item.status);
+        return `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <h4>${safeText(item.title)}</h4>
+                <p>${safeText(item.description || '')}</p>
+              </div>
+              <span class="badge ${cls}">${label}</span>
+            </div>
+            <div class="pill-row" style="margin:12px 0 0;">
+              <span class="badge">${safeText(item.request_type || 'request')}</span>
+              <span class="badge">${safeText(item.priority || 'normal')}</span>
+              <span class="badge">${fmtDate(item.created_at)}</span>
+            </div>
+            ${item.attachment_url ? `<div style="margin-top:10px;"><a href="${item.attachment_url}" target="_blank" class="badge brand" style="text-decoration:none;">فتح المرفق</a></div>` : ''}
+            ${item.response_notes ? `<div class="notice" style="margin-top:12px;">${safeText(item.response_notes)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderNotifications(filter = '') {
+      const rows = appState.notifications.filter(item => {
+        const text = [item.title, item.body, item.type, item.action_type].join(' ').toLowerCase();
+        return !filter || text.includes(filter);
+      });
+
+      if (!rows.length) {
+        notificationsList.innerHTML = '<div class="empty">لا توجد رسائل أو تعليمات متطابقة.</div>';
+        return;
+      }
+
+      notificationsList.innerHTML = rows.map(item => {
+        const [label, cls] = notificationTypeLabel(item.type || item.action_type);
+        return `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <h4>${safeText(item.title)}</h4>
+                <p>${safeText(item.body)}</p>
+              </div>
+              <span class="badge ${cls}">${label}</span>
+            </div>
+            <div class="pill-row" style="margin:12px 0 0;">
+              <span class="badge">${fmtDate(item.created_at)}</span>
+              ${item.is_read ? '<span class="badge good">مقروء</span>' : '<span class="badge warn">غير مقروء</span>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderReports(filter = '') {
+      const rows = appState.reports.filter(item => {
+        const text = [item.title, item.report_type, item.visibility, item.description].join(' ').toLowerCase();
+        return !filter || text.includes(filter);
+      });
+
+      if (!rows.length) {
+        reportsList.innerHTML = '<div class="empty">لا توجد تقارير متطابقة.</div>';
+        return;
+      }
+
+      reportsList.innerHTML = rows.map(item => `
+        <div class="item">
+          <div class="item-top">
+            <div>
+              <h4>${safeText(item.title)}</h4>
+              <p>${safeText(item.description || 'تقرير جاهز من النظام')}</p>
+            </div>
+            <span class="badge ${item.visibility === 'private' ? 'warn' : 'good'}">${item.visibility === 'private' ? 'خصوصي' : 'عام'}</span>
+          </div>
+          <div class="pill-row" style="margin:12px 0 0;">
+            <span class="badge brand">${reportTypeLabel(item.report_type)}</span>
+            <span class="badge">${fmtDate(item.created_at)}</span>
+            <span class="badge">${Math.round((item.file_size || 0) / 1024)} KB</span>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            ${item.file_url ? `<a class="btn secondary" href="${item.file_url}" target="_blank" style="text-decoration:none; display:inline-flex; align-items:center;">تحميل</a>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderOverview() {
+      const requestRows = appState.requests.slice(0, 3);
+      const notificationRows = appState.notifications.slice(0, 3);
+
+      recentRequests.innerHTML = requestRows.length ? requestRows.map(item => `
+        <div class="item">
+          <div class="item-top">
+            <div>
+              <h4>${safeText(item.title)}</h4>
+              <p>${safeText(item.description || '')}</p>
+            </div>
+            <span class="badge">${requestStatusLabel(item.status)[0]}</span>
+          </div>
+        </div>
+      `).join('') : '<div class="empty">لا توجد بيانات بعد.</div>';
+
+      recentNotifications.innerHTML = notificationRows.length ? notificationRows.map(item => `
+        <div class="item">
+          <div class="item-top">
+            <div>
+              <h4>${safeText(item.title)}</h4>
+              <p>${safeText(item.body)}</p>
+            </div>
+            <span class="badge">${notificationTypeLabel(item.type || item.action_type)[0]}</span>
+          </div>
+        </div>
+      `).join('') : '<div class="empty">لا توجد تعليمات بعد.</div>';
+
+      workflowTimeline.innerHTML = [
+        { title: 'إنشاء الطلب', body: 'يصل الطلب أو التعليمات إلى فريق العمل.' },
+        { title: 'المراجعة والاعتماد', body: 'تتم مراجعة المستندات والمرفقات أو التقارير.' },
+        { title: 'إصدار الرد', body: 'ترسل التعليمات أو التقارير للعميل مباشرة.' },
+      ].map(step => `
+        <div class="timeline-item">
+          <strong>${step.title}</strong>
+          <div class="muted small">${step.body}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderAllLists(filter = '') {
+      renderRequests(filter);
+      renderNotifications(filter);
+      renderReports(filter);
+      renderOverview();
+    }
+
+    async function loadStats() {
+      const response = await fetch(`${API_BASE}/api/client-portal/stats/${CLIENT_ID}`);
+      const data = await response.json();
+      if (data.status === 'success') {
+        renderMetricCounts(data.data);
+      } else {
+        throw new Error(data.detail || 'Failed to load stats');
+      }
+    }
+
+    async function loadRequests() {
+      const response = await fetch(`${API_BASE}/api/client-portal/requests?client_id=${CLIENT_ID}`);
+      const data = await response.json();
+      if (data.status === 'success') {
+        appState.requests = data.data || [];
+        renderAllLists(document.getElementById('searchBox').value.trim().toLowerCase());
+      } else {
+        throw new Error(data.detail || 'Failed to load requests');
+      }
+    }
+
+    async function loadNotifications() {
+      const response = await fetch(`${API_BASE}/api/client-portal/notifications/${CLIENT_USER_ID}`);
+      const data = await response.json();
+      if (data.status === 'success') {
+        appState.notifications = data.data || [];
+        renderMetricCounts({ total_requests: appState.requests.length, pending_requests: appState.requests.filter(item => item.status !== 'resolved').length, total_reports: appState.reports.length });
+        renderAllLists(document.getElementById('searchBox').value.trim().toLowerCase());
+      } else {
+        throw new Error(data.detail || 'Failed to load notifications');
+      }
+    }
+
+    async function loadReports() {
+      const response = await fetch(`${API_BASE}/api/client-portal/reports/${CLIENT_ID}`);
+      const data = await response.json();
+      if (data.status === 'success') {
+        appState.reports = data.data || [];
+        renderMetricCounts({ total_requests: appState.requests.length, pending_requests: appState.requests.filter(item => item.status !== 'resolved').length, total_reports: appState.reports.length });
+        renderAllLists(document.getElementById('searchBox').value.trim().toLowerCase());
+      } else {
+        throw new Error(data.detail || 'Failed to load reports');
+      }
+    }
+
+    async function refreshAll() {
+      try {
+        setStatus('جاري التحديث...', '');
+        await Promise.all([loadStats(), loadRequests(), loadNotifications(), loadReports()]);
+        setStatus('تم تحميل البورتال بنجاح.', 'ok');
+      } catch (error) {
+        console.error(error);
+        setStatus('تعذر تحميل بعض البيانات. تحقق من الاتصال أو القاعدة.', 'err');
+      }
+    }
+
+    async function uploadSelectedFiles() {
+      const input = document.getElementById('uploadInput');
+      const files = Array.from(input.files || []);
+      if (!files.length) {
+        uploadStatus.textContent = 'اختر ملفًا أولًا.';
+        return;
+      }
+
+      uploadStatus.textContent = 'جاري الرفع...';
+      try {
+        for (const file of files) {
+          const formData = new FormData();
+          formData.append('file', file);
+          const response = await fetch(`${API_BASE}/api/client-portal/uploads`, {
+            method: 'POST',
+            body: formData
+          });
+          const data = await response.json();
+          if (data.status !== 'success') {
+            throw new Error(data.detail || 'Upload failed');
+          }
+          appState.uploads.unshift(data);
+        }
+        renderUploads();
+        uploadStatus.textContent = 'تم رفع الملفات بنجاح.';
+        input.value = '';
+      } catch (error) {
+        console.error(error);
+        uploadStatus.textContent = 'فشل رفع الملفات.';
+      }
+    }
+
+    async function submitRequest(event) {
+      event.preventDefault();
+      const attachmentInput = document.getElementById('requestAttachment');
+      const driveLinkInput = document.getElementById('requestDriveLink');
+      const contactEmailInput = document.getElementById('requestContactEmail');
+      let attachmentUrl = null;
+
+      try {
+        const driveLink = (driveLinkInput.value || '').trim();
+        const contactEmail = (contactEmailInput.value || '').trim();
+
+        if (driveLink && !/^https?:\/\//i.test(driveLink)) {
+          throw new Error('رابط Google Drive يجب أن يبدأ بـ http:// أو https://');
+        }
+
+        if (contactEmail && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/i.test(contactEmail)) {
+          throw new Error('تنسيق البريد الإلكتروني غير صحيح.');
+        }
+
+        let attachmentName = null;
+        if (attachmentInput.files && attachmentInput.files[0]) {
+          attachmentName = attachmentInput.files[0].name;
+          const formData = new FormData();
+          formData.append('file', attachmentInput.files[0]);
+          const uploadResponse = await fetch(`${API_BASE}/api/client-portal/uploads`, { method: 'POST', body: formData });
+          const uploadData = await uploadResponse.json();
+          if (uploadData.status !== 'success') {
+            throw new Error(uploadData.detail || 'Attachment upload failed');
+          }
+          attachmentUrl = uploadData.file_url;
+        }
+
+        const payload = {
+          client_id: CLIENT_ID,
+          submitted_by: CLIENT_USER_ID,
+          title: document.getElementById('requestTitle').value.trim(),
+          description: document.getElementById('requestDescription').value.trim(),
+          request_type: document.getElementById('requestType').value,
+          priority: document.getElementById('requestPriority').value,
+          attachment_url: attachmentUrl,
+          attachment_name: attachmentName,
+          drive_link: driveLink || null,
+          contact_email: contactEmail || null
+        };
+
+        const response = await fetch(`${API_BASE}/api/client-portal/requests`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (data.status !== 'success') {
+          throw new Error(data.detail || 'Request failed');
+        }
+
+        event.target.reset();
+        await loadRequests();
+        await loadStats();
+        setStatus('تم إرسال الطلب بنجاح.', 'ok');
+      } catch (error) {
+        console.error(error);
+        setStatus('تعذر إرسال الطلب.', 'err');
+      }
+    }
+
+    async function createClientAccess(event) {
+      event.preventDefault();
+      clientAccessStatus.textContent = 'جاري إنشاء حساب العميل...';
+      clientAccessStatus.className = 'status';
+
+      try {
+        const payload = {
+          client_id: Number(document.getElementById('clientId').value || CLIENT_ID),
+          full_name: document.getElementById('accessFullName').value.trim(),
+          username: document.getElementById('accessUsername').value.trim(),
+          email: document.getElementById('accessEmail').value.trim() || null,
+          phone: document.getElementById('accessPhone').value.trim() || null,
+          temporary_password: document.getElementById('accessPassword').value.trim() || null
+        };
+
+        const response = await fetch(`${API_BASE}/api/client-portal/users/create-access`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (data.status !== 'success') {
+          throw new Error(data.detail || 'Failed to create client access');
+        }
+
+        shareMessageBox.value = data.message_template || '';
+        document.getElementById('clientAccessForm').reset();
+        clientAccessStatus.textContent = `تم إنشاء الحساب بنجاح. User ID: ${data.user_id}`;
+        clientAccessStatus.className = 'status ok';
+        await loadStats();
+      } catch (error) {
+        console.error(error);
+        clientAccessStatus.textContent = 'تعذر إنشاء الحساب. تأكد من عدم تكرار اسم المستخدم أو البريد.';
+        clientAccessStatus.className = 'status err';
+      }
+    }
+
+    document.getElementById('uploadPreviewList').innerHTML = '<div class="empty">لا توجد ملفات مرفوعة حتى الآن.</div>';
+    renderUploads();
+    refreshAll();
+  </script>
+</body>
+</html>

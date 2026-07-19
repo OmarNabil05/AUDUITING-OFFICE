@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الفوترة والتحصيل — Practice Management</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        .header h1 { color: #333; font-size: 2.5em; margin-bottom: 10px; }
+        .header p { color: #666; font-size: 1.1em; }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            background: #f0f0f0;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .tab-btn:hover { background: #e0e0e0; }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .stat-card h3 { color: #666; font-size: 0.9em; margin-bottom: 10px; text-transform: uppercase; }
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        .card h2 { color: #333; margin-bottom: 20px; font-size: 1.8em; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; color: #333; font-weight: 600; margin-bottom: 8px; }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s ease;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4); }
+        .invoice-item { padding: 20px; background: #f9f9f9; border-radius: 8px; margin-bottom: 15px; }
+        .invoice-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .invoice-number { font-size: 1.2em; font-weight: 600; color: #333; }
+        .invoice-status {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        .status-draft { background: #e0e0e0; color: #333; }
+        .status-issued { background: #cfe2ff; color: #084298; }
+        .status-paid { background: #d4edda; color: #155724; }
+        .status-overdue { background: #f8d7da; color: #721c24; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .items-section { margin-top: 20px; padding: 20px; background: #f0f0f0; border-radius: 8px; }
+        .item-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .payment-form { background: #f9f9f9; padding: 20px; border-radius: 8px; margin-top: 20px; }
+        .payment-status { margin-top: 20px; padding: 20px; background: #f0f0f0; border-radius: 8px; }
+        .alert { padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-error { background: #f8d7da; color: #721c24; }
+        .table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .table th { background: #f0f0f0; padding: 12px; text-align: right; border-bottom: 2px solid #ddd; }
+        .table td { padding: 12px; border-bottom: 1px solid #ddd; }
+        .table tr:hover { background: #f9f9f9; }
+        @media (max-width: 768px) {
+            .grid-2, .item-row { grid-template-columns: 1fr; }
+            .tabs { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 نظام الفوترة والتحصيل</h1>
+            <p>إدارة الفواتير والمدفوعات والتحصيل من العملاء</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="dashboard">📊 لوحة التحكم</button>
+            <button class="tab-btn" data-tab="invoices">📄 الفواتير</button>
+            <button class="tab-btn" data-tab="payments">💳 المدفوعات</button>
+            <button class="tab-btn" data-tab="create">✨ فاتورة جديدة</button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div class="tab-content active" id="dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>إجمالي الفواتير</h3>
+                    <div class="number" id="totalInvoiced">0</div>
+                    <small style="color: #999;">SAR</small>
+                </div>
+                <div class="stat-card">
+                    <h3>المتحصل عليه</h3>
+                    <div class="number" id="totalPaid">0</div>
+                    <small style="color: #999;">SAR</small>
+                </div>
+                <div class="stat-card">
+                    <h3>المتعثر</h3>
+                    <div class="number" id="overdueAmount">0</div>
+                    <small style="color: #999;">SAR</small>
+                </div>
+                <div class="stat-card">
+                    <h3>نسبة التحصيل</h3>
+                    <div class="number" id="collectionRate">0%</div>
+                    <small style="color: #999;">من الإجمالي</small>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>ملخص الفواتير الأخيرة</h2>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>رقم الفاتورة</th>
+                            <th>المبلغ</th>
+                            <th>المتحصل</th>
+                            <th>الحالة</th>
+                            <th>التاريخ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentInvoices">
+                        <tr><td colspan="5" style="text-align: center; color: #999;">جاري التحميل...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Invoices Tab -->
+        <div class="tab-content" id="invoices">
+            <div class="card">
+                <h2>الفواتير</h2>
+                <div style="margin-bottom: 20px;">
+                    <input type="text" id="invoiceFilter" placeholder="بحث برقم الفاتورة..." style="width: 300px; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px;">
+                </div>
+                <div id="invoicesList">
+                    <div style="text-align: center; padding: 40px; color: #999;">جاري التحميل...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payments Tab -->
+        <div class="tab-content" id="payments">
+            <div class="card">
+                <h2>تسجيل دفعة جديدة</h2>
+                <form id="paymentForm">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="paymentInvoiceId">رقم الفاتورة</label>
+                            <input type="number" id="paymentInvoiceId" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="paymentAmount">المبلغ</label>
+                            <input type="number" id="paymentAmount" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="paymentDate">تاريخ الدفع</label>
+                            <input type="date" id="paymentDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="paymentMethod">طريقة الدفع</label>
+                            <select id="paymentMethod">
+                                <option value="bank_transfer">تحويل بنكي</option>
+                                <option value="cash">نقدي</option>
+                                <option value="check">شيك</option>
+                                <option value="card">بطاقة ائتمان</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentReference">رقم المرجع</label>
+                        <input type="text" id="paymentReference">
+                    </div>
+                    <button type="submit" class="btn">💳 تسجيل الدفعة</button>
+                </form>
+            </div>
+
+            <div class="card" style="margin-top: 30px;">
+                <h2>سجل الدفعات</h2>
+                <div id="paymentsList">
+                    <div style="text-align: center; padding: 40px; color: #999;">جاري التحميل...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Invoice Tab -->
+        <div class="tab-content" id="create">
+            <div class="card">
+                <h2>✨ إنشاء فاتورة جديدة</h2>
+                <form id="invoiceForm">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="invClientId">العميل</label>
+                            <input type="number" id="invClientId" required placeholder="معرّف العميل">
+                        </div>
+                        <div class="form-group">
+                            <label for="invNumber">رقم الفاتورة</label>
+                            <input type="text" id="invNumber" required placeholder="مثال: INV-2026-001">
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="invIssueDate">تاريخ الإصدار</label>
+                            <input type="date" id="invIssueDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="invDueDate">تاريخ الاستحقاق</label>
+                            <input type="date" id="invDueDate" required>
+                        </div>
+                    </div>
+
+                    <div class="items-section">
+                        <h3>بنود الفاتورة</h3>
+                        <div id="invoiceItems">
+                            <div class="item-row">
+                                <input type="text" placeholder="البيان" class="item-description">
+                                <input type="number" placeholder="الكمية" class="item-quantity" value="1">
+                                <input type="number" placeholder="السعر" class="item-price" step="0.01">
+                                <div style="text-align: center;"><span class="item-total">0</span> SAR</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn" style="margin-top: 15px; width: auto;" onclick="addInvoiceItem()">+ إضافة بند</button>
+                    </div>
+
+                    <div class="grid-2" style="margin-top: 20px;">
+                        <div class="form-group">
+                            <label for="invTax">نسبة الضريبة (%)</label>
+                            <input type="number" id="invTax" step="0.01" value="15">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="invNotes">ملاحظات</label>
+                        <textarea id="invNotes" placeholder="أي ملاحظات إضافية..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn">✨ إنشاء الفاتورة</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:3333';
+        const CLIENT_ID = 1;
+
+        // Initialize
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+                
+                if (btn.dataset.tab === 'invoices') loadInvoices();
+                if (btn.dataset.tab === 'payments') loadPayments();
+            });
+        });
+
+        // Set dates
+        document.getElementById('invIssueDate').valueAsDate = new Date();
+        const due = new Date();
+        due.setDate(due.getDate() + 30);
+        document.getElementById('invDueDate').valueAsDate = due;
+        document.getElementById('paymentDate').valueAsDate = new Date();
+
+        loadStats();
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/api/invoicing/collection-summary/${CLIENT_ID}`);
+                const data = await response.json();
+                if (data.status === 'success') {
+                    document.getElementById('totalInvoiced').textContent = data.data.total_invoiced.toFixed(2);
+                    document.getElementById('totalPaid').textContent = data.data.total_paid.toFixed(2);
+                    document.getElementById('overdueAmount').textContent = data.data.overdue_amount.toFixed(2);
+                    document.getElementById('collectionRate').textContent = data.data.collection_rate.toFixed(1);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function loadInvoices() {
+            try {
+                const response = await fetch(`${API_BASE}/api/invoicing/invoices?client_id=${CLIENT_ID}`);
+                const data = await response.json();
+                if (data.status === 'success' && data.data.length > 0) {
+                    const html = data.data.map(inv => `
+                        <div class="invoice-item">
+                            <div class="invoice-header">
+                                <div class="invoice-number">${inv.invoice_number}</div>
+                                <span class="invoice-status status-${inv.status}">${inv.status}</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 10px;">
+                                <div><small style="color: #999;">المبلغ</small><br><strong>${inv.total_amount.toFixed(2)} SAR</strong></div>
+                                <div><small style="color: #999;">المتحصل</small><br><strong>${inv.paid_amount.toFixed(2)} SAR</strong></div>
+                                <div><small style="color: #999;">المتبقي</small><br><strong>${inv.remaining_amount.toFixed(2)} SAR</strong></div>
+                            </div>
+                            <small style="color: #999; margin-top: 10px;">📅 ${new Date(inv.issue_date).toLocaleDateString('ar-SA')}</small>
+                        </div>
+                    `).join('');
+                    document.getElementById('invoicesList').innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function loadPayments() {
+            try {
+                const response = await fetch(`${API_BASE}/api/invoicing/payments/1`);
+                const data = await response.json();
+                if (data.status === 'success' && data.data.length > 0) {
+                    const html = data.data.map(p => `
+                        <div style="padding: 15px; background: #f9f9f9; border-radius: 8px; margin-bottom: 10px;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span><strong>${p.amount.toFixed(2)} SAR</strong></span>
+                                <span style="color: #999; font-size: 0.9em;">${new Date(p.payment_date).toLocaleDateString('ar-SA')}</span>
+                            </div>
+                            <small style="color: #666;">📌 ${p.payment_method} - ${p.reference_number}</small>
+                        </div>
+                    `).join('');
+                    document.getElementById('paymentsList').innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function addInvoiceItem() {
+            const container = document.getElementById('invoiceItems');
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            row.innerHTML = `
+                <input type="text" placeholder="البيان" class="item-description">
+                <input type="number" placeholder="الكمية" class="item-quantity" value="1">
+                <input type="number" placeholder="السعر" class="item-price" step="0.01">
+                <div style="text-align: center;"><span class="item-total">0</span> SAR</div>
+            `;
+            container.appendChild(row);
+        }
+
+        document.getElementById('invoiceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const items = [];
+            document.querySelectorAll('#invoiceItems .item-row').forEach(row => {
+                const desc = row.querySelector('.item-description').value;
+                const qty = parseFloat(row.querySelector('.item-quantity').value) || 0;
+                const price = parseFloat(row.querySelector('.item-price').value) || 0;
+                if (desc && qty > 0 && price > 0) {
+                    items.push({
+                        description: desc,
+                        quantity: qty,
+                        unit_price: price
+                    });
+                }
+            });
+
+            if (items.length === 0) {
+                alert('أضف واحد على الأقل من البنود');
+                return;
+            }
+
+            const payload = {
+                client_id: parseInt(document.getElementById('invClientId').value),
+                invoice_number: document.getElementById('invNumber').value,
+                issue_date: document.getElementById('invIssueDate').value,
+                due_date: document.getElementById('invDueDate').value,
+                tax_percentage: parseFloat(document.getElementById('invTax').value) || 0,
+                notes: document.getElementById('invNotes').value,
+                items: items
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/invoicing/invoices`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    alert('✅ تم إنشاء الفاتورة بنجاح');
+                    e.target.reset();
+                    loadStats();
+                } else {
+                    alert('❌ خطأ: ' + data.detail);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ حدث خطأ');
+            }
+        });
+
+        document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const payload = {
+                invoice_id: parseInt(document.getElementById('paymentInvoiceId').value),
+                amount: parseFloat(document.getElementById('paymentAmount').value),
+                payment_date: document.getElementById('paymentDate').value,
+                payment_method: document.getElementById('paymentMethod').value,
+                reference_number: document.getElementById('paymentReference').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/invoicing/payments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    alert('✅ تم تسجيل الدفعة بنجاح');
+                    e.target.reset();
+                    document.getElementById('paymentDate').valueAsDate = new Date();
+                    loadStats();
+                } else {
+                    alert('❌ خطأ: ' + data.detail);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ حدث خطأ');
+            }
+        });
+    </script>
+</body>
+</html>

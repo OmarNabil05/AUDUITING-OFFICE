@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>مراكز التكلفة — نظام تشغيلي المكتب</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#00c853;}
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text);padding:20px;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;}
+    .card h2{margin:0 0 12px;font-size:1rem;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;}
+    .grid label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:4px;}
+    .grid input,.grid select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:100%;}
+    .btn{padding:10px 18px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;margin-top:8px;}
+    .status{margin-bottom:12px;font-size:0.9rem;}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--border);}
+    th{color:var(--muted);font-weight:600;}
+    .empty{padding:24px;color:var(--muted);text-align:center;}
+  </style>
+</head>
+<body>
+  <div class="status" id="status">جاري التحميل...</div>
+  <div class="card">
+    <h2>مركز تكلفة جديد (PM_CostCenters)</h2>
+    <div class="grid">
+      <div><label>الرمز *</label><input type="text" id="code" placeholder="مثل TAX" /></div>
+      <div><label>الاسم *</label><input type="text" id="name" placeholder="مثل الضرائب" /></div>
+      <div><label>ترتيب</label><input type="number" id="sortOrder" value="0" /></div>
+    </div>
+    <button type="button" class="btn" id="btnSave">حفظ</button>
+  </div>
+  <div class="card">
+    <h2>قائمة مراكز التكلفة</h2>
+    <table><thead><tr><th>الرمز</th><th>الاسم</th><th>الترتيب</th></tr></thead><tbody id="tbody"></tbody></table>
+    <div id="empty" class="empty" style="display:none;">لا توجد بيانات.</div>
+  </div>
+  <script>
+    (function(){
+      var API_BASE = (new URLSearchParams(window.location.search)).get('api_base') || (document.referrer ? document.referrer.split('/').slice(0,3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
+      function msg(t,ok){document.getElementById('status').textContent=t; document.getElementById('status').className='status '+(ok?'ok':'err');}
+      function load(){
+        fetch(API_BASE + '/api/pm/cost-centers').then(function(r){return r.json();})
+          .then(function(d){
+            var list = d.cost_centers || [];
+            var tbody = document.getElementById('tbody');
+            tbody.innerHTML = '';
+            list.forEach(function(c){ tbody.innerHTML += '<tr><td>' + (c.CostCenterCode||'—') + '</td><td>' + (c.CostCenterName||'—') + '</td><td>' + (c.SortOrder||0) + '</td></tr>'; });
+            document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+            msg('تم تحميل ' + list.length + ' مركز تكلفة', true);
+          })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      }
+      document.getElementById('btnSave').onclick = function(){
+        var code = document.getElementById('code').value.trim();
+        var name = document.getElementById('name').value.trim();
+        if (!code || !name) { msg('الرمز والاسم مطلوبان', false); return; }
+        msg('جاري الحفظ...', true);
+        fetch(API_BASE + '/api/pm/cost-centers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({CostCenterCode: code, CostCenterName: name, SortOrder: parseInt(document.getElementById('sortOrder').value,10)||0})})
+          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail||r.status); }); return r.json(); })
+          .then(function(){ msg('تم الحفظ', true); document.getElementById('code').value=''; document.getElementById('name').value=''; load(); })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      };
+      load();
+    })();
+  </script>
+</body>
+</html>

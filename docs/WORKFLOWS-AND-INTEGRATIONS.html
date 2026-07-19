@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الورك فلو والتكاملات — Practice Management</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 20px; background: #f8fafc; }
+        h1, h2 { color: #1a365d; }
+        .workflow { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.1); border-right: 4px solid #2c5282; }
+        .step { display: flex; align-items: center; margin: 10px 0; }
+        .step-num { width: 30px; height: 30px; background: #2c5282; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-left: 10px; }
+        .arrow { margin: 0 8px; color: #718096; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 10px; text-align: right; border: 1px solid #e2e8f0; }
+        th { background: #1a365d; color: white; }
+        .event { background: #ebf8ff; padding: 2px 6px; border-radius: 4px; font-size: .9rem; }
+        .trigger { background: #c6f6d5; }
+    </style>
+</head>
+<body>
+
+<h1>🔄 الورك فلو التفصيلي والتكاملات</h1>
+
+<!-- ========== Event-Driven ========== -->
+<h2>1. Task Engine حدثي (Event-Driven)</h2>
+<p>بدل إنشاء التاسك يدوياً — الأحداث التالية تولّد تلقائياً مسار عمل:</p>
+<table>
+<thead><tr><th>الحدث (Event)</th><th>الناتج التلقائي</th></tr></thead>
+<tbody>
+<tr><td><span class="event">وصول مستند</span></td><td>Task: مراجعة المستند + Responsible + Reviewer + Deadline</td></tr>
+<tr><td><span class="event">إيميل وارد مرتبط بعميل</span></td><td>Task: متابعة الإيميل أو تحويل لمهمة محددة</td></tr>
+<tr><td><span class="event">رفع ملف من البوابة</span></td><td>Task: التحقق من الملف + ربط بالمهمة الأصلية</td></tr>
+<tr><td><span class="event">تغيير حالة عميل</span></td><td>Tasks: الخطوة التالية حسب القالب</td></tr>
+<tr><td><span class="event">يوم 1 من الشهر</span></td><td>800+ Task: إقرار VAT لعملاء الشهر</td></tr>
+<tr><td><span class="event">إخطار مأمورية</span></td><td>Workflow كامل: تجهيز → حضور → محضر → متابعة</td></tr>
+<tr><td><span class="event">3 أيام تأخير SLA</span></td><td>تصعيد تلقائي للمدير + إشعار</td></tr>
+</tbody>
+</table>
+
+<!-- ========== Workflows ========== -->
+<h2>2. الورك فلو الكاملة (قوالب جاهزة)</h2>
+
+<div class="workflow">
+<h3>إقرار VAT شهري</h3>
+<div class="step"><span class="step-num">1</span> <span class="trigger">Trigger:</span> يوم 1 من الشهر</div>
+<div class="step"><span class="step-num">2</span> إنشاء Task جماعي لكل عميل VAT</div>
+<div class="step"><span class="step-num">3</span> <span class="arrow">→</span> طلب مستندات عبر Portal</div>
+<div class="step"><span class="step-num">4</span> <span class="arrow">→</span> Junior: إدخال بيانات</div>
+<div class="step"><span class="step-num">5</span> <span class="arrow">→</span> Senior: مراجعة + مقارنة</div>
+<div class="step"><span class="step-num">6</span> <span class="arrow">→</span> Manager: اعتماد</div>
+<div class="step"><span class="step-num">7</span> <span class="arrow">→</span> Submit (ETA API)</div>
+<div class="step"><span class="step-num">8</span> <span class="arrow">→</span> إغلاق Task + تحديث العميل + إصدار فاتورة</div>
+</div>
+
+<div class="workflow">
+<h3>مأمورية ضريبية</h3>
+<div class="step"><span class="step-num">1</span> إخطار المأمورية</div>
+<div class="step"><span class="step-num">2</span> <span class="arrow">→</span> إنشاء Case</div>
+<div class="step"><span class="step-num">3</span> <span class="arrow">→</span> تعيين مسؤول + طلب مستندات</div>
+<div class="step"><span class="step-num">4</span> <span class="arrow">→</span> تجهيز ملف</div>
+<div class="step"><span class="step-num">5</span> <span class="arrow">→</span> حضور (تسجيل GPS من Mobile)</div>
+<div class="step"><span class="step-num">6</span> <span class="arrow">→</span> كتابة محضر</div>
+<div class="step"><span class="step-num">7</span> <span class="arrow">→</span> متابعة ردود</div>
+<div class="step"><span class="step-num">8</span> <span class="arrow">→</span> إغلاق الحالة</div>
+</div>
+
+<div class="workflow">
+<h3>مراجعة دفترية</h3>
+<div class="step"><span class="step-num">1</span> طلبات مستندات للعميل</div>
+<div class="step"><span class="step-num">2</span> <span class="arrow">→</span> استلام</div>
+<div class="step"><span class="step-num">3</span> <span class="arrow">→</span> فحص (Junior/Senior)</div>
+<div class="step"><span class="step-num">4</span> <span class="arrow">→</span> مراجعة مدير</div>
+<div class="step"><span class="step-num">5</span> <span class="arrow">→</span> إعداد تقرير</div>
+<div class="step"><span class="step-num">6</span> <span class="arrow">→</span> اعتماد الشريك</div>
+<div class="step"><span class="step-num">7</span> <span class="arrow">→</span> تسليم</div>
+</div>
+
+<div class="workflow">
+<h3>طعن ضريبي</h3>
+<div class="step"><span class="step-num">1</span> استلام قرار</div>
+<div class="step"><span class="step-num">2</span> <span class="arrow">→</span> تجهيز مذكرة الطعن</div>
+<div class="step"><span class="step-num">3</span> <span class="arrow">→</span> تقديم</div>
+<div class="step"><span class="step-num">4</span> <span class="arrow">→</span> جلسات</div>
+<div class="step"><span class="step-num">5</span> <span class="arrow">→</span> نتيجة</div>
+</div>
+
+<!-- ========== Email Integration ========== -->
+<h2>3. ربط الإيميلات (Email Integration)</h2>
+<table>
+<thead><tr><th>الوظيفة</th><th>التفاصيل</th></tr></thead>
+<tbody>
+<tr><td>ربط Office365 / Gmail</td><td>OAuth 2.0 — صندوق بريد موحد داخل النظام</td></tr>
+<tr><td>ربط الإيميل بالعميل</td><td>تلقائي: تحليل المرسل/المستلم أو اختيار يدوي</td></tr>
+<tr><td>تحويل إيميل → Task</td><td>زر واحد: إنشاء مهمة مرتبطة بالإيميل</td></tr>
+<tr><td>تتبع فتح الرسائل</td><td>Tracking pixel للرسائل الصادرة</td></tr>
+<tr><td>قوالب جاهزة</td><td>طلب مستندات، تنبيه إقرار، موعد جلسة، إلخ</td></tr>
+<tr><td>إرسال من داخل النظام</td><td>لا حاجة لفتح بريد خارجي</td></tr>
+<tr><td>Timeline العميل</td><td>كل الإيميلات تظهر في سجل العميل</td></tr>
+</tbody>
+</table>
+
+<!-- ========== Mobile ========== -->
+<h2>4. متكامل موبيل وكمبيوتر</h2>
+<table>
+<thead><tr><th>المنصة</th><th>الشاشات/الوظائف</th></tr></thead>
+<tbody>
+<tr><td><strong>Web (Desktop)</strong></td><td>
+• كل الشاشات (~121)<br>
+• لوحات تحكم كاملة<br>
+• أدوات مراجعة<br>
+• تقارير تفصيلية
+</td></tr>
+<tr><td><strong>Mobile App</strong></td><td>
+• إشعارات فورية (Push)<br>
+• تسجيل مأمورية + GPS<br>
+• تصوير ورفع مستند<br>
+• موافقة سريعة<br>
+• عرض Calendar<br>
+• مهامي (My Tasks)<br>
+• Deadlines Radar<br>
+• تسجيل وقت
+</td></tr>
+<tr><td><strong>Tablet</strong></td><td>
+• جلسات<br>
+• مراجعات ميدانية<br>
+• عرض ملف عميل<br>
+• توقيع إلكتروني
+</td></tr>
+</tbody>
+</table>
+
+<!-- ========== Sync ========== -->
+<h2>5. المزامنة والربط</h2>
+<table>
+<thead><tr><th>الخدمة</th><th>الربط</th></tr></thead>
+<tbody>
+<tr><td>Google Calendar</td><td>مزامنة ثنائية: مواعيد النظام ⇄ Google</td></tr>
+<tr><td>Outlook Calendar</td><td>مزامنة ثنائية</td></tr>
+<tr><td>Office365</td><td>بريد + تقويم + OneDrive (مستندات)</td></tr>
+<tr><td>Gmail</td><td>بريد + تقويم</td></tr>
+<tr><td>WhatsApp Business</td><td>طلب مستندات، تنبيهات إقرارات، Reminder</td></tr>
+<tr><td>ETA (مصر)</td><td>e-Invoice / e-Receipt API</td></tr>
+</tbody>
+</table>
+
+<footer style="margin-top: 40px; padding: 20px; text-align: center; color: #718096;">
+    Practice Management — Workflows & Integrations Blueprint
+</footer>
+
+</body>
+</html>

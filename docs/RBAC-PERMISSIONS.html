@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصفوفة الصلاحيات RBAC — Practice Management</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 20px; background: #f8fafc; }
+        h1 { color: #1a365d; }
+        table { width: 100%; border-collapse: collapse; background: white; font-size: .9rem; }
+        th, td { padding: 8px; text-align: center; border: 1px solid #e2e8f0; }
+        th { background: #1a365d; color: white; }
+        .yes { background: #c6f6d5; color: #276749; }
+        .no { background: #fed7d7; color: #c53030; }
+    </style>
+</head>
+<body>
+
+<h1>🔐 مصفوفة الصلاحيات (RBAC Matrix)</h1>
+
+<table>
+<thead>
+<tr>
+    <th>الصلاحية</th>
+    <th>Partner</th>
+    <th>Sector Director</th>
+    <th>Manager</th>
+    <th>Senior</th>
+    <th>Junior</th>
+    <th>Billing</th>
+    <th>HR</th>
+    <th>IT Admin</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>رؤية كل العملاء</td><td class="yes">✓</td><td>قطاع فقط</td><td>فريقه</td><td>مكلف به</td><td>مكلف به</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>اعتماد تقارير نهائية</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>اعتماد تسعير العقود</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>إغلاق Cases عالية المخاطر</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>الاطلاع على Profitability</td><td class="yes">✓</td><td class="yes">✓</td><td>-</td><td class="no">✗</td><td class="no">✗</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>إعادة توزيع مهام</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>اعتماد قبل الشريك</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>فتح/إغلاق Engagement</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>تعديل SLA</td><td class="yes">✓</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>إنشاء Case</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>توزيع مهام الفريق</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>مراجعة Seniors</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>إرجاع Tasks للتعديل</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>اعتماد تقديم إقرار</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>تنفيذ مهام معقدة</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>مراجعة Junior</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>تنفيذ مهام مكلف بها</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>رفع مستندات</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>تسجيل مأموريات</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>إصدار فواتير</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td></tr>
+<tr><td>تسجيل تحصيل</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td></tr>
+<tr><td>بيانات الموظفين</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td></tr>
+<tr><td>إدارة مستخدمين</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td></tr>
+<tr><td>Backup / Audit Logs</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td></tr>
+<tr><td>يدخل قيود أو يعدل مستندات</td><td class="no">✗</td><td>-</td><td>-</td><td>-</td><td class="yes">✓</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>يغير عقود بدون موافقة شريك</td><td>-</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td>-</td></tr>
+<tr><td>يحذف مستندات رسمية</td><td>-</td><td>-</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>يرى محتوى مالي (IT)</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="no">✗</td></tr>
+</tbody>
+</table>
+
+</body>
+</html>

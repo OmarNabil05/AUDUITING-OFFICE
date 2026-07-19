@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التنبيهات والتذكيرات — نظام تشغيلي المكتب</title>
+    <link rel="stylesheet" href="/static/theme.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma; background: #f5f5f5; }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        header h1 { font-size: 28px; margin-bottom: 8px; }
+        header p { opacity: 0.9; font-size: 14px; }
+        
+        .container { max-width: 1000px; margin: 20px auto; padding: 0 20px; }
+        
+        .alert {
+            padding: 14px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            border-right: 4px solid;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .alert-deadline {
+            background: #fff3e0;
+            border-color: #ff9800;
+            color: #e65100;
+        }
+        
+        .alert-overdue {
+            background: #ffebee;
+            border-color: #f44336;
+            color: #c62828;
+        }
+        
+        .alert-milestone {
+            background: #e8f5e9;
+            border-color: #4caf50;
+            color: #1b5e20;
+        }
+        
+        .alert-icon { font-size: 24px; flex-shrink: 0; }
+        
+        .alert-content { flex: 1; }
+        .alert-title { font-weight: 600; margin-bottom: 4px; }
+        .alert-message { font-size: 13px; opacity: 0.9; }
+        .alert-time { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+        
+        .alert-action {
+            padding: 4px 8px;
+            background: rgba(0,0,0,0.1);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+        
+        .alert-action:hover { background: rgba(0,0,0,0.2); }
+        
+        .alert-close {
+            flex-shrink: 0;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        
+        .alert-close:hover { opacity: 1; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 6px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-top: 3px solid;
+        }
+        
+        .stat-card.deadline { border-color: #ff9800; }
+        .stat-card.overdue { border-color: #f44336; }
+        .stat-card.milestone { border-color: #4caf50; }
+        
+        .stat-number {
+            font-size: 28px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .filter-btn:hover { background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🔔 التنبيهات والتذكيرات</h1>
+        <p>متابعة المهام والمواعيد والإنجازات</p>
+    </header>
+    
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card deadline">
+                <div class="stat-number" id="count-deadline">0</div>
+                <div class="stat-label">مواعيد قادمة</div>
+            </div>
+            <div class="stat-card overdue">
+                <div class="stat-number" id="count-overdue">0</div>
+                <div class="stat-label">مهام متأخرة</div>
+            </div>
+            <div class="stat-card milestone">
+                <div class="stat-number" id="count-milestone">0</div>
+                <div class="stat-label">إنجازات</div>
+            </div>
+        </div>
+        
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterAlerts('')">الكل</button>
+            <button class="filter-btn" onclick="filterAlerts('before_deadline')">📅 مواعيد</button>
+            <button class="filter-btn" onclick="filterAlerts('overdue')">🚨 متأخرة</button>
+            <button class="filter-btn" onclick="filterAlerts('milestone')">🎉 إنجازات</button>
+        </div>
+        
+        <div id="alertsList"></div>
+    </div>
+    
+    <script>
+        const API_BASE = '/api/pm';
+        let allAlerts = [];
+        let refreshInterval;
+        
+        async function loadReminders() {
+            try {
+                const res = await fetch(`${API_BASE}/reminders`);
+                const data = await res.json();
+                allAlerts = data.reminders || [];
+                displayAlerts(allAlerts);
+                updateStats(allAlerts);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        
+        function updateStats(reminders) {
+            const counts = {
+                before_deadline: 0,
+                overdue: 0,
+                milestone: 0
+            };
+            
+            reminders.forEach(r => {
+                if (counts.hasOwnProperty(r.type)) {
+                    counts[r.type]++;
+                }
+            });
+            
+            document.getElementById('count-deadline').textContent = counts.before_deadline;
+            document.getElementById('count-overdue').textContent = counts.overdue;
+            document.getElementById('count-milestone').textContent = counts.milestone;
+        }
+        
+        function displayAlerts(alerts) {
+            const container = document.getElementById('alertsList');
+            
+            if (!alerts || alerts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 64px; margin-bottom: 16px;">✅</div>
+                        <h3>لا توجد تنبيهات</h3>
+                        <p>كل شيء على ما يرام!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const typeConfig = {
+                'before_deadline': {
+                    icon: '📅',
+                    label: 'موعد قادم',
+                    class: 'alert-deadline'
+                },
+                'overdue': {
+                    icon: '🚨',
+                    label: 'متأخرة',
+                    class: 'alert-overdue'
+                },
+                'milestone': {
+                    icon: '🎉',
+                    label: 'إنجاز',
+                    class: 'alert-milestone'
+                }
+            };
+            
+            container.innerHTML = alerts.map(alert => {
+                const config = typeConfig[alert.type] || { icon: '📢', label: 'تنبيه', class: 'alert-deadline' };
+                const time = new Date(alert.time).toLocaleString('ar-SA');
+                
+                return `
+                    <div class="alert ${config.class}">
+                        <div class="alert-icon">${config.icon}</div>
+                        <div class="alert-content">
+                            <div class="alert-title">${config.label}</div>
+                            <div class="alert-message">${alert.message}</div>
+                            <div class="alert-time">${time}</div>
+                        </div>
+                        <button class="alert-action" onclick="markAsRead('${alert.id}')">اغلق</button>
+                        <div class="alert-close" onclick="dismissAlert(this)">✕</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function filterAlerts(type) {
+            // حدّث الأزرار
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // عرّض التنبيهات
+            if (type === '') {
+                displayAlerts(allAlerts);
+            } else {
+                displayAlerts(allAlerts.filter(a => a.type === type));
+            }
+        }
+        
+        function dismissAlert(el) {
+            el.closest('.alert').style.opacity = '0';
+            el.closest('.alert').style.transform = 'translateX(20px)';
+            setTimeout(() => el.closest('.alert').remove(), 300);
+        }
+        
+        async function markAsRead(alertId) {
+            // يمكن إضافة endpoint للتعليم كمقروء لاحقاً
+            dismissAlert(event.target);
+        }
+        
+        // التحديث التلقائي كل 30 ثانية
+        function startAutoRefresh() {
+            loadReminders();
+            refreshInterval = setInterval(loadReminders, 30000);
+        }
+        
+        // التهيئة
+        document.addEventListener('DOMContentLoaded', () => {
+            startAutoRefresh();
+        });
+        
+        // إيقاف التحديث عند مغادرة الصفحة
+        window.addEventListener('beforeunload', () => {
+            if (refreshInterval) clearInterval(refreshInterval);
+        });
+    </script>
+</body>
+</html>

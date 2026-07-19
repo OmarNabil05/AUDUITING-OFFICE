@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>المستندات والأرشيف — نظام تشغيلي المكتب</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#7c4dff;--green:#34d399;--red:#f87171;}
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:20px;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;}
+    .card h2{margin:0 0 12px;font-size:1rem;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+    .grid label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:4px;}
+    .grid input,.grid select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:100%;}
+    .btn{padding:10px 18px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;margin-top:8px;}
+    .btn-del{padding:5px 10px;font-size:0.8rem;border-radius:6px;background:var(--red);color:#fff;border:none;cursor:pointer;}
+    .btn-link{padding:5px 10px;font-size:0.8rem;border-radius:6px;background:#0284c7;color:#fff;border:none;cursor:pointer;text-decoration:none;}
+    .status{margin-bottom:12px;font-size:0.9rem;padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--border);}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--border);}
+    th{color:var(--muted);font-weight:600;font-size:0.85rem;}
+    .empty{padding:24px;color:var(--muted);text-align:center;}
+    .toolbar{margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;}
+    .toolbar select,.toolbar button{padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;}
+    .doc-type{display:inline-block;padding:2px 8px;border-radius:20px;font-size:0.75rem;background:rgba(124,77,255,0.15);color:var(--accent);}
+    .info-box{background:rgba(2,132,199,0.1);border:1px solid rgba(2,132,199,0.3);border-radius:8px;padding:12px;margin-bottom:16px;font-size:0.85rem;color:#7dd3fc;}
+  </style>
+</head>
+<body>
+  <div class="status" id="status">جاري التحميل...</div>
+
+  <div class="info-box">
+    📎 يُخزَّن هنا رابط المستند من Google Drive أو أي مشاركة سحابية. الموظف يشارك رابط الصورة أو الملف وتُربط بالعميل أو المأمورية أو المهمة.
+  </div>
+
+  <div class="card">
+    <h2>إضافة مستند / صورة</h2>
+    <div class="grid">
+      <div><label>اسم المستند *</label><input type="text" id="docName" placeholder="إقرار ضريبي 2024 / صورة عقد..." /></div>
+      <div><label>نوع المستند</label><select id="docType">
+        <option value="إقرار ضريبي">إقرار ضريبي</option>
+        <option value="عقد">عقد</option>
+        <option value="صورة مستند">صورة مستند</option>
+        <option value="تقرير">تقرير</option>
+        <option value="خطاب">خطاب</option>
+        <option value="فاتورة">فاتورة</option>
+        <option value="أخرى">أخرى</option>
+      </select></div>
+      <div><label>العميل</label><select id="clientGuide"><option value="">— اختر —</option></select></div>
+      <div><label>رابط Drive / URL</label><input type="url" id="driveLink" placeholder="https://drive.google.com/..." /></div>
+      <div><label>رُفع بواسطة</label><input type="text" id="uploadedBy" placeholder="اسم الموظف" /></div>
+    </div>
+    <button type="button" class="btn" id="btnSave">حفظ المستند</button>
+  </div>
+
+  <div class="toolbar">
+    <select id="filterClient"><option value="">كل العملاء</option></select>
+    <select id="filterType">
+      <option value="">كل الأنواع</option>
+      <option value="إقرار ضريبي">إقرار ضريبي</option>
+      <option value="عقد">عقد</option>
+      <option value="صورة مستند">صورة مستند</option>
+      <option value="تقرير">تقرير</option>
+      <option value="خطاب">خطاب</option>
+      <option value="فاتورة">فاتورة</option>
+    </select>
+    <button type="button" id="btnRefresh">تحديث</button>
+  </div>
+
+  <div class="card">
+    <h2>الأرشيف</h2>
+    <table>
+      <thead><tr><th>اسم المستند</th><th>النوع</th><th>العميل</th><th>رُفع بواسطة</th><th>التاريخ</th><th>رابط</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none;">لا توجد مستندات.</div>
+  </div>
+
+  <script>
+  (function(){
+    var API = (new URLSearchParams(location.search)).get('api_base') || location.origin || 'http://127.0.0.1:3333';
+    function msg(t,ok){var el=document.getElementById('status');el.textContent=t;el.style.borderColor=ok?'#34d399':'#f87171';}
+
+    function loadClients(){
+      fetch(API+'/api/pm/clients').then(r=>r.json()).then(d=>{
+        var list=d.clients||[];
+        ['clientGuide','filterClient'].forEach(function(id){
+          var sel=document.getElementById(id);
+          var old=sel.value;
+          sel.innerHTML=id==='filterClient'?'<option value="">كل العملاء</option>':'<option value="">— اختر —</option>';
+          list.forEach(c=>sel.innerHTML+='<option value="'+c.CardGuide+'">'+(c.ClientName||'')+'</option>');
+          sel.value=old;
+        });
+      }).catch(()=>{});
+    }
+
+    function loadList(){
+      var cl=document.getElementById('filterClient').value;
+      var url=API+'/api/pm/documents'+(cl?'?client_id='+encodeURIComponent(cl):'');
+      fetch(url).then(r=>r.json()).then(d=>{
+        var list=d.documents||[];
+        var ft=document.getElementById('filterType').value;
+        if(ft) list=list.filter(x=>x.DocumentType===ft);
+        var tb=document.getElementById('tbody');
+        tb.innerHTML='';
+        list.forEach(doc=>{
+          var link=doc.DriveWebLink?'<a class="btn-link" href="'+doc.DriveWebLink+'" target="_blank">فتح</a>':'—';
+          tb.innerHTML+='<tr>'+
+            '<td>'+doc.DocumentName+'</td>'+
+            '<td><span class="doc-type">'+(doc.DocumentType||'—')+'</span></td>'+
+            '<td>'+(doc.ClientName||'—')+'</td>'+
+            '<td>'+(doc.UploadedBy||'—')+'</td>'+
+            '<td>'+(doc.UploadedAt?doc.UploadedAt.slice(0,10):'—')+'</td>'+
+            '<td>'+link+'</td>'+
+            '<td><button class="btn-del" data-id="'+doc.CardGuide+'">حذف</button></td>'+
+          '</tr>';
+        });
+        document.getElementById('empty').style.display=list.length?'none':'block';
+        msg('تم تحميل '+list.length+' مستند',true);
+      }).catch(e=>msg('خطأ: '+e.message,false));
+    }
+
+    document.getElementById('btnSave').onclick=function(){
+      var name=document.getElementById('docName').value.trim();
+      if(!name){msg('اسم المستند مطلوب',false);return;}
+      msg('جاري الحفظ...',true);
+      var body={
+        DocumentName:name,
+        DocumentType:document.getElementById('docType').value||null,
+        ClientGuide:document.getElementById('clientGuide').value||null,
+        DriveWebLink:document.getElementById('driveLink').value.trim()||null,
+        UploadedBy:document.getElementById('uploadedBy').value.trim()||null
+      };
+      fetch(API+'/api/pm/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+        .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
+        .then(()=>{msg('تم حفظ المستند',true);loadList();['docName','driveLink','uploadedBy'].forEach(id=>document.getElementById(id).value='');document.getElementById('clientGuide').value='';})
+        .catch(e=>msg('خطأ: '+e.message,false));
+    };
+
+    document.getElementById('tbody').addEventListener('click',function(e){
+      if(e.target.classList.contains('btn-del')){
+        if(!confirm('حذف هذا المستند من الأرشيف؟'))return;
+        fetch(API+'/api/pm/documents/'+e.target.dataset.id,{method:'DELETE'})
+          .then(r=>r.json()).then(()=>loadList()).catch(e=>msg('خطأ: '+e.message,false));
+      }
+    });
+
+    document.getElementById('btnRefresh').onclick=loadList;
+    document.getElementById('filterClient').onchange=loadList;
+    document.getElementById('filterType').onchange=loadList;
+    loadClients();
+    loadList();
+  })();
+  </script>
+</body>
+</html>

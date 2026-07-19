@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تحويل إيميل لمهمة — تكامل الإيميل</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#ea4335;}
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text);padding:20px;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;}
+    .card h2{margin:0 0 12px;font-size:1rem;display:flex;align-items:center;gap:8px;}
+    .card h2::before{content:'📧';}
+    label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:4px;}
+    input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);margin-bottom:12px;font-family:inherit;}
+    textarea{min-height:100px;resize:vertical;}
+    .btn{padding:12px 24px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-weight:700;font-size:1rem;}
+    .btn:hover{opacity:.9;}
+    .hint{font-size:0.8rem;color:var(--muted);margin-top:8px;}
+    .status{margin-bottom:12px;}
+    .status.ok{color:#3fb950;}
+    .status.err{color:#f85149;}
+  </style>
+</head>
+<body>
+  <div class="status" id="status"></div>
+  <div class="card">
+    <h2>تحويل إيميل لمهمة</h2>
+    <p class="hint">الصق محتوى إيميل أو أدخل بياناته — يتم إنشاء مهمة تلقائياً وربطها بالعميل</p>
+    <label>العميل (اختياري)</label>
+    <select id="clientGuide"><option value="">— اختر عميل —</option></select>
+    <label>المرسل (من)</label>
+    <input type="text" id="emailFrom" placeholder="client@example.com" />
+    <label>الموضوع *</label>
+    <input type="text" id="subject" placeholder="موضوع الإيميل" required />
+    <label>محتوى/ملخص</label>
+    <textarea id="bodyPreview" placeholder="الصق نص الإيميل أو ملخصه هنا..."></textarea>
+    <label>عنوان المهمة (إن تُرك فارغاً يُستخدم الموضوع)</label>
+    <input type="text" id="taskTitle" placeholder="اختياري" />
+    <button type="button" class="btn" id="btnConvert">تحويل → مهمة</button>
+  </div>
+
+  <script>
+    (function(){
+      var API = (new URLSearchParams(window.location.search)).get('api_base') || (document.referrer ? document.referrer.split('/').slice(0,3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
+      function msg(t,ok){var s=document.getElementById('status');s.textContent=t;s.className='status '+(ok?'ok':'err');}
+      fetch(API + '/api/pm/clients').then(function(r){return r.json();}).then(function(d){
+        var sel = document.getElementById('clientGuide');
+        (d.clients||[]).forEach(function(c){ sel.innerHTML += '<option value="'+c.CardGuide+'">'+(c.ClientName||'')+'</option>'; });
+      }).catch(function(){});
+      document.getElementById('btnConvert').onclick = function(){
+        var subj = document.getElementById('subject').value.trim();
+        if (!subj) { msg('الموضوع مطلوب', false); return; }
+        msg('جاري التحويل...', true);
+        var body = {
+          client_guide: document.getElementById('clientGuide').value || null,
+          subject: subj,
+          body_preview: document.getElementById('bodyPreview').value.trim() || null,
+          email_from: document.getElementById('emailFrom').value.trim() || null,
+          task_title: document.getElementById('taskTitle').value.trim() || null
+        };
+        fetch(API + '/api/pm/email/to-task', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail||r.status); }); return r.json(); })
+          .then(function(d){ msg('تم إنشاء المهمة: ' + d.TaskTitle, true); document.getElementById('subject').value=''; document.getElementById('bodyPreview').value=''; })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      };
+    })();
+  </script>
+</body>
+</html>

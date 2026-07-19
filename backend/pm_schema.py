@@ -1,0 +1,730 @@
+"""
+Safe IF NOT EXISTS schema for Practice Management tables.
+Used by /api/settings/initialize-tables and one-off setup scripts.
+Does NOT drop tables or delete data. Skips PM_Approvals (not a real table).
+"""
+from datetime import datetime
+
+# Order matters for FKs. FK constraints that depend on optional tables are omitted
+# where the original SQL also used soft references, to keep init robust.
+
+STATEMENTS = [
+    # ----- Core -----
+    ("PM_CostCenters", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_CostCenters')
+CREATE TABLE PM_CostCenters (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    CostCenterCode NVARCHAR(20) NOT NULL,
+    CostCenterName NVARCHAR(150) NOT NULL,
+    CostCenterNameEn NVARCHAR(150) NULL,
+    ParentGuide UNIQUEIDENTIFIER NULL,
+    IsActive BIT DEFAULT 1,
+    SortOrder INT DEFAULT 0,
+    Notes NVARCHAR(500) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Clients", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Clients')
+CREATE TABLE PM_Clients (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ClientName NVARCHAR(200) NOT NULL,
+    CardNumber NVARCHAR(50) NULL,
+    TaxCode NVARCHAR(50) NULL,
+    Phone NVARCHAR(50) NULL,
+    Mobile NVARCHAR(50) NULL,
+    Email NVARCHAR(100) NULL,
+    Address NVARCHAR(500) NULL,
+    RiskScore INT DEFAULT 0,
+    SLA_Days INT DEFAULT 7,
+    ETA_Status NVARCHAR(50) NULL,
+    CostCenterGuide UNIQUEIDENTIFIER NULL,
+    AgentGuide UNIQUEIDENTIFIER NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Employees", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Employees')
+CREATE TABLE PM_Employees (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    EmployeeName NVARCHAR(200) NOT NULL,
+    Role NVARCHAR(100) NULL,
+    CostCenterGuide UNIQUEIDENTIFIER NULL,
+    Phone NVARCHAR(50) NULL,
+    Email NVARCHAR(100) NULL,
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Tasks", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+CREATE TABLE PM_Tasks (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ClientGuide UNIQUEIDENTIFIER NULL,
+    TaskTitle NVARCHAR(300) NULL,
+    TaskName NVARCHAR(255) NULL,
+    TaskType NVARCHAR(50) NULL,
+    TemplateGuide UNIQUEIDENTIFIER NULL,
+    Status NVARCHAR(50) DEFAULT N'مفتوحة',
+    Priority INT DEFAULT 0,
+    AssignedTo NVARCHAR(100) NULL,
+    AssignedToEmployee UNIQUEIDENTIFIER NULL,
+    DueDate DATETIME NULL,
+    StartDate DATETIME NULL,
+    CompletedAt DATETIME NULL,
+    CompletedDate DATETIME NULL,
+    ProgressPercentage DECIMAL(5,2) DEFAULT 0,
+    SLA_Days INT NULL,
+    Notes NVARCHAR(MAX) NULL,
+    Description NVARCHAR(MAX) NULL,
+    WorkflowTemplateId UNIQUEIDENTIFIER NULL,
+    ApprovalStatus NVARCHAR(50) NULL,
+    ApprovedBy NVARCHAR(200) NULL,
+    ApprovedAt DATETIME NULL,
+    RejectionNote NVARCHAR(500) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Contracts", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Contracts')
+CREATE TABLE PM_Contracts (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ClientGuide UNIQUEIDENTIFIER NULL,
+    ContractNumber NVARCHAR(50) NULL,
+    StartDate DATE NULL,
+    EndDate DATE NULL,
+    ServiceType NVARCHAR(100) NULL,
+    Amount DECIMAL(18,2) NULL,
+    CurrencyCode NVARCHAR(10) DEFAULT N'EGP',
+    Notes NVARCHAR(MAX) NULL,
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Missions", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Missions')
+CREATE TABLE PM_Missions (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ClientGuide UNIQUEIDENTIFIER NULL,
+    MissionNumber NVARCHAR(50) NULL,
+    Authority NVARCHAR(200) NULL,
+    MissionDate DATE NULL,
+    AssignedTo NVARCHAR(100) NULL,
+    Status NVARCHAR(50) DEFAULT N'قيد التنفيذ',
+    GPS_Lat DECIMAL(18,8) NULL,
+    GPS_Long DECIMAL(18,8) NULL,
+    Protocol NVARCHAR(MAX) NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Documents", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Documents')
+CREATE TABLE PM_Documents (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ClientGuide UNIQUEIDENTIFIER NULL,
+    MissionGuide UNIQUEIDENTIFIER NULL,
+    TaskGuide UNIQUEIDENTIFIER NULL,
+    DocumentName NVARCHAR(300) NULL,
+    DocumentType NVARCHAR(50) NULL,
+    DriveFileId NVARCHAR(200) NULL,
+    DriveWebLink NVARCHAR(500) NULL,
+    FileSize BIGINT NULL,
+    Version INT DEFAULT 1,
+    UploadedBy NVARCHAR(100) NULL,
+    UploadedAt DATETIME DEFAULT GETDATE(),
+    GPS_Lat DECIMAL(18,8) NULL,
+    GPS_Long DECIMAL(18,8) NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Emails", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Emails')
+CREATE TABLE PM_Emails (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ClientGuide UNIQUEIDENTIFIER NULL,
+    TaskGuide UNIQUEIDENTIFIER NULL,
+    EmailFrom NVARCHAR(200) NULL,
+    EmailTo NVARCHAR(200) NULL,
+    Subject NVARCHAR(500) NULL,
+    BodyPreview NVARCHAR(MAX) NULL,
+    ReceivedAt DATETIME NULL,
+    ExternalId NVARCHAR(200) NULL,
+    IsLinked BIT DEFAULT 0,
+    ConvertedToTask BIT DEFAULT 0,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_GPS_Log", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_GPS_Log')
+CREATE TABLE PM_GPS_Log (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    EmployeeGuide UNIQUEIDENTIFIER NULL,
+    MissionGuide UNIQUEIDENTIFIER NULL,
+    GPS_Lat DECIMAL(18,8) NOT NULL,
+    GPS_Long DECIMAL(18,8) NOT NULL,
+    LoggedAt DATETIME DEFAULT GETDATE(),
+    EventType NVARCHAR(50) NULL
+)
+"""),
+    ("PM_ActivityLog", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_ActivityLog')
+CREATE TABLE PM_ActivityLog (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    EntityType NVARCHAR(50) NULL,
+    EntityId UNIQUEIDENTIFIER NULL,
+    Action NVARCHAR(50) NULL,
+    UserId NVARCHAR(100) NULL,
+    Details NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    # ----- Users / roles (may already exist) -----
+    ("PM_Roles", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Roles')
+CREATE TABLE PM_Roles (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    RoleCode NVARCHAR(50) UNIQUE NOT NULL,
+    RoleName NVARCHAR(200) NOT NULL,
+    RoleNameEn NVARCHAR(100) NULL,
+    RoleLevel INT DEFAULT 0,
+    SortOrder INT DEFAULT 0,
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Users", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Users')
+CREATE TABLE PM_Users (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    UserName NVARCHAR(100) NOT NULL,
+    PasswordHash NVARCHAR(255) NULL,
+    FullName NVARCHAR(200) NULL,
+    Email NVARCHAR(100) NULL,
+    Phone NVARCHAR(50) NULL,
+    RoleGuide UNIQUEIDENTIFIER NULL,
+    EmployeeGuide UNIQUEIDENTIFIER NULL,
+    CostCenterGuide UNIQUEIDENTIFIER NULL,
+    IsActive BIT DEFAULT 1,
+    LastLoginAt DATETIME NULL,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Permissions", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Permissions')
+CREATE TABLE PM_Permissions (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    RoleGuide UNIQUEIDENTIFIER NOT NULL,
+    PermissionCode NVARCHAR(100) NOT NULL,
+    PermissionName NVARCHAR(150) NULL,
+    CanView BIT DEFAULT 1,
+    CanCreate BIT DEFAULT 0,
+    CanEdit BIT DEFAULT 0,
+    CanDelete BIT DEFAULT 0,
+    CanApprove BIT DEFAULT 0,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_UserPermissions", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_UserPermissions')
+CREATE TABLE PM_UserPermissions (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    UserGuide UNIQUEIDENTIFIER NOT NULL,
+    PermissionCode NVARCHAR(100) NOT NULL,
+    Granted BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    # ----- Workflow / cases -----
+    ("PM_Cases", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Cases')
+CREATE TABLE PM_Cases (
+    CaseGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ClientGuide UNIQUEIDENTIFIER NOT NULL,
+    CaseCode NVARCHAR(50) NULL,
+    CaseName NVARCHAR(300) NOT NULL,
+    CaseType NVARCHAR(100) NULL,
+    Status NVARCHAR(50) DEFAULT N'مفتوحة',
+    RiskLevel INT DEFAULT 1,
+    OwnerGuide UNIQUEIDENTIFIER NULL,
+    ManagerGuide UNIQUEIDENTIFIER NULL,
+    SLADays INT DEFAULT 0,
+    StartDate DATETIME DEFAULT GETDATE(),
+    DueDate DATETIME NULL,
+    ApprovedAt DATETIME NULL,
+    ApprovedBy UNIQUEIDENTIFIER NULL,
+    ClosedAt DATETIME NULL,
+    Budget DECIMAL(18,2) NULL,
+    ActualCost DECIMAL(18,2) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_WorkflowTasks", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_WorkflowTasks')
+CREATE TABLE PM_WorkflowTasks (
+    TaskGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    CaseGuide UNIQUEIDENTIFIER NOT NULL,
+    ClientGuide UNIQUEIDENTIFIER NULL,
+    TaskCode NVARCHAR(50) NULL,
+    TaskName NVARCHAR(300) NOT NULL,
+    TaskType NVARCHAR(100) NULL,
+    Sequence INT DEFAULT 0,
+    Status NVARCHAR(50) DEFAULT N'مفتوحة',
+    Priority INT DEFAULT 3,
+    AssignedToGuide UNIQUEIDENTIFIER NULL,
+    ReviewedByGuide UNIQUEIDENTIFIER NULL,
+    StartDate DATETIME NULL,
+    DueDate DATETIME NULL,
+    ActualDuration INT NULL,
+    EstimatedDuration INT NULL,
+    CompletedAt DATETIME NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Hierarchy", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Hierarchy')
+CREATE TABLE PM_Hierarchy (
+    HierarchyGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    EmployeeGuide UNIQUEIDENTIFIER NOT NULL,
+    ManagerGuide UNIQUEIDENTIFIER NULL,
+    DepartmentGuide UNIQUEIDENTIFIER NULL,
+    ReportingLevel INT DEFAULT 0,
+    EffectiveDate DATE DEFAULT CAST(GETDATE() AS DATE),
+    EndDate DATE NULL,
+    IsActive BIT DEFAULT 1
+)
+"""),
+    # ----- Tasks v2 -----
+    ("PM_TaskTemplates", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_TaskTemplates')
+CREATE TABLE PM_TaskTemplates (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TemplateName NVARCHAR(255) NOT NULL,
+    Description NVARCHAR(MAX) NULL,
+    RecurrenceType NVARCHAR(50) NOT NULL,
+    RecurrenceDay INT NULL,
+    RecurrenceDayOfWeek INT NULL,
+    RecurrenceMonth INT NULL,
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE(),
+    CreatedBy NVARCHAR(255) NULL
+)
+"""),
+    ("PM_TaskTemplateSteps", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_TaskTemplateSteps')
+CREATE TABLE PM_TaskTemplateSteps (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TemplateGuide UNIQUEIDENTIFIER NOT NULL,
+    StepNumber INT NOT NULL,
+    StepDescription NVARCHAR(MAX) NOT NULL,
+    WeightPercentage DECIMAL(5,2) NOT NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_TaskSteps", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_TaskSteps')
+CREATE TABLE PM_TaskSteps (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TaskGuide UNIQUEIDENTIFIER NOT NULL,
+    StepNumber INT NOT NULL,
+    StepDescription NVARCHAR(MAX) NOT NULL,
+    WeightPercentage DECIMAL(5,2) NOT NULL,
+    IsCompleted BIT DEFAULT 0,
+    CompletedDate DATETIME NULL,
+    CompletedAt DATETIME NULL,
+    CompletedBy NVARCHAR(255) NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_Reminders", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Reminders')
+CREATE TABLE PM_Reminders (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TaskGuide UNIQUEIDENTIFIER NOT NULL,
+    ReminderType NVARCHAR(50) NOT NULL,
+    ReminderTime DATETIME NOT NULL,
+    Message NVARCHAR(MAX) NOT NULL,
+    NotifiedEmployee UNIQUEIDENTIFIER NULL,
+    IsRead BIT DEFAULT 0,
+    ReadAt DATETIME NULL,
+    CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_ClientRequests", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_ClientRequests')
+CREATE TABLE PM_ClientRequests (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ClientGuide UNIQUEIDENTIFIER NOT NULL,
+    RequestType NVARCHAR(50) NOT NULL,
+    Description NVARCHAR(MAX) NOT NULL,
+    Status NVARCHAR(50) DEFAULT 'pending',
+    CanBeConvertedToTask BIT DEFAULT 1,
+    AssignedToEmployee UNIQUEIDENTIFIER NULL,
+    Priority INT DEFAULT 3,
+    RequestedDate DATETIME DEFAULT GETDATE(),
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    DueDate DATETIME NULL,
+    CompletedDate DATETIME NULL,
+    Notes NVARCHAR(MAX) NULL
+)
+"""),
+    # ----- Portal -----
+    ("sys_settings", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'sys_settings')
+CREATE TABLE sys_settings (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    setting_key NVARCHAR(100) UNIQUE NOT NULL,
+    setting_value NVARCHAR(MAX) NULL,
+    setting_type NVARCHAR(50) NULL,
+    description NVARCHAR(500) NULL,
+    is_sensitive BIT DEFAULT 0,
+    created_at DATETIME DEFAULT GETDATE(),
+    updated_at DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("client_users", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'client_users')
+CREATE TABLE client_users (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    client_id INT NOT NULL,
+    username NVARCHAR(100) UNIQUE NOT NULL,
+    email NVARCHAR(255) NULL,
+    password_hash NVARCHAR(500) NULL,
+    full_name NVARCHAR(200) NULL,
+    phone NVARCHAR(20) NULL,
+    role NVARCHAR(50) DEFAULT 'client',
+    is_active BIT DEFAULT 1,
+    created_at DATETIME DEFAULT GETDATE(),
+    updated_at DATETIME DEFAULT GETDATE(),
+    last_login DATETIME NULL,
+    login_attempts INT DEFAULT 0,
+    locked_until DATETIME NULL
+)
+"""),
+    ("client_requests", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'client_requests')
+CREATE TABLE client_requests (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    client_id INT NOT NULL,
+    submitted_by INT NULL,
+    request_type NVARCHAR(50) NULL,
+    title NVARCHAR(300) NOT NULL,
+    description NVARCHAR(MAX) NULL,
+    priority NVARCHAR(20) DEFAULT 'normal',
+    attachment_url NVARCHAR(500) NULL,
+    status NVARCHAR(50) DEFAULT 'pending',
+    assigned_to INT NULL,
+    response_notes NVARCHAR(MAX) NULL,
+    responded_at DATETIME NULL,
+    created_at DATETIME DEFAULT GETDATE(),
+    updated_at DATETIME DEFAULT GETDATE(),
+    due_date DATETIME NULL
+)
+"""),
+    ("client_notifications", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'client_notifications')
+CREATE TABLE client_notifications (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    client_user_id INT NULL,
+    notification_type NVARCHAR(50) NULL,
+    title NVARCHAR(300) NULL,
+    body NVARCHAR(MAX) NULL,
+    action_type NVARCHAR(50) NULL,
+    action_url NVARCHAR(500) NULL,
+    action_token NVARCHAR(500) NULL,
+    sent_via NVARCHAR(50) NULL,
+    sent_at DATETIME NULL,
+    read_at DATETIME NULL,
+    is_read BIT DEFAULT 0,
+    clicked_at DATETIME NULL,
+    created_at DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("client_reports", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'client_reports')
+CREATE TABLE client_reports (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    client_id INT NULL,
+    title NVARCHAR(300) NULL,
+    description NVARCHAR(MAX) NULL,
+    report_type NVARCHAR(50) NULL,
+    file_url NVARCHAR(500) NULL,
+    file_size INT NULL,
+    file_format NVARCHAR(50) NULL,
+    visibility NVARCHAR(50) NULL,
+    can_download BIT DEFAULT 1,
+    can_share BIT DEFAULT 0,
+    created_at DATETIME DEFAULT GETDATE(),
+    sent_at DATETIME NULL,
+    viewed_at DATETIME NULL,
+    downloaded_at DATETIME NULL,
+    expires_at DATETIME NULL
+)
+"""),
+    ("email_templates", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'email_templates')
+CREATE TABLE email_templates (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    template_name NVARCHAR(100) UNIQUE NOT NULL,
+    subject_template NVARCHAR(300) NULL,
+    body_template NVARCHAR(MAX) NULL,
+    is_active BIT DEFAULT 1,
+    created_at DATETIME DEFAULT GETDATE(),
+    updated_at DATETIME DEFAULT GETDATE()
+)
+"""),
+    # ----- Invoicing / expenses -----
+    ("invoices", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'invoices')
+CREATE TABLE invoices (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    client_id INT NOT NULL,
+    invoice_number NVARCHAR(50) UNIQUE NOT NULL,
+    issue_date DATETIME NULL,
+    due_date DATETIME NULL,
+    subtotal DECIMAL(15, 2) DEFAULT 0,
+    tax_percentage DECIMAL(5, 2) DEFAULT 0,
+    tax_amount DECIMAL(15, 2) DEFAULT 0,
+    total_amount DECIMAL(15, 2) NOT NULL,
+    paid_amount DECIMAL(15, 2) DEFAULT 0,
+    description NVARCHAR(MAX) NULL,
+    notes NVARCHAR(MAX) NULL,
+    status NVARCHAR(50) DEFAULT 'draft',
+    created_at DATETIME DEFAULT GETDATE(),
+    updated_at DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("invoice_items", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'invoice_items')
+CREATE TABLE invoice_items (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    invoice_id INT NOT NULL,
+    description NVARCHAR(300) NOT NULL,
+    quantity DECIMAL(10, 2) NOT NULL,
+    unit_price DECIMAL(15, 2) NOT NULL,
+    line_total DECIMAL(15, 2) NOT NULL
+)
+"""),
+    ("payments", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'payments')
+CREATE TABLE payments (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    invoice_id INT NOT NULL,
+    amount DECIMAL(15, 2) NOT NULL,
+    payment_date DATETIME NULL,
+    payment_method NVARCHAR(50) NULL,
+    reference_number NVARCHAR(100) NULL,
+    notes NVARCHAR(MAX) NULL,
+    status NVARCHAR(50) DEFAULT 'completed',
+    created_at DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("expenses", """
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'expenses')
+CREATE TABLE expenses (
+    id INT PRIMARY KEY IDENTITY(1,1),
+    employee_id INT NOT NULL,
+    category NVARCHAR(50) NULL,
+    amount DECIMAL(15, 2) NOT NULL,
+    expense_date DATETIME NULL,
+    description NVARCHAR(300) NULL,
+    receipt_url NVARCHAR(500) NULL,
+    project_id INT NULL,
+    notes NVARCHAR(MAX) NULL,
+    status NVARCHAR(50) DEFAULT 'draft',
+    approved_by INT NULL,
+    approval_date DATETIME NULL,
+    approval_notes NVARCHAR(MAX) NULL,
+    created_at DATETIME DEFAULT GETDATE(),
+    updated_at DATETIME DEFAULT GETDATE()
+)
+"""),
+]
+
+# Extra columns if an older PM_Tasks already exists without v2/approval fields
+ALTERS = [
+    ("PM_Tasks.TaskName", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'TaskName') IS NULL
+ALTER TABLE PM_Tasks ADD TaskName NVARCHAR(255)
+"""),
+    ("PM_Tasks.TemplateGuide", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'TemplateGuide') IS NULL
+ALTER TABLE PM_Tasks ADD TemplateGuide UNIQUEIDENTIFIER NULL
+"""),
+    ("PM_Tasks.AssignedToEmployee", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'AssignedToEmployee') IS NULL
+ALTER TABLE PM_Tasks ADD AssignedToEmployee UNIQUEIDENTIFIER NULL
+"""),
+    ("PM_Tasks.ProgressPercentage", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'ProgressPercentage') IS NULL
+ALTER TABLE PM_Tasks ADD ProgressPercentage DECIMAL(5,2) DEFAULT 0
+"""),
+    ("PM_Tasks.StartDate", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'StartDate') IS NULL
+ALTER TABLE PM_Tasks ADD StartDate DATETIME NULL
+"""),
+    ("PM_Tasks.CompletedDate", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'CompletedDate') IS NULL
+ALTER TABLE PM_Tasks ADD CompletedDate DATETIME NULL
+"""),
+    ("PM_Tasks.Description", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'Description') IS NULL
+ALTER TABLE PM_Tasks ADD Description NVARCHAR(MAX) NULL
+"""),
+    ("PM_Tasks.UpdatedAt", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'UpdatedAt') IS NULL
+ALTER TABLE PM_Tasks ADD UpdatedAt DATETIME DEFAULT GETDATE()
+"""),
+    ("PM_Tasks.ApprovalStatus", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'ApprovalStatus') IS NULL
+ALTER TABLE PM_Tasks ADD ApprovalStatus NVARCHAR(50) NULL
+"""),
+    ("PM_Tasks.ApprovedBy", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'ApprovedBy') IS NULL
+ALTER TABLE PM_Tasks ADD ApprovedBy NVARCHAR(200) NULL
+"""),
+    ("PM_Tasks.ApprovedAt", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'ApprovedAt') IS NULL
+ALTER TABLE PM_Tasks ADD ApprovedAt DATETIME NULL
+"""),
+    ("PM_Tasks.RejectionNote", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'RejectionNote') IS NULL
+ALTER TABLE PM_Tasks ADD RejectionNote NVARCHAR(500) NULL
+"""),
+    ("PM_Roles.RoleLevel", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Roles')
+AND COL_LENGTH('PM_Roles', 'RoleLevel') IS NULL
+ALTER TABLE PM_Roles ADD RoleLevel INT DEFAULT 0
+"""),
+    ("PM_ClientRequests.CreatedAt", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_ClientRequests')
+AND COL_LENGTH('PM_ClientRequests', 'CreatedAt') IS NULL
+ALTER TABLE PM_ClientRequests ADD CreatedAt DATETIME NULL
+"""),
+    ("PM_TaskSteps.CompletedAt", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_TaskSteps')
+AND COL_LENGTH('PM_TaskSteps', 'CompletedAt') IS NULL
+ALTER TABLE PM_TaskSteps ADD CompletedAt DATETIME NULL
+"""),
+]
+
+SEED_ROLES = """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Roles')
+AND NOT EXISTS (SELECT 1 FROM PM_Roles)
+BEGIN
+    INSERT INTO PM_Roles (CardGuide, RoleCode, RoleName, RoleLevel, SortOrder, IsActive) VALUES
+        (NEWID(), 'PARTNER', N'شريك', 1, 1, 1),
+        (NEWID(), 'DIRECTOR', N'مدير قطاع', 2, 2, 1),
+        (NEWID(), 'MANAGER', N'مدير', 3, 3, 1),
+        (NEWID(), 'SENIOR', N'أقدم', 4, 4, 1),
+        (NEWID(), 'JUNIOR', N'مبتدئ', 5, 5, 1),
+        (NEWID(), 'ADMIN', N'مدير نظام', 0, 0, 1);
+END
+"""
+
+
+def ensure_all_tables(conn):
+    """
+    Create missing tables / columns. Returns dict with created, altered, errors.
+    """
+    cursor = conn.cursor()
+    created = []
+    altered = []
+    errors = []
+    skipped = []
+
+    for name, sql in STATEMENTS:
+        try:
+            cursor.execute(
+                "SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = ?",
+                (name,),
+            )
+            existed = cursor.fetchone() is not None
+            cursor.execute(sql)
+            conn.commit()
+            if existed:
+                skipped.append(name)
+            else:
+                # re-check
+                cursor.execute(
+                    "SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = ?",
+                    (name,),
+                )
+                if cursor.fetchone():
+                    created.append(name)
+                else:
+                    skipped.append(name)
+        except Exception as e:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            errors.append(f"{name}: {e}")
+
+    for label, sql in ALTERS:
+        try:
+            cursor.execute(sql)
+            conn.commit()
+            altered.append(label)
+        except Exception as e:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            errors.append(f"{label}: {e}")
+
+    try:
+        cursor.execute(SEED_ROLES)
+        conn.commit()
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        errors.append(f"seed_roles: {e}")
+
+    return {
+        "status": "success" if not errors else "partial",
+        "message": "تم تهيئة الجداول الناقصة فقط (بدون حذف بيانات)",
+        "created": created,
+        "already_existed": skipped,
+        "altered": altered,
+        "errors": errors or None,
+        "timestamp": datetime.now().isoformat(),
+    }
+
+
+if __name__ == "__main__":
+    from config import get_connection_string, get_settings
+    import pyodbc
+
+    print("settings:", get_settings())
+    conn = pyodbc.connect(get_connection_string(), timeout=15)
+    result = ensure_all_tables(conn)
+    conn.close()
+    print("created:", result["created"])
+    print("already:", result["already_existed"])
+    print("errors:", result["errors"])

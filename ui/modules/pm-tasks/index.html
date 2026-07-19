@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المشاريع والمهام — نظام تشغيلي المكتب</title>
+    <link rel="stylesheet" href="/static/theme.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma; background: #f5f5f5; }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        header h1 { font-size: 28px; margin-bottom: 8px; }
+        header p { opacity: 0.9; font-size: 14px; }
+        
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .tab-btn:hover:not(.active) { background: #f0f0f0; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover { background: #5568d3; }
+        
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover { background: #d0d0d0; }
+        
+        .task-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-right: 4px solid #667eea;
+        }
+        
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+        }
+        
+        .task-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+        }
+        
+        .task-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-recurring { background: #e3f2fd; color: #1976d2; }
+        .badge-adhoc { background: #fce4ec; color: #c2185b; }
+        .badge-pending { background: #fff3e0; color: #f57c00; }
+        .badge-done { background: #e8f5e9; color: #388e3c; }
+        
+        .task-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+        
+        .meta-item { color: #666; }
+        .meta-label { font-weight: 600; color: #333; }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+        }
+        
+        .steps-container {
+            background: #f9f9f9;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .step:last-child { margin-bottom: 0; }
+        .step:hover { background: #e3f2fd; }
+        
+        .step-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        
+        .step-checkbox.completed {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+        
+        .step-text {
+            flex: 1;
+        }
+        
+        .step-desc { font-size: 13px; color: #333; }
+        .step-weight { font-size: 12px; color: #999; }
+        .step.completed .step-desc { text-decoration: line-through; color: #999; }
+        
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .action-btn:hover { background: #667eea; color: white; border-color: #667eea; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+        
+        .form-group textarea { resize: vertical; min-height: 60px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📋 إدارة المهام</h1>
+        <p>عرض وإدارة المهام المتكررة والغير اعتيادية</p>
+    </header>
+    
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('recurring')">المهام المتكررة</button>
+            <button class="tab-btn" onclick="switchTab('adhoc')">المهام غير الاعتيادية</button>
+            <button class="tab-btn" onclick="switchTab('create')">إنشاء مهمة جديدة</button>
+        </div>
+        
+        <!-- المهام المتكررة -->
+        <div id="recurring" class="tab-content active">
+            <div class="action-bar">
+                <button class="btn-primary" onclick="loadRecurringTasks()">🔄 تحديث</button>
+            </div>
+            <div id="recurring-list"></div>
+        </div>
+        
+        <!-- المهام غير الاعتيادية -->
+        <div id="adhoc" class="tab-content">
+            <div class="action-bar">
+                <button class="btn-primary" onclick="loadAdhocTasks()">🔄 تحديث</button>
+            </div>
+            <div id="adhoc-list"></div>
+        </div>
+        
+        <!-- إنشاء مهمة -->
+        <div id="create" class="tab-content">
+            <div style="max-width: 400px;">
+                <form onsubmit="createTask(event)">
+                    <div class="form-group">
+                        <label>نوع المهمة</label>
+                        <select id="taskType" onchange="updateTemplateSelect()" required>
+                            <option value="">اختر النوع</option>
+                            <option value="recurring">متكررة (من قالس)</option>
+                            <option value="adhoc">غير اعتيادية (مخصصة)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="templateGroup" style="display:none;">
+                        <label>القالس</label>
+                        <select id="templateId">
+                            <option value="">اختر قالس</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>اسم المهمة</label>
+                        <input type="text" id="taskName" required placeholder="اسم المهمة">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>العميل (اختياري)</label>
+                        <select id="clientId">
+                            <option value="">بدون عميل</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>الموظف المسؤول (اختياري)</label>
+                        <select id="employeeId">
+                            <option value="">بدون تخصيص</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>تاريخ الاستحقاق (اختياري)</label>
+                        <input type="date" id="dueDate">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>الوصف (اختياري)</label>
+                        <textarea id="description" placeholder="تفاصيل المهمة"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary" style="width: 100%; margin-top: 20px;">✅ إنشاء المهمة</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = '/api/pm';
+        
+        async function loadRecurringTasks() {
+            try {
+                const res = await fetch(`${API_BASE}/tasks/recurring/list`);
+                const data = await res.json();
+                displayTasks(data.tasks, 'recurring-list', 'recurring');
+            } catch (e) {
+                console.error(e);
+                document.getElementById('recurring-list').innerHTML = '<div class="empty-state">❌ خطأ في التحميل</div>';
+            }
+        }
+        
+        async function loadAdhocTasks() {
+            try {
+                const res = await fetch(`${API_BASE}/tasks/adhoc/list`);
+                const data = await res.json();
+                displayTasks(data.tasks, 'adhoc-list', 'adhoc');
+            } catch (e) {
+                console.error(e);
+                document.getElementById('adhoc-list').innerHTML = '<div class="empty-state">❌ خطأ في التحميل</div>';
+            }
+        }
+        
+        function displayTasks(tasks, containerId, type) {
+            const container = document.getElementById(containerId);
+            
+            if (!tasks || tasks.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📭</div><p>لا توجد مهام</p></div>';
+                return;
+            }
+            
+            container.innerHTML = tasks.map(task => `
+                <div class="task-card">
+                    <div class="task-header">
+                        <div class="task-title">${task.name}</div>
+                        <span class="task-badge ${type === 'recurring' ? 'badge-recurring' : 'badge-adhoc'}">
+                            ${type === 'recurring' ? '🔄 متكررة' : '📝 غير اعتيادية'}
+                        </span>
+                    </div>
+                    
+                    <div class="task-meta">
+                        <div class="meta-item">
+                            <span class="meta-label">الحالة:</span><br>
+                            <span class="task-badge ${task.status === 'pending' ? 'badge-pending' : 'badge-done'}">
+                                ${task.status === 'pending' ? '⏳ قيد الانتظار' : '✅ مكتملة'}
+                            </span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">الموعد:</span><br>
+                            ${task.due_date ? new Date(task.due_date).toLocaleDateString('ar') : 'بدون موعد'}
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">العميل:</span><br>
+                            ${task.client_name || 'بدون عميل'}
+                        </div>
+                    </div>
+                    
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${task.progress}%"></div>
+                    </div>
+                    <div style="text-align: center; font-size: 12px; color: #666; margin-bottom: 12px;">
+                        ${task.progress}% إكمال
+                    </div>
+                    
+                    <div id="steps-${task.id}" class="steps-container" style="display: none;">
+                        <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">الخطوات:</div>
+                        <div id="steps-list-${task.id}"></div>
+                    </div>
+                    
+                    <div class="task-actions">
+                        <button class="action-btn" onclick="toggleSteps('${task.id}')">📋 عرض الخطوات</button>
+                        <button class="action-btn" onclick="deleteTask('${task.id}')">🗑️ حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function toggleSteps(taskId) {
+            const stepsDiv = document.getElementById(`steps-${taskId}`);
+            if (stepsDiv.style.display === 'none') {
+                await loadTaskSteps(taskId);
+                stepsDiv.style.display = 'block';
+            } else {
+                stepsDiv.style.display = 'none';
+            }
+        }
+        
+        async function loadTaskSteps(taskId) {
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${taskId}/steps`);
+                const data = await res.json();
+                const container = document.getElementById(`steps-list-${taskId}`);
+                
+                container.innerHTML = data.steps.map(step => `
+                    <div class="step ${step.is_completed ? 'completed' : ''}">
+                        <div class="step-checkbox ${step.is_completed ? 'completed' : ''}" onclick="completeStep('${taskId}', '${step.id}')">
+                            ${step.is_completed ? '✓' : ''}
+                        </div>
+                        <div class="step-text">
+                            <div class="step-desc">${step.step_number}. ${step.description}</div>
+                            <div class="step-weight">وزن: ${step.weight}%</div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        
+        async function completeStep(taskId, stepId) {
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${taskId}/steps/${stepId}/complete`, {method: 'POST'});
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    alert(`✅ تم إكمال الخطوة! النسبة الحالية: ${data.task_progress}%`);
+                    await loadRecurringTasks();
+                    await loadAdhocTasks();
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        
+        async function createTask(event) {
+            event.preventDefault();
+            
+            const taskType = document.getElementById('taskType').value;
+            const taskName = document.getElementById('taskName').value;
+            const clientId = document.getElementById('clientId').value;
+            const employeeId = document.getElementById('employeeId').value;
+            const dueDate = document.getElementById('dueDate').value;
+            const description = document.getElementById('description').value;
+            const templateId = taskType === 'recurring' ? document.getElementById('templateId').value : null;
+            
+            try {
+                const res = await fetch(`${API_BASE}/tasks/create`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        task_name: taskName,
+                        task_type: taskType,
+                        template_id: templateId,
+                        client_id: clientId || null,
+                        employee_id: employeeId || null,
+                        due_date: dueDate,
+                        description: description
+                    })
+                });
+                
+                const data = await res.json();
+                if (data.status === 'success') {
+                    alert('✅ تم إنشاء المهمة بنجاح!');
+                    event.target.reset();
+                    loadRecurringTasks();
+                    loadAdhocTasks();
+                } else {
+                    alert(`❌ خطأ: ${data.message}`);
+                }
+            } catch (e) {
+                alert(`❌ خطأ: ${e.message}`);
+            }
+        }
+        
+        async function deleteTask(taskId) {
+            if (!confirm('هل أنت متأكد من حذف هذه المهمة؟')) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${taskId}`, {method: 'DELETE'});
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    alert('✅ تم حذف المهمة!');
+                    loadRecurringTasks();
+                    loadAdhocTasks();
+                }
+            } catch (e) {
+                alert(`❌ خطأ: ${e.message}`);
+            }
+        }
+        
+        async function loadClients() {
+            try {
+                const res = await fetch(`${API_BASE}/clients`);
+                const data = await res.json();
+                const select = document.getElementById('clientId');
+                select.innerHTML = '<option value="">بدون عميل</option>' + 
+                    data.clients.map(c => `<option value="${c.CardGuide}">${c.ClientName}</option>`).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        
+        async function loadEmployees() {
+            try {
+                const res = await fetch(`${API_BASE}/employees`);
+                const data = await res.json();
+                const select = document.getElementById('employeeId');
+                select.innerHTML = '<option value="">بدون تخصيص</option>' + 
+                    data.employees.map(e => `<option value="${e.CardGuide}">${e.EmployeeName}</option>`).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        
+        async function loadTemplates() {
+            try {
+                const res = await fetch(`${API_BASE}/task-templates`);
+                const data = await res.json();
+                const select = document.getElementById('templateId');
+                select.innerHTML = '<option value="">اختر قالس</option>' + 
+                    data.templates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        
+        function updateTemplateSelect() {
+            const type = document.getElementById('taskType').value;
+            document.getElementById('templateGroup').style.display = type === 'recurring' ? 'block' : 'none';
+        }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tab === 'recurring') loadRecurringTasks();
+            if (tab === 'adhoc') loadAdhocTasks();
+        }
+        
+        // التهيئة
+        document.addEventListener('DOMContentLoaded', () => {
+            loadRecurringTasks();
+            loadAdhocTasks();
+            loadClients();
+            loadEmployees();
+            loadTemplates();
+        });
+    </script>
+</body>
+</html>
