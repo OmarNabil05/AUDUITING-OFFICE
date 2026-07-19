@@ -457,7 +457,9 @@
           <li>سير عمل: PM_Cases, PM_WorkflowTasks, PM_Hierarchy, PM_ActivityLog</li>
           <li>مهام v2: PM_TaskTemplates, PM_TaskTemplateSteps, PM_TaskSteps, PM_Reminders, PM_ClientRequests</li>
           <li>بورتال: sys_settings, client_*, email_templates</li>
+          <li>مراسلات وتوجيه: PM_Correspondence, PM_RoutingPackages, PM_RoutingAssignments, PM_DeskNotifications</li>
           <li>مالي: invoices, invoice_items, payments, expenses</li>
+          <li>بيانات أولية: دور CS + مركز تكلفة CC-CS إن لم يكونا موجودين</li>
         </ul>
         
         <div class="button-group">
@@ -631,7 +633,10 @@
           method: 'POST'
         });
         const data = await res.json();
-        showMsg('initMsg', `✅ ${data.message}`, 'success');
+        if (!res.ok) throw new Error(data.detail || data.message || 'فشل التهيئة');
+        const created = (data.created || []).length ? data.created.join(', ') : 'لا جديد (الكل موجود)';
+        const errs = data.errors ? `\nتحذيرات: ${data.errors.join(' | ')}` : '';
+        showMsg('initMsg', `✅ ${data.message || 'تمت التهيئة'}\nتم الإنشاء: ${created}${errs}`, data.errors ? 'info' : 'success');
       } catch (e) {
         showMsg('initMsg', `❌ خطأ: ${e.message}`, 'error');
       } finally {

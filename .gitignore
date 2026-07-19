@@ -22,3 +22,7 @@ Desktop.ini
 .DS_Store
 system_audit_report.json
 test_results_final.json
+
+# Uploaded client portal files
+ui/assets/client-portal-uploads/
+

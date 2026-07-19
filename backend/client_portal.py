@@ -142,6 +142,20 @@ async def create_client_request(request_data: ClientRequestCreate):
         cursor.execute("SELECT @@IDENTITY")
         request_id = cursor.fetchone()[0]
         conn.commit()
+
+        # Auto-create وارد correspondence for Customer Service desk
+        try:
+            from correspondence import create_inbound_from_portal
+            create_inbound_from_portal(
+                conn,
+                portal_request_id=int(request_id),
+                portal_client_id=int(request_data.client_id),
+                subject=request_data.title,
+                body=normalized_description,
+                priority=request_data.priority or "normal",
+            )
+        except Exception as corr_err:
+            print(f"Warning: correspondence inbound not created: {corr_err}")
         
         return {
             "status": "success",

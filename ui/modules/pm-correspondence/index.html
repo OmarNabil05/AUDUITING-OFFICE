@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>المراسلات والتوجيه — خدمة العملاء</title>
+  <link rel="stylesheet" href="/static/theme.css" />
+  <style>
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+    .tab.active { background: var(--card); color: var(--accent); border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .list-item { padding: 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; cursor: pointer; background: var(--card); }
+    .list-item:hover, .list-item.selected { border-color: var(--accent); }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; margin-left: 6px; }
+    .badge.new { background: rgba(56,189,248,.15); color: #38bdf8; }
+    .badge.routed, .badge.in_progress { background: rgba(124,77,255,.15); color: #b4a7ff; }
+    .badge.awaiting_reply { background: rgba(251,191,36,.15); color: #fbbf24; }
+    .badge.closed { background: rgba(63,185,80,.15); color: #3fb950; }
+    .badge.high { background: rgba(248,81,73,.15); color: #f85149; }
+    .emp-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .emp-row select, .emp-row input { flex: 1; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: min(640px, 94vw); max-height: 90vh; overflow: auto; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn { padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: #30363d; color: #e6edf3; }
+    .btn-success { background: #238636; color: #fff; }
+    .status { min-height: 1.3em; margin-bottom: 10px; color: var(--muted); }
+    .status.ok { color: #3fb950; }
+    .status.err { color: #f85149; }
+    textarea, select, input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+    label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 0.85rem; }
+    .assign-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>📥 المراسلات والتوجيه</h1>
+    <p style="color:var(--muted);margin-bottom:16px;">وارد خدمة العملاء ← توجيه (متتالي/متوازي) ← مهام الموظفين ← صادر للعميل</p>
+    <div class="status" id="status">جاهز</div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="inbox">صندوق الوارد</button>
+      <button class="tab" data-tab="notifs">إشعارات المكتب</button>
+      <button class="tab" data-tab="mine">مهامي الموجّهة</button>
+      <button class="tab" data-tab="log">سجل المراسلات</button>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <label>صلاحية الدخول للمكتب (دور أو مركز تكلفة CC-CS)</label>
+      <div class="actions">
+        <select id="accessRole" style="max-width:220px;">
+          <option value="CS">CS — خدمة العملاء</option>
+          <option value="MANAGER">MANAGER</option>
+          <option value="DIRECTOR">DIRECTOR</option>
+          <option value="PARTNER">PARTNER</option>
+          <option value="ADMIN">ADMIN</option>
+          <option value="JUNIOR">JUNIOR (مرفوض إلا إذا في CC-CS)</option>
+        </select>
+        <select id="accessEmployee" style="max-width:260px;"><option value="">— موظف مرتبط (اختياري) —</option></select>
+        <button class="btn btn-secondary" id="checkAccess">فحص الصلاحية</button>
+        <span id="accessResult" class="meta"></span>
+      </div>
+      <div class="meta" style="margin-top:8px;">الوصول مسموح إذا: الدور من أدوار المكتب <strong>أو</strong> الموظف تابع لمركز تكلفة <strong>CC-CS</strong>. عند اكتمال كل المهام يُغلق الوارد تلقائياً ويصل إشعار لخدمة العملاء.</div>
+    </div>
+
+    <div id="panel-inbox" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>الوارد (خدمة العملاء)</h2>
+          <div class="actions">
+            <button class="btn btn-secondary" id="refreshInbox">تحديث</button>
+          </div>
+          <div id="inboxList"></div>
+        </div>
+        <div class="card">
+          <h2>تفاصيل / توجيه</h2>
+          <div id="detailBox"><div class="meta">اختر مراسلة من الصندوق</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-notifs" class="panel">
+      <div class="card">
+        <h2>إشعارات خدمة العملاء</h2>
+        <div class="actions">
+          <button class="btn btn-secondary" id="refreshNotifs">تحديث</button>
+        </div>
+        <div id="notifList"></div>
+      </div>
+    </div>
+
+    <div id="panel-mine" class="panel">
+      <div class="card">
+        <h2>مهامي من التوجيه</h2>
+        <label>الموظف</label>
+        <select id="myEmployee"></select>
+        <div class="actions">
+          <button class="btn btn-secondary" id="loadMine">تحميل مهامي</button>
+        </div>
+        <div id="mineList"></div>
+      </div>
+    </div>
+
+    <div id="panel-log" class="panel">
+      <div class="card">
+        <h2>سجل وارد / صادر</h2>
+        <div class="actions">
+          <button class="btn btn-secondary" id="refreshLog">تحديث السجل</button>
+        </div>
+        <div id="logList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="routeModal">
+    <div class="modal">
+      <h3>نافذة التوجيه</h3>
+      <label>نوع المهام</label>
+      <select id="routeMode">
+        <option value="sequential">متتالية (واحدة بعد الأخرى)</option>
+        <option value="parallel">متوازية (معاً في نفس الوقت)</option>
+      </select>
+      <label>عنوان الحزمة</label>
+      <input id="routeTitle" placeholder="مثال: تأسيس شركة — توزيع العمل" />
+      <label>ملاحظات</label>
+      <textarea id="routeNotes" rows="2"></textarea>
+      <label>الموظفون المعنيون</label>
+      <div id="empRows"></div>
+      <div class="actions">
+        <button class="btn btn-secondary" id="addEmpRow">+ موظف</button>
+        <button class="btn btn-primary" id="submitRoute">تنفيذ التوجيه</button>
+        <button class="btn btn-secondary" id="closeRoute">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="outModal">
+    <div class="modal">
+      <h3>إرسال صادر للعميل</h3>
+      <label>الموضوع</label>
+      <input id="outSubject" />
+      <label>نص الرد *</label>
+      <textarea id="outBody" rows="4" placeholder="الرد النهائي الذي يُغلق الطلب"></textarea>
+      <div class="actions">
+        <button class="btn btn-success" id="submitOut">إرسال الصادر وإغلاق</button>
+        <button class="btn btn-secondary" id="closeOut">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var API = (new URLSearchParams(location.search)).get('api_base') || location.origin;
+      var selectedId = null;
+      var employees = [];
+      var detail = null;
+
+      function msg(t, ok) {
+        var s = document.getElementById('status');
+        s.textContent = t;
+        s.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
+      }
+
+      function badge(status) {
+        return '<span class="badge ' + (status || '') + '">' + (status || '') + '</span>';
+      }
+
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.onclick = function () {
+          document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+          document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+          tab.classList.add('active');
+          document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+        };
+      });
+
+      function qsAccess() {
+        var role = document.getElementById('accessRole').value;
+        var emp = document.getElementById('accessEmployee').value;
+        var q = '?role_code=' + encodeURIComponent(role);
+        if (emp) q += '&employee_id=' + encodeURIComponent(emp);
+        return q;
+      }
+
+      function loadEmployees() {
+        return fetch(API + '/api/pm/employees').then(function (r) { return r.json(); }).then(function (d) {
+          employees = d.employees || d.items || [];
+          if (!employees.length) {
+            for (var k in d) if (Array.isArray(d[k])) { employees = d[k]; break; }
+          }
+          var sel = document.getElementById('myEmployee');
+          var acc = document.getElementById('accessEmployee');
+          var opts = employees.map(function (e) {
+            return '<option value="' + e.CardGuide + '">' + (e.EmployeeName || e.CardGuide) + '</option>';
+          }).join('');
+          sel.innerHTML = opts;
+          acc.innerHTML = '<option value="">— موظف مرتبط (اختياري) —</option>' + opts;
+        });
+      }
+
+      function empOptions(selected) {
+        return employees.map(function (e) {
+          var id = e.CardGuide;
+          return '<option value="' + id + '"' + (selected === id ? ' selected' : '') + '>' + (e.EmployeeName || id) + '</option>';
+        }).join('');
+      }
+
+      function addEmpRow(prefill) {
+        var row = document.createElement('div');
+        row.className = 'emp-row';
+        row.innerHTML =
+          '<select class="emp-select">' + empOptions(prefill && prefill.EmployeeGuide) + '</select>' +
+          '<input class="emp-title" placeholder="عنوان المهمة" value="' + (prefill && prefill.Title ? prefill.Title : '') + '" />' +
+          '<button type="button" class="btn btn-secondary rem">×</button>';
+        row.querySelector('.rem').onclick = function () { row.remove(); };
+        document.getElementById('empRows').appendChild(row);
+      }
+
+      function loadInbox() {
+        msg('جاري تحميل الوارد...', true);
+        fetch(API + '/api/pm/correspondence/inbox' + qsAccess())
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.j.detail || 'غير مصرح أو فشل التحميل');
+            var items = res.j.items || [];
+            var box = document.getElementById('inboxList');
+            if (!items.length) {
+              box.innerHTML = '<div class="meta">لا يوجد وارد مفتوح</div>';
+              msg('الصندوق فارغ', true);
+              return;
+            }
+            box.innerHTML = items.map(function (it) {
+              return '<div class="list-item" data-id="' + it.CardGuide + '">' +
+                '<div><strong>' + (it.Subject || '—') + '</strong> ' + badge(it.Status) +
+                (it.Priority === 'high' ? badge('high') : '') + '</div>' +
+                '<div class="meta">#' + (it.PortalRequestId || '—') + ' · ' + (it.CreatedAt || '') + '</div>' +
+                '</div>';
+            }).join('');
+            box.querySelectorAll('.list-item').forEach(function (el) {
+              el.onclick = function () { openDetail(el.dataset.id); };
+            });
+            msg('تم تحميل ' + items.length + ' وارد', true);
+          })
+          .catch(function (e) { msg('خطأ: ' + e.message, false); });
+      }
+
+      function loadNotifs() {
+        fetch(API + '/api/pm/correspondence/desk-notifications' + qsAccess() + '&unread_only=false')
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.j.detail || 'فشل الإشعارات');
+            var items = res.j.items || [];
+            document.getElementById('notifList').innerHTML = items.map(function (n) {
+              return '<div class="assign-card">' +
+                '<div><strong>' + (n.Title || '') + '</strong> ' + badge(n.NotificationType) +
+                (n.IsRead ? '' : ' <span class="badge high">جديد</span>') + '</div>' +
+                '<div class="meta">' + (n.CreatedAt || '') + '</div>' +
+                '<p style="white-space:pre-wrap;margin-top:6px;">' + (n.Body || '') + '</p>' +
+                (!n.IsRead ? '<button class="btn btn-secondary mark-read" data-id="' + n.CardGuide + '">تعليم كمقروء</button>' : '') +
+                '</div>';
+            }).join('') || '<div class="meta">لا إشعارات</div>';
+            document.querySelectorAll('.mark-read').forEach(function (btn) {
+              btn.onclick = function () {
+                fetch(API + '/api/pm/correspondence/desk-notifications/' + btn.dataset.id + '/read', { method: 'POST' })
+                  .then(function () { loadNotifs(); });
+              };
+            });
+          })
+          .catch(function (e) { msg(e.message, false); });
+      }
+
+      document.getElementById('checkAccess').onclick = function () {
+        fetch(API + '/api/pm/correspondence/access-check' + qsAccess())
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            document.getElementById('accessResult').textContent = d.allowed
+              ? ('مسموح ✓ (CC-CS: ' + (d.cs_cost_center_id || '—') + ')')
+              : 'مرفوض ✗';
+          });
+      };
+
+      function openDetail(id) {
+        selectedId = id;
+        fetch(API + '/api/pm/correspondence/item/' + id)
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            detail = d.correspondence;
+            var pkgs = d.packages || [];
+            var html = '';
+            html += '<div><strong>' + (detail.Subject || '') + '</strong> ' + badge(detail.Status) + '</div>';
+            html += '<div class="meta">أولوية: ' + (detail.Priority || '') + ' · مصدر: ' + (detail.SourceType || '') + '</div>';
+            html += '<p style="margin-top:10px;white-space:pre-wrap;">' + (detail.Body || detail.PortalDescription || '') + '</p>';
+            if (detail.AttachmentUrl) {
+              html += '<div class="meta"><a href="' + detail.AttachmentUrl + '" target="_blank">مرفق</a></div>';
+            }
+            html += '<div class="actions">';
+            if (detail.Status !== 'closed') {
+              html += '<button class="btn btn-primary" id="btnRoute">توجيه</button>';
+              html += '<button class="btn btn-success" id="btnOut">صادر يدوي (احتياطي)</button>';
+            } else {
+              html += '<div class="meta">مغلق تلقائياً أو يدوياً — راجع إشعارات المكتب</div>';
+            }
+            html += '</div>';
+
+            if (pkgs.length) {
+              html += '<h3 style="margin-top:16px;">حزم التوجيه</h3>';
+              pkgs.forEach(function (p) {
+                html += '<div class="assign-card"><div><strong>' + (p.Title || '') + '</strong> · ' + p.Mode + ' ' + badge(p.Status) + '</div>';
+                (p.Assignments || []).forEach(function (a) {
+                  html += '<div class="meta">' + a.SequenceNo + '. ' + (a.EmployeeName || '') + ' — ' + a.Title + ' ' + badge(a.Status) + '</div>';
+                });
+                html += '</div>';
+              });
+            }
+            document.getElementById('detailBox').innerHTML = html;
+            var br = document.getElementById('btnRoute');
+            if (br) br.onclick = openRouteModal;
+            var bo = document.getElementById('btnOut');
+            if (bo) bo.onclick = openOutModal;
+          })
+          .catch(function (e) { msg('خطأ التفاصيل: ' + e.message, false); });
+      }
+
+      function openRouteModal() {
+        document.getElementById('routeTitle').value = detail ? ('توجيه: ' + detail.Subject) : '';
+        document.getElementById('routeNotes').value = '';
+        document.getElementById('empRows').innerHTML = '';
+        addEmpRow();
+        addEmpRow();
+        document.getElementById('routeModal').classList.add('show');
+      }
+
+      function openOutModal() {
+        document.getElementById('outSubject').value = detail ? ('رد: ' + detail.Subject) : '';
+        document.getElementById('outBody').value = '';
+        document.getElementById('outModal').classList.add('show');
+      }
+
+      document.getElementById('addEmpRow').onclick = function () { addEmpRow(); };
+      document.getElementById('closeRoute').onclick = function () {
+        document.getElementById('routeModal').classList.remove('show');
+      };
+      document.getElementById('closeOut').onclick = function () {
+        document.getElementById('outModal').classList.remove('show');
+      };
+
+      document.getElementById('submitRoute').onclick = function () {
+        if (!selectedId) return;
+        var rows = document.querySelectorAll('#empRows .emp-row');
+        var employeesPayload = [];
+        rows.forEach(function (row, i) {
+          var emp = row.querySelector('.emp-select').value;
+          var title = row.querySelector('.emp-title').value;
+          if (emp) employeesPayload.push({ EmployeeGuide: emp, Title: title || null, SequenceNo: i + 1 });
+        });
+        if (!employeesPayload.length) { msg('اختر موظفاً واحداً على الأقل', false); return; }
+        var body = {
+          Mode: document.getElementById('routeMode').value,
+          Title: document.getElementById('routeTitle').value,
+          Notes: document.getElementById('routeNotes').value,
+          Employees: employeesPayload
+        };
+        msg('جاري التوجيه...', true);
+        fetch(API + '/api/pm/correspondence/item/' + selectedId + '/route' + qsAccess(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.j.detail || 'فشل التوجيه');
+            document.getElementById('routeModal').classList.remove('show');
+            msg(res.j.message || 'تم التوجيه', true);
+            loadInbox();
+            openDetail(selectedId);
+          })
+          .catch(function (e) { msg(e.message, false); });
+      };
+
+      document.getElementById('submitOut').onclick = function () {
+        if (!selectedId) return;
+        var reply = document.getElementById('outBody').value.trim();
+        if (!reply) { msg('نص الرد مطلوب', false); return; }
+        fetch(API + '/api/pm/correspondence/item/' + selectedId + '/outbound' + qsAccess(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            Subject: document.getElementById('outSubject').value,
+            ReplyNotes: reply
+          })
+        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.j.detail || 'فشل الصادر');
+            document.getElementById('outModal').classList.remove('show');
+            msg(res.j.message || 'تم الصادر', true);
+            loadInbox();
+            openDetail(selectedId);
+          })
+          .catch(function (e) { msg(e.message, false); });
+      };
+
+      function loadMine() {
+        var emp = document.getElementById('myEmployee').value;
+        if (!emp) { msg('اختر موظفاً', false); return; }
+        fetch(API + '/api/pm/correspondence/assignments/mine?employee_id=' + encodeURIComponent(emp))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var items = d.items || [];
+            var box = document.getElementById('mineList');
+            if (!items.length) {
+              box.innerHTML = '<div class="meta">لا توجد مهام موجّهة</div>';
+              return;
+            }
+            box.innerHTML = items.map(function (it) {
+              var canComplete = it.Status === 'active';
+              return '<div class="assign-card">' +
+                '<div><strong>' + (it.Title || '') + '</strong> ' + badge(it.Status) + '</div>' +
+                '<div class="meta">' + (it.Subject || '') + ' · ' + (it.Mode || '') + ' · تسلسل ' + it.SequenceNo + '</div>' +
+                (canComplete ? '<div class="actions"><button class="btn btn-success complete" data-id="' + it.CardGuide + '">إكمال المهمة</button></div>' : '') +
+                '</div>';
+            }).join('');
+            box.querySelectorAll('.complete').forEach(function (btn) {
+              btn.onclick = function () {
+                fetch(API + '/api/pm/correspondence/assignments/' + btn.dataset.id + '/complete', { method: 'POST' })
+                  .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                  .then(function (res) {
+                    if (!res.ok) throw new Error(res.j.detail || 'فشل');
+                    msg(res.j.message || 'تم', true);
+                    loadMine();
+                    loadInbox();
+                  })
+                  .catch(function (e) { msg(e.message, false); });
+              };
+            });
+          })
+          .catch(function (e) { msg(e.message, false); });
+      }
+
+      function loadLog() {
+        fetch(API + '/api/pm/correspondence/')
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var items = d.items || [];
+            document.getElementById('logList').innerHTML = items.map(function (it) {
+              return '<div class="list-item">' +
+                '<div><strong>[' + it.Direction + '] ' + (it.Subject || '') + '</strong> ' + badge(it.Status) + '</div>' +
+                '<div class="meta">' + (it.CreatedAt || '') + '</div></div>';
+            }).join('') || '<div class="meta">فارغ</div>';
+          })
+          .catch(function (e) { msg(e.message, false); });
+      }
+
+      document.getElementById('refreshInbox').onclick = loadInbox;
+      document.getElementById('loadMine').onclick = loadMine;
+      document.getElementById('refreshLog').onclick = loadLog;
+      document.getElementById('refreshNotifs').onclick = loadNotifs;
+
+      loadEmployees().then(function () {
+        loadInbox();
+      }).catch(function (e) { msg(e.message, false); loadInbox(); });
+    })();
+  </script>
+</body>
+</html>

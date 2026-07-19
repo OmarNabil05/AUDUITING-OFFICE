@@ -124,6 +124,14 @@ ROLE_PERMISSIONS = {
         "missions": ["view"],
         "documents": ["view"],
     },
+    "CS": {
+        # خدمة العملاء: صندوق الوارد + التوجيه + الصادر
+        "clients": ["view"],
+        "correspondence": ["view", "route", "reply"],
+        "tasks": ["view", "create", "edit"],
+        "documents": ["view", "create"],
+        "cases": ["view"],
+    },
 }
 
 

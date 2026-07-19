@@ -550,6 +550,76 @@ CREATE TABLE expenses (
     updated_at DATETIME DEFAULT GETDATE()
 )
 """),
+    # ----- Correspondence / CS routing -----
+    ("PM_Correspondence", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Correspondence')
+CREATE TABLE PM_Correspondence (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    Direction NVARCHAR(20) NOT NULL,
+    SourceType NVARCHAR(50) DEFAULT 'portal_request',
+    PortalRequestId INT NULL,
+    PortalClientId INT NULL,
+    ClientGuide UNIQUEIDENTIFIER NULL,
+    Subject NVARCHAR(500) NOT NULL,
+    Body NVARCHAR(MAX) NULL,
+    Priority NVARCHAR(20) DEFAULT 'normal',
+    Status NVARCHAR(50) DEFAULT 'new',
+    Desk NVARCHAR(50) DEFAULT 'CS',
+    RelatedInGuide UNIQUEIDENTIFIER NULL,
+    CreatedBy UNIQUEIDENTIFIER NULL,
+    RoutedBy UNIQUEIDENTIFIER NULL,
+    ClosedBy UNIQUEIDENTIFIER NULL,
+    ReplyNotes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE(),
+    ClosedAt DATETIME NULL
+)
+"""),
+    ("PM_RoutingPackages", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_RoutingPackages')
+CREATE TABLE PM_RoutingPackages (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    CorrespondenceGuide UNIQUEIDENTIFIER NOT NULL,
+    Mode NVARCHAR(20) NOT NULL,
+    Title NVARCHAR(300) NULL,
+    Notes NVARCHAR(MAX) NULL,
+    Status NVARCHAR(50) DEFAULT 'open',
+    CreatedBy UNIQUEIDENTIFIER NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE(),
+    CompletedAt DATETIME NULL
+)
+"""),
+    ("PM_RoutingAssignments", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_RoutingAssignments')
+CREATE TABLE PM_RoutingAssignments (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    PackageGuide UNIQUEIDENTIFIER NOT NULL,
+    EmployeeGuide UNIQUEIDENTIFIER NOT NULL,
+    SequenceNo INT DEFAULT 1,
+    TaskGuide UNIQUEIDENTIFIER NULL,
+    Title NVARCHAR(300) NOT NULL,
+    Status NVARCHAR(50) DEFAULT 'pending',
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    ActivatedAt DATETIME NULL,
+    CompletedAt DATETIME NULL
+)
+"""),
+    ("PM_DeskNotifications", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_DeskNotifications')
+CREATE TABLE PM_DeskNotifications (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    Desk NVARCHAR(50) DEFAULT 'CS',
+    NotificationType NVARCHAR(50) DEFAULT 'info',
+    Title NVARCHAR(300) NOT NULL,
+    Body NVARCHAR(MAX) NULL,
+    CorrespondenceGuide UNIQUEIDENTIFIER NULL,
+    IsRead BIT DEFAULT 0,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    ReadAt DATETIME NULL
+)
+"""),
 ]
 
 # Extra columns if an older PM_Tasks already exists without v2/approval fields
@@ -641,8 +711,21 @@ BEGIN
         (NEWID(), 'MANAGER', N'مدير', 3, 3, 1),
         (NEWID(), 'SENIOR', N'أقدم', 4, 4, 1),
         (NEWID(), 'JUNIOR', N'مبتدئ', 5, 5, 1),
-        (NEWID(), 'ADMIN', N'مدير نظام', 0, 0, 1);
+        (NEWID(), 'ADMIN', N'مدير نظام', 0, 0, 1),
+        (NEWID(), 'CS', N'خدمة العملاء', 3, 6, 1);
 END
+"""
+
+SEED_CS_DESK = """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_CostCenters')
+AND NOT EXISTS (SELECT 1 FROM PM_CostCenters WHERE CostCenterCode = 'CC-CS')
+INSERT INTO PM_CostCenters (CardGuide, CostCenterCode, CostCenterName, CostCenterNameEn, SortOrder, IsActive)
+VALUES (NEWID(), 'CC-CS', N'خدمة العملاء', 'Customer Service', 0, 1);
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Roles')
+AND NOT EXISTS (SELECT 1 FROM PM_Roles WHERE RoleCode = 'CS')
+INSERT INTO PM_Roles (CardGuide, RoleCode, RoleName, RoleLevel, SortOrder, IsActive)
+VALUES (NEWID(), 'CS', N'خدمة العملاء', 3, 6, 1);
 """
 
 
@@ -705,6 +788,19 @@ def ensure_all_tables(conn):
         except Exception:
             pass
         errors.append(f"seed_roles: {e}")
+
+    try:
+        for stmt in SEED_CS_DESK.strip().split(";"):
+            s = stmt.strip()
+            if s:
+                cursor.execute(s)
+        conn.commit()
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        errors.append(f"seed_cs_desk: {e}")
 
     return {
         "status": "success" if not errors else "partial",

@@ -73,6 +73,11 @@ app.include_router(invoicing_router)
 from expenses import router as expenses_router
 app.include_router(expenses_router)
 
+# المراسلات وارد/صادر + توجيه خدمة العملاء
+from correspondence import router as correspondence_router, init_correspondence
+init_correspondence(get_pm_connection)
+app.include_router(correspondence_router)
+
 # نظام المهام المتكررة والتنبيهات
 @app.on_event("startup")
 async def startup_event():
