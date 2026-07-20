@@ -26,3 +26,6 @@ test_results_final.json
 # Uploaded client portal files
 ui/assets/client-portal-uploads/
 
+# Frontend build
+ui/node_modules/
+

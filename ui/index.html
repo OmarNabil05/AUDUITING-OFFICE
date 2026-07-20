@@ -5,248 +5,268 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>نظام تشغيلي المكتب — مكتب كمال عبود للمحاسبة والمراجعة</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #08090c;
-      --bg-elevated: #0e1015;
-      --surface: #13161d;
-      --border: rgba(255,255,255,0.06);
-      --text: #f0f2f5;
-      --text-muted: #6b7280;
-      --accent: #38bdf8;
-      --accent-pm: #7c4dff;
-      --green: #34d399;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { 
-      font-family: 'Tajawal', sans-serif; 
-      color: var(--text); 
-      min-height: 100vh; 
-      display: flex; 
-      flex-direction: column;
-      background: var(--bg);
-      background-image: url('/static/assets/kamalPhoto.jpeg');
-      background-size: cover;
-      background-attachment: fixed;
-      background-position: center right;
-      background-repeat: no-repeat;
-    }
-    body::before {
-      content: '';
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: linear-gradient(90deg, rgba(8,9,12,0.55) 45%, rgba(8,9,12,0.2) 100%);
-      pointer-events: none;
-      z-index: -1;
-    }
-    .header {
-      height: 56px;
-      padding: 0 20px;
-      background: var(--bg-elevated);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--accent-pm), #0d47a1); display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 800; color: #fff; }
-    .brand-text h1 { font-size: 1.1rem; }
-    .brand-text .tagline { font-size: 0.75rem; color: var(--text-muted); }
-    .api-bar { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; }
-    .api-bar input { width: 200px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
-    .main { flex: 1; display: flex; min-height: 0; }
-    .sidebar {
-      width: 280px;
-      background: var(--bg-elevated);
-      border-left: 1px solid var(--border);
-      padding: 16px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-    }
-    .sidebar-logo {
-      text-align: center;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
-    .sidebar-logo img {
-      width: 140px;
-      height: auto;
-      opacity: 0.9;
-      margin-bottom: 8px;
-    }
-    .sidebar-logo .powered {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      line-height: 1.3;
-    }
-    .sidebar-nav {
-      flex: 1;
-      overflow-y: auto;
-    }
-    .nav-section { margin-bottom: 20px; }
-    .nav-section-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding-bottom: 8px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
-    .nav-link {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px;
-      color: #9ca3af;
-      text-decoration: none;
-      border-radius: 8px;
-      margin-bottom: 2px;
-      font-size: 0.9rem;
-      transition: all 0.2s;
-    }
-    .nav-link:hover { background: var(--surface); color: var(--text); }
-    .nav-link.active { background: rgba(124,77,255,0.15); color: var(--accent-pm); }
-    .nav-link.xtra { border-right: 2px solid var(--accent); }
-    .content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .content iframe { flex: 1; width: 100%; border: none; background: #0f1419; }
-    .welcome {
-      flex: 1;
-      position: relative;
-      padding: 40px;
-    }
-    .welcome-card {
-      position: absolute;
-      bottom: 40px;
-      left: 40px;
-      max-width: 440px;
-      padding: 40px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      text-align: right;
-    }
-    .welcome-card h2 { font-size: 1.4rem; margin-bottom: 12px; }
-    .welcome-card p { color: #9ca3af; line-height: 1.7; margin-bottom: 10px; }
-    .welcome-card code { background: var(--bg-elevated); padding: 2px 8px; border-radius: 6px; font-size: 0.85em; }
-  </style>
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
-  <header class="header">
-    <div class="brand">
-      <div class="brand-icon">🏢</div>
-      <div class="brand-text">
-        <h1>مكتب كمال عبود</h1>
-        <div class="tagline">نظام تشغيلي المكتب — المحاسبة والمراجعة</div>
+<body class="h-screen overflow-hidden flex flex-col font-tajawal text-text bg-office-bg bg-office-photo bg-cover bg-fixed bg-[center_right] relative">
+  <div class="fixed inset-0 -z-10 pointer-events-none bg-gradient-to-l from-office-bg/80 via-office-bg/55 to-office-bg/25"></div>
+
+  <header class="sticky top-0 z-40 h-14 shrink-0 px-3 sm:px-5 flex items-center justify-between gap-3 border-b border-white/[0.06] bg-office-bg-elevated/95 backdrop-blur-md">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <button id="menuToggle" type="button" class="lg:hidden shrink-0 w-10 h-10 rounded-lg border border-white/[0.08] bg-office-surface text-lg" aria-label="فتح القائمة">☰</button>
+      <div class="w-9 h-9 rounded-[10px] bg-gradient-accent flex items-center justify-center text-sm font-extrabold shrink-0">🏢</div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-bold truncate">مكتب كمال عبود</h1>
+        <p class="text-[0.7rem] sm:text-xs text-muted truncate">نظام تشغيلي المكتب — المحاسبة والمراجعة</p>
       </div>
     </div>
-    <div class="api-bar">
-      <label>API</label>
-      <input type="text" id="apiBase" placeholder="http://127.0.0.1:3333" />
+    <div class="flex items-center gap-2 text-xs sm:text-sm shrink-0">
+      <label for="apiBase" class="hidden sm:inline text-muted">API</label>
+      <input type="text" id="apiBase" placeholder="http://127.0.0.1:3333"
+        class="w-28 sm:w-48 md:w-56 px-2 sm:px-3 py-1.5 rounded-lg border border-white/[0.08] bg-office-surface text-text text-xs sm:text-sm" />
     </div>
   </header>
 
-  <main class="main">
-    <aside class="sidebar">
-      <div class="sidebar-logo">
-        <img src="/static/assets/sir_consult_logo.jpg" alt="سير كونسلت" />
-        <div class="powered">
-          <strong>© سير كونسلت</strong><br>
-          <small>تطوير وتصميم النظام</small><br><br>
-          <small style="font-size: 0.65rem; color: #9ca3af;">
-            جميع الحقوق محفوظة © 2026<br>
-            سير كونسلت لتكنولوجيا المعلومات<br>
-            والاستشارات المالية
-          </small>
+  <div id="sidebarOverlay" class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm hidden lg:hidden"></div>
+
+  <main class="flex-1 flex min-h-0 overflow-hidden">
+    <aside id="sidebar"
+      class="fixed lg:static inset-y-0 lg:inset-y-auto top-14 lg:top-auto right-0 z-50 w-[min(300px,88vw)] lg:w-72 h-[calc(100vh-3.5rem)] lg:h-full translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col border-l border-white/[0.06] bg-office-bg-elevated/98 backdrop-blur-md overflow-hidden">
+
+      <div class="sidebar-brand">
+        <div class="flex items-center justify-between lg:hidden mb-2">
+          <span class="font-bold text-sm">القائمة</span>
+          <button id="menuClose" type="button" class="w-8 h-8 rounded-lg border border-white/[0.08] bg-office-surface text-sm" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="sidebar-brand-row">
+          <img src="/static/assets/sir_consult_logo.jpg" alt="سير كونسلت" />
+          <div class="sidebar-brand-text">
+            <strong>© سير كونسلت</strong>
+            <small>تطوير وتصميم النظام</small>
+          </div>
         </div>
       </div>
-      <div class="sidebar-nav">
-        <nav class="nav-section">
-          <div class="nav-section-title">النظام</div>
-          <a href="#" class="nav-link" data-module="settings" data-base="local">⚙️ إعدادات الاتصال</a>
-          <a href="#" class="nav-link" data-module="pm-users" data-base="local">👤 المستخدمون والصلاحيات</a>
-        </nav>
-        <nav class="nav-section">
-          <div class="nav-section-title">نظام تشغيلي المكتب</div>
-          <a href="#" class="nav-link" data-module="pm-cost-centers" data-base="local">💰 مراكز التكلفة</a>
-          <a href="#" class="nav-link" data-module="pm-employees" data-base="local">👥 الموظفون</a>
-          <a href="#" class="nav-link" data-module="pm-clients" data-base="local">🏢 العملاء</a>
-          <a href="#" class="nav-link" data-module="pm-contracts" data-base="local">📋 العقود</a>
-          <a href="#" class="nav-link" data-module="pm-tasks" data-base="local">✅ المشاريع والمهام</a>
-          <a href="#" class="nav-link" data-module="pm-client-requests" data-base="local">📬 طلبات العملاء</a>
-          <a href="#" class="nav-link" data-module="pm-correspondence" data-base="local">📥 المراسلات والتوجيه</a>
-          <a href="#" class="nav-link" data-module="pm-task-templates" data-base="local">📊 خصائص المهام</a>
-          <a href="#" class="nav-link" data-module="pm-missions" data-base="local">🚗 البعثات الميدانية</a>
-          <a href="#" class="nav-link" data-module="pm-documents" data-base="local">📁 المستندات والأرشيف</a>
-          <a href="#" class="nav-link" data-module="pm-email" data-base="local">📧 رسائل المتابعة</a>
-          <a href="#" class="nav-link" data-module="pm-approvals" data-base="local">✔️ الموافقات الإدارية</a>
-          <a href="#" class="nav-link" data-module="pm-reminders" data-base="local">🔔 التنبيهات والتذكيرات</a>
-        </nav>
-        <nav class="nav-section">
-          <div class="nav-section-title">بورتال العملاء</div>
-          <a href="#" class="nav-link" data-module="pm-client-portal" data-base="local">📋 بورتال العملاء</a>
-        </nav>
-        <nav class="nav-section">
-          <div class="nav-section-title">المالية والفوترة</div>
-          <a href="#" class="nav-link" data-module="pm-invoicing" data-base="local">💰 الفوترة والتحصيل</a>
-          <a href="#" class="nav-link" data-module="pm-expenses" data-base="local">💸 المصروفات</a>
-        </nav>
-      </div>
+
+      <nav class="sidebar-scroll glass-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain py-2 pl-1 pr-0">
+        <div class="sidebar-scroll-content px-3 space-y-4">
+          <section>
+            <div class="section-title">النظام</div>
+            <a href="#" class="nav-link" data-module="settings" data-base="local">⚙️ إعدادات الاتصال</a>
+            <a href="#" class="nav-link" data-module="pm-users" data-base="local">👤 المستخدمون والصلاحيات</a>
+          </section>
+          <section>
+            <div class="section-title">نظام تشغيلي المكتب</div>
+            <a href="#" class="nav-link" data-module="pm-cost-centers" data-base="local">💰 مراكز التكلفة</a>
+            <a href="#" class="nav-link" data-module="pm-employees" data-base="local">👥 الموظفون</a>
+            <a href="#" class="nav-link" data-module="pm-clients" data-base="local">🏢 العملاء</a>
+            <a href="#" class="nav-link" data-module="pm-contracts" data-base="local">📋 العقود</a>
+            <a href="#" class="nav-link" data-module="pm-tasks" data-base="local">✅ المشاريع والمهام</a>
+            <a href="#" class="nav-link" data-module="pm-client-requests" data-base="local">📬 طلبات العملاء</a>
+            <a href="#" class="nav-link" data-module="pm-correspondence" data-base="local">📥 المراسلات والتوجيه</a>
+            <a href="#" class="nav-link" data-module="pm-task-templates" data-base="local">📊 خصائص المهام</a>
+            <a href="#" class="nav-link" data-module="pm-missions" data-base="local">🚗 البعثات الميدانية</a>
+            <a href="#" class="nav-link" data-module="pm-documents" data-base="local">📁 المستندات والأرشيف</a>
+            <a href="#" class="nav-link" data-module="pm-email" data-base="local">📧 رسائل المتابعة</a>
+            <a href="#" class="nav-link" data-module="pm-approvals" data-base="local">✔️ الموافقات الإدارية</a>
+            <a href="#" class="nav-link" data-module="pm-reminders" data-base="local">🔔 التنبيهات والتذكيرات</a>
+          </section>
+          <section>
+            <div class="section-title">بورتال العملاء</div>
+            <a href="#" class="nav-link" data-module="pm-client-portal" data-base="local">📋 بورتال العملاء</a>
+          </section>
+          <section>
+            <div class="section-title">المالية والفوترة</div>
+            <a href="#" class="nav-link" data-module="pm-invoicing" data-base="local">💰 الفوترة والتحصيل</a>
+            <a href="#" class="nav-link" data-module="pm-expenses" data-base="local">💸 المصروفات</a>
+          </section>
+        </div>
+      </nav>
     </aside>
 
-    <div class="content">
-      <div id="welcome" class="welcome">
-        <div class="welcome-card">
-          <h2>🏢 مرحباً بك</h2>
-          <p>نظام <strong>تشغيلي المكتب</strong> من <strong>مكتب كمال عبود للمحاسبة والمراجعة</strong></p>
-          <p>إدارة عملاء، عقود، مشاريع، مهام، بعثات ميدانية، ومستندات — في نظام واحد متكامل.</p>
-          <p style="margin-top: 16px; font-size: 0.85rem; color: #60a5fa;">
-            شغّل الخادم: <code>python backend/api_server.py</code><br>
+    <div class="content-pane">
+      <div id="welcome" class="content-scroll glass-scroll flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10">
+        <div class="glass-panel max-w-md rounded-office-xl p-6 sm:p-10 text-right shadow-card ms-auto mt-auto mb-4 sm:mb-8">
+          <h2 class="text-xl sm:text-2xl font-bold mb-3">🏢 مرحباً بك</h2>
+          <p class="text-gray-400 leading-relaxed mb-2.5">نظام <strong class="text-text">تشغيلي المكتب</strong> من <strong class="text-text">مكتب كمال عبود للمحاسبة والمراجعة</strong></p>
+          <p class="text-gray-400 leading-relaxed mb-2.5">إدارة عملاء، عقود، مشاريع، مهام، بعثات ميدانية، ومستندات — في نظام واحد متكامل.</p>
+          <p class="mt-4 text-sm text-brand-cyan">
+            شغّل الخادم: <code class="bg-office-bg-elevated px-2 py-0.5 rounded text-xs">python backend/api_server.py</code><br>
             ثم اختر وحدة من القائمة الجانبية
           </p>
         </div>
       </div>
-      <iframe id="moduleFrame" style="display:none;" title="الوحدة"></iframe>
+
+      <div id="frameWrap" class="hidden flex-1 min-h-0 overflow-hidden bg-office-bg relative">
+        <div id="frameLoader" class="hidden absolute inset-0 z-10 flex items-center justify-center bg-office-bg/85 backdrop-blur-sm">
+          <div class="flex items-center gap-3 text-sm text-muted">
+            <span class="inline-block w-5 h-5 rounded-full border-2 border-white/20 border-t-accent animate-spin"></span>
+            جاري تحميل الوحدة...
+          </div>
+        </div>
+        <div id="framePool" class="relative w-full h-full"></div>
+      </div>
     </div>
   </main>
 
   <script>
-    (function(){
+    (function () {
+      var UI_BUILD = '20260720f';
+      var STORAGE_MODULE = 'pm_last_module';
+      var STORAGE_BASE = 'pm_last_base';
       var apiInput = document.getElementById('apiBase');
       var welcome = document.getElementById('welcome');
-      var frame = document.getElementById('moduleFrame');
+      var frameWrap = document.getElementById('frameWrap');
+      var framePool = document.getElementById('framePool');
+      var frameLoader = document.getElementById('frameLoader');
+      var sidebar = document.getElementById('sidebar');
+      var overlay = document.getElementById('sidebarOverlay');
       var links = document.querySelectorAll('.nav-link[data-module]');
+      var frameCache = Object.create(null);
+      var currentKey = null;
       var defaultBase = localStorage.getItem('pm_api_base') || window.location.origin || 'http://127.0.0.1:3333';
       apiInput.value = defaultBase;
 
-      function loadModule(name, base){
-        var baseUrl = (apiInput.value || defaultBase).trim();
-        if (baseUrl) localStorage.setItem('pm_api_base', baseUrl);
-        var targetBase = base === 'xtra' ? baseUrl + '/xtra' : baseUrl;
-
-        if (name === 'settings') {
-          frame.src = baseUrl + '/app-settings';
-        } else if (base === 'xtra') {
-          frame.src = targetBase + '/modules/' + name + '/index.html?api_base=' + encodeURIComponent(targetBase);
-        } else {
-          frame.src = baseUrl + '/modules/' + name + '/index.html?api_base=' + encodeURIComponent(baseUrl);
-        }
-        frame.style.display = 'block';
-        welcome.style.display = 'none';
-        links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('data-module') === name); });
+      function openMenu() {
+        sidebar.classList.remove('translate-x-full');
+        overlay.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
       }
 
-      links.forEach(function(a){
-        a.addEventListener('click', function(e){
+      function closeMenu() {
+        sidebar.classList.add('translate-x-full');
+        overlay.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+      }
+
+      document.getElementById('menuToggle').addEventListener('click', openMenu);
+      document.getElementById('menuClose').addEventListener('click', closeMenu);
+      overlay.addEventListener('click', closeMenu);
+
+      function setActiveLink(name) {
+        links.forEach(function (a) {
+          var active = a.getAttribute('data-module') === name;
+          a.classList.toggle('bg-accent/15', active);
+          a.classList.toggle('text-accent', active);
+          a.classList.toggle('font-semibold', active);
+        });
+      }
+
+      function moduleUrl(name, base, baseUrl) {
+        var targetBase = base === 'xtra' ? baseUrl + '/xtra' : baseUrl;
+        var url;
+        if (name === 'settings') url = baseUrl + '/app-settings';
+        else if (base === 'xtra') {
+          url = targetBase + '/modules/' + name + '/index.html?api_base=' + encodeURIComponent(targetBase);
+        } else {
+          url = baseUrl + '/modules/' + name + '/index.html?api_base=' + encodeURIComponent(baseUrl);
+        }
+        return url + (url.indexOf('?') >= 0 ? '&' : '?') + '_v=' + UI_BUILD;
+      }
+
+      function cacheKey(name, base, baseUrl) {
+        return name + '|' + base + '|' + moduleUrl(name, base, baseUrl);
+      }
+
+      function showLoader() {
+        frameLoader.classList.remove('hidden');
+      }
+
+      function hideLoader() {
+        frameLoader.classList.add('hidden');
+      }
+
+      function hideAllFrames() {
+        Object.keys(frameCache).forEach(function (key) {
+          frameCache[key].iframe.classList.add('hidden');
+        });
+      }
+
+      function persistModule(name, base) {
+        localStorage.setItem(STORAGE_MODULE, name);
+        localStorage.setItem(STORAGE_BASE, base || 'local');
+        if (history.replaceState) {
+          history.replaceState(null, '', '#module=' + encodeURIComponent(name));
+        } else {
+          location.hash = 'module=' + encodeURIComponent(name);
+        }
+      }
+
+      function loadModule(name, base, forceReload) {
+        var baseUrl = (apiInput.value || defaultBase).trim();
+        if (baseUrl) localStorage.setItem('pm_api_base', baseUrl);
+        var key = cacheKey(name, base, baseUrl);
+        var url = moduleUrl(name, base, baseUrl);
+        var entry = frameCache[key];
+
+        welcome.classList.add('hidden');
+        frameWrap.classList.remove('hidden');
+        hideAllFrames();
+
+        if (!entry || forceReload) {
+          if (entry && entry.iframe.parentNode) {
+            entry.iframe.parentNode.removeChild(entry.iframe);
+          }
+          var iframe = document.createElement('iframe');
+          iframe.className = 'absolute inset-0 w-full h-full border-0 block';
+          iframe.title = name;
+          iframe.dataset.module = name;
+          entry = { iframe: iframe, loaded: false, url: url };
+          frameCache[key] = entry;
+          framePool.appendChild(iframe);
+          showLoader();
+          iframe.addEventListener('load', function onLoad() {
+            iframe.removeEventListener('load', onLoad);
+            entry.loaded = true;
+            if (currentKey === key) hideLoader();
+          });
+          iframe.src = url;
+        } else {
+          entry.iframe.classList.remove('hidden');
+          hideLoader();
+        }
+
+        currentKey = key;
+        persistModule(name, base);
+        setActiveLink(name);
+        closeMenu();
+      }
+
+      links.forEach(function (a) {
+        a.addEventListener('click', function (e) {
           e.preventDefault();
-          loadModule(a.getAttribute('data-module'), a.getAttribute('data-base') || 'local');
+          var name = a.getAttribute('data-module');
+          var base = a.getAttribute('data-base') || 'local';
+          if (currentKey === cacheKey(name, base, (apiInput.value || defaultBase).trim())) {
+            return;
+          }
+          loadModule(name, base, false);
         });
       });
 
-      apiInput.addEventListener('change', function(){
-        if (frame.style.display === 'block' && frame.src) {
-          var m = frame.src.match(/modules\/([^/]+)\//);
-          if (m) {
-            var link = document.querySelector('.nav-link[data-module="' + m[1] + '"]');
-            if (link) loadModule(m[1], link.getAttribute('data-base') || 'local');
-          }
+      apiInput.addEventListener('change', function () {
+        frameCache = Object.create(null);
+        framePool.innerHTML = '';
+        currentKey = null;
+        var saved = localStorage.getItem(STORAGE_MODULE);
+        if (saved) {
+          var link = document.querySelector('.nav-link[data-module="' + saved + '"]');
+          if (link) loadModule(saved, link.getAttribute('data-base') || 'local', true);
         }
       });
+
+      window.addEventListener('resize', function () {
+        if (window.innerWidth >= 1024) closeMenu();
+      });
+
+      function restoreLastModule() {
+        var fromHash = (location.hash.match(/module=([^&]+)/) || [])[1];
+        var saved = fromHash ? decodeURIComponent(fromHash) : localStorage.getItem(STORAGE_MODULE);
+        if (!saved) return;
+        var link = document.querySelector('.nav-link[data-module="' + saved + '"]');
+        if (!link) return;
+        loadModule(saved, localStorage.getItem(STORAGE_BASE) || link.getAttribute('data-base') || 'local', false);
+      }
+
+      restoreLastModule();
     })();
   </script>
 </body>

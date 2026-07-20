@@ -4,196 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>خصائص المهام — نظام تشغيلي المكتب</title>
-    <link rel="stylesheet" href="/static/theme.css">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma; background: #f5f5f5; }
-        
-        header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 0 0 8px 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        
-        header h1 { font-size: 28px; margin-bottom: 8px; }
-        header p { opacity: 0.9; font-size: 14px; }
-        
-        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
-        
-        .card {
-            background: white;
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 16px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-            border-right: 4px solid #667eea;
-        }
-        
-        .template-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        
-        .template-title {
-            font-size: 18px;
-            font-weight: 600;
-            color: #333;
-        }
-        
-        .template-type {
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 500;
-            background: #667eea;
-            color: white;
-        }
-        
-        .template-meta {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 12px;
-            margin-bottom: 12px;
-            font-size: 13px;
-            color: #666;
-        }
-        
-        .steps-list {
-            background: #f9f9f9;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 12px;
-        }
-        
-        .step-item {
-            background: white;
-            padding: 8px;
-            margin-bottom: 8px;
-            border-radius: 4px;
-            border-right: 3px solid #667eea;
-        }
-        
-        .step-item:last-child { margin-bottom: 0; }
-        
-        .step-number {
-            display: inline-block;
-            background: #667eea;
-            color: white;
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            text-align: center;
-            line-height: 24px;
-            font-size: 12px;
-            font-weight: 600;
-            margin-left: 8px;
-        }
-        
-        .step-text { flex: 1; }
-        .step-weight { color: #999; font-size: 12px; }
-        
-        .template-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        
-        .action-btn {
-            padding: 6px 12px;
-            font-size: 12px;
-            border: 1px solid #ddd;
-            background: white;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        
-        .action-btn:hover { background: #667eea; color: white; border-color: #667eea; }
-        .action-btn.danger:hover { background: #d32f2f; border-color: #d32f2f; }
-        
-        button.btn-primary {
-            padding: 10px 16px;
-            border: none;
-            border-radius: 6px;
-            background: #667eea;
-            color: white;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        
-        button.btn-primary:hover { background: #5568d3; }
-        
-        .form-container {
-            max-width: 500px;
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-            margin-bottom: 20px;
-        }
-        
-        .form-group {
-            margin-bottom: 12px;
-        }
-        
-        .form-group label {
-            display: block;
-            font-size: 13px;
-            font-weight: 500;
-            margin-bottom: 4px;
-            color: #333;
-        }
-        
-        .form-group input,
-        .form-group select,
-        .form-group textarea {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 13px;
-            font-family: inherit;
-        }
-        
-        .form-group textarea { resize: vertical; min-height: 60px; }
-        
-        .steps-add {
-            background: #f0f7ff;
-            border: 2px dashed #667eea;
-            border-radius: 6px;
-            padding: 12px;
-            margin-top: 12px;
-        }
-        
-        .step-form {
-            background: white;
-            padding: 12px;
-            border-radius: 6px;
-            margin-bottom: 8px;
-        }
-        
-        .step-form input { margin-bottom: 8px; }
-        
-        .empty-state {
-            text-align: center;
-            padding: 40px;
-            color: #999;
-        }
-    </style>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
-    <header>
-        <h1>� إدارة خصائص المهام</h1>
-        <p>إنشاء وتعديل قالب المهام المتكررة بخطواتها وأوزانها</p>
-    </header>
-    
+<body class="module-page glass-scroll">
     <div class="container">
-        <div class="form-container">
-            <h3 style="margin-bottom: 16px;">خاصية مهام جديدة</h3>
+  <header class="page-hero">
+    <div class="page-hero-inner">
+      <div class="page-hero-icon">📊</div>
+      <div class="page-hero-body">
+        <div class="page-hero-label">وحدة النظام</div>
+        <h1>خصائص المهام</h1>
+        <p>قوالب وخصائص المهام المتكررة</p>
+      </div>
+    </div>
+  </header>
+
+        <div class="card form-container">
+            <h3 class="card-section-title">خاصية مهام جديدة</h3>
             <form id="templateForm">
                 <div class="form-group">
                     <label>اسم الخاصية *</label>
@@ -218,17 +46,17 @@
                 </div>
                 
                 <div id="stepsSection" class="steps-add">
-                    <strong style="display: block; margin-bottom: 12px;">الخطوات والأوزان:</strong>
+                    <strong class="card-section-title">الخطوات والأوزان:</strong>
                     <div id="stepsContainer"></div>
-                    <button type="button" class="action-btn" onclick="addStepForm()" style="margin-top: 8px;">➕ إضافة خطوة</button>
+                    <button type="button" class="action-btn stack-top" onclick="addStepForm()">➕ إضافة خطوة</button>
                 </div>
                 
-                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 20px;">✅ إنشاء الخاصية</button>
+                <button type="submit" class="btn-primary btn-block stack-top-lg">✅ إنشاء الخاصية</button>
             </form>
         </div>
         
-        <h2 style="margin-bottom: 16px;">خصائص المهام المعرّفة</h2>
-        <div style="margin-bottom: 16px;">
+        <h2 class="card-section-title">خصائص المهام المعرّفة</h2>
+        <div class="action-bar">
             <button class="btn-primary" onclick="loadTemplates()">🔄 تحديث</button>
         </div>
         
@@ -254,7 +82,7 @@
             const container = document.getElementById('templatesList');
             
             if (!templates || templates.length === 0) {
-                container.innerHTML = '<div class="empty-state"><div style="font-size: 48px; margin-bottom: 16px;">📋</div><p>لا توجد قوالس</p></div>';
+                container.innerHTML = '<div class="empty-state"><span class="empty-state-icon">📋</span><p>لا توجد قوالس</p></div>';
                 return;
             }
             
@@ -273,7 +101,7 @@
                         <span class="template-type">${recurrenceLabels[template.recurrence_type] || template.recurrence_type}</span>
                     </div>
                     
-                    ${template.description ? `<p style="color: #666; font-size: 13px; margin-bottom: 12px;">${template.description}</p>` : ''}
+                    ${template.description ? `<p class='muted small stack-top'>${template.description}</p>` : ''}
                     
                     <div class="template-meta">
                         <div><strong>الخطوات:</strong> ${template.steps_count || 0}</div>
@@ -282,7 +110,7 @@
                     </div>
                     
                     <div class="steps-list">
-                        <strong style="display: block; margin-bottom: 8px;">الخطوات:</strong>
+                        <strong class="card-section-title">الخطوات:</strong>
                         ${template.steps && template.steps.length > 0 ? template.steps.map((step, idx) => `
                             <div class="step-item">
                                 <span class="step-number">${idx + 1}</span>
@@ -307,9 +135,9 @@
             stepDiv.className = 'step-form';
             stepDiv.id = `step-${stepsCount}`;
             stepDiv.innerHTML = `
-                <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                    <input type="number" placeholder="الوزن %" class="step-weight-input" min="1" max="100" value="0" style="width: 80px;">
-                    <textarea class="step-desc-input" placeholder="وصف الخطوة" style="flex: 1; min-height: 40px;"></textarea>
+                <div class="step-row">
+                    <input type="number" placeholder="الوزن %" class="step-weight-input" min="1" max="100" value="0">
+                    <textarea class="step-desc-input" placeholder="وصف الخطوة"></textarea>
                     <button type="button" class="action-btn danger" onclick="removeStepForm(${stepsCount})">❌</button>
                 </div>
             `;

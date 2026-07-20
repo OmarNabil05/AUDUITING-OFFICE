@@ -4,158 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>التنبيهات والتذكيرات — نظام تشغيلي المكتب</title>
-    <link rel="stylesheet" href="/static/theme.css">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma; background: #f5f5f5; }
-        
-        header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 0 0 8px 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        
-        header h1 { font-size: 28px; margin-bottom: 8px; }
-        header p { opacity: 0.9; font-size: 14px; }
-        
-        .container { max-width: 1000px; margin: 20px auto; padding: 0 20px; }
-        
-        .alert {
-            padding: 14px;
-            margin-bottom: 12px;
-            border-radius: 6px;
-            border-right: 4px solid;
-            display: flex;
-            gap: 12px;
-            align-items: flex-start;
-            animation: slideIn 0.3s ease;
-        }
-        
-        @keyframes slideIn {
-            from { transform: translateX(20px); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-        
-        .alert-deadline {
-            background: #fff3e0;
-            border-color: #ff9800;
-            color: #e65100;
-        }
-        
-        .alert-overdue {
-            background: #ffebee;
-            border-color: #f44336;
-            color: #c62828;
-        }
-        
-        .alert-milestone {
-            background: #e8f5e9;
-            border-color: #4caf50;
-            color: #1b5e20;
-        }
-        
-        .alert-icon { font-size: 24px; flex-shrink: 0; }
-        
-        .alert-content { flex: 1; }
-        .alert-title { font-weight: 600; margin-bottom: 4px; }
-        .alert-message { font-size: 13px; opacity: 0.9; }
-        .alert-time { font-size: 11px; opacity: 0.7; margin-top: 4px; }
-        
-        .alert-action {
-            padding: 4px 8px;
-            background: rgba(0,0,0,0.1);
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 11px;
-            transition: all 0.2s;
-        }
-        
-        .alert-action:hover { background: rgba(0,0,0,0.2); }
-        
-        .alert-close {
-            flex-shrink: 0;
-            cursor: pointer;
-            opacity: 0.6;
-            transition: opacity 0.2s;
-        }
-        
-        .alert-close:hover { opacity: 1; }
-        
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: #999;
-        }
-        
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-        
-        .stat-card {
-            background: white;
-            border-radius: 6px;
-            padding: 16px;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-            border-top: 3px solid;
-        }
-        
-        .stat-card.deadline { border-color: #ff9800; }
-        .stat-card.overdue { border-color: #f44336; }
-        .stat-card.milestone { border-color: #4caf50; }
-        
-        .stat-number {
-            font-size: 28px;
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 4px;
-        }
-        
-        .stat-label {
-            font-size: 12px;
-            color: #999;
-        }
-        
-        .filter-bar {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 16px;
-            flex-wrap: wrap;
-        }
-        
-        .filter-btn {
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            background: white;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            transition: all 0.2s;
-        }
-        
-        .filter-btn.active {
-            background: #667eea;
-            color: white;
-            border-color: #667eea;
-        }
-        
-        .filter-btn:hover { background: #f0f0f0; }
-    </style>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
-    <header>
-        <h1>🔔 التنبيهات والتذكيرات</h1>
-        <p>متابعة المهام والمواعيد والإنجازات</p>
-    </header>
-    
+<body class="module-page glass-scroll">
     <div class="container">
-        <div class="stats">
+        <header class="page-hero">
+            <div class="page-hero-inner">
+                <div class="page-hero-icon">🔔</div>
+                <div class="page-hero-body">
+                    <div class="page-hero-label">وحدة النظام</div>
+                    <h1>التنبيهات والتذكيرات</h1>
+                    <p>متابعة المهام والمواعيد والإنجازات</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="stats-grid stats-grid-3">
             <div class="stat-card deadline">
                 <div class="stat-number" id="count-deadline">0</div>
                 <div class="stat-label">مواعيد قادمة</div>

@@ -4,47 +4,23 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>المراسلات والتوجيه — خدمة العملاء</title>
-  <link rel="stylesheet" href="/static/theme.css" />
-  <style>
-    .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
-    .tab.active { background: var(--card); color: var(--accent); border-color: var(--accent); }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-    .list-item { padding: 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; cursor: pointer; background: var(--card); }
-    .list-item:hover, .list-item.selected { border-color: var(--accent); }
-    .meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; margin-left: 6px; }
-    .badge.new { background: rgba(56,189,248,.15); color: #38bdf8; }
-    .badge.routed, .badge.in_progress { background: rgba(124,77,255,.15); color: #b4a7ff; }
-    .badge.awaiting_reply { background: rgba(251,191,36,.15); color: #fbbf24; }
-    .badge.closed { background: rgba(63,185,80,.15); color: #3fb950; }
-    .badge.high { background: rgba(248,81,73,.15); color: #f85149; }
-    .emp-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-    .emp-row select, .emp-row input { flex: 1; }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
-    .modal-overlay.show { display: flex; }
-    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: min(640px, 94vw); max-height: 90vh; overflow: auto; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .btn { padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-secondary { background: #30363d; color: #e6edf3; }
-    .btn-success { background: #238636; color: #fff; }
-    .status { min-height: 1.3em; margin-bottom: 10px; color: var(--muted); }
-    .status.ok { color: #3fb950; }
-    .status.err { color: #f85149; }
-    textarea, select, input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
-    label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 0.85rem; }
-    .assign-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
+<body class="module-page glass-scroll">
   <div class="page">
-    <h1>📥 المراسلات والتوجيه</h1>
-    <p style="color:var(--muted);margin-bottom:16px;">وارد خدمة العملاء ← توجيه (متتالي/متوازي) ← مهام الموظفين ← صادر للعميل</p>
-    <div class="status" id="status">جاهز</div>
+  <header class="page-hero">
+    <div class="page-hero-inner">
+      <div class="page-hero-icon">📥</div>
+      <div class="page-hero-body">
+        <div class="page-hero-label">وحدة النظام</div>
+        <h1>المراسلات والتوجيه</h1>
+        <p>وارد خدمة العملاء، التوجيه، المهام، والصادر</p>
+      </div>
+    </div>
+  </header>
+
+<div class="status" id="status">جاهز</div>
 
     <div class="tabs">
       <button class="tab active" data-tab="inbox">صندوق الوارد</button>

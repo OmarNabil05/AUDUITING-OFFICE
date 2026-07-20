@@ -4,286 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>الإعدادات — Practice Management</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg: #0f1419;
-      --surface: #1c2128;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #7c4dff;
-      --green: #3fb950;
-      --red: #f85149;
-      --radius: 10px;
-    }
-    
-    body {
-      font-family: 'Tajawal', -apple-system, sans-serif;
-      background: linear-gradient(135deg, var(--bg) 0%, #0c0e12 100%);
-      color: var(--text);
-      padding: 24px;
-      min-height: 100vh;
-    }
-    
-    .container { max-width: 900px; margin: 0 auto; }
-    
-    h1 {
-      font-size: 2rem;
-      margin-bottom: 8px;
-      font-weight: 700;
-    }
-    
-    .subtitle {
-      color: var(--muted);
-      margin-bottom: 32px;
-      font-size: 0.95rem;
-    }
-    
-    .section {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      margin-bottom: 20px;
-    }
-    
-    .section h2 {
-      font-size: 1.1rem;
-      margin-bottom: 16px;
-      color: var(--text);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    
-    .section-icon {
-      font-size: 1.3rem;
-    }
-    
-    .form-group {
-      margin-bottom: 16px;
-    }
-    
-    label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      font-weight: 500;
-    }
-    
-    input, select, textarea {
-      width: 100%;
-      padding: 10px 14px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.95rem;
-      font-family: 'Tajawal', sans-serif;
-    }
-    
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.1);
-    }
-    
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    
-    .row.three {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    
-    .button-group {
-      display: flex;
-      gap: 10px;
-      margin-top: 20px;
-      flex-wrap: wrap;
-    }
-    
-    button {
-      padding: 10px 20px;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.95rem;
-      transition: all 0.2s;
-      font-family: 'Tajawal', sans-serif;
-    }
-    
-    .btn-primary {
-      background: var(--accent);
-      color: white;
-    }
-    
-    .btn-primary:hover {
-      background: #9568ff;
-      box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3);
-    }
-    
-    .btn-secondary {
-      background: var(--border);
-      color: var(--text);
-    }
-    
-    .btn-secondary:hover {
-      background: #3d4152;
-    }
-    
-    .btn-danger {
-      background: var(--red);
-      color: white;
-    }
-    
-    .btn-danger:hover {
-      background: #da3633;
-    }
-    
-    .btn-success {
-      background: var(--green);
-      color: white;
-    }
-    
-    .btn-success:hover {
-      background: #26843b;
-    }
-    
-    .message {
-      padding: 12px 14px;
-      border-radius: 8px;
-      margin-top: 12px;
-      font-size: 0.9rem;
-      min-height: 1.4em;
-      display: none;
-    }
-    
-    .message.show {
-      display: block;
-    }
-    
-    .message.success {
-      background: rgba(63, 185, 80, 0.1);
-      border: 1px solid rgba(63, 185, 80, 0.3);
-      color: #3fb950;
-    }
-    
-    .message.error {
-      background: rgba(248, 81, 73, 0.1);
-      border: 1px solid rgba(248, 81, 73, 0.3);
-      color: #f85149;
-    }
-    
-    .message.info {
-      background: rgba(124, 77, 255, 0.1);
-      border: 1px solid rgba(124, 77, 255, 0.3);
-      color: #b4a7ff;
-    }
-    
-    .info-box {
-      background: rgba(124, 77, 255, 0.1);
-      border-left: 3px solid var(--accent);
-      padding: 12px 14px;
-      border-radius: 6px;
-      font-size: 0.9rem;
-      color: #b4a7ff;
-      margin-bottom: 16px;
-    }
-    
-    .color-preview {
-      display: inline-block;
-      width: 40px;
-      height: 40px;
-      border-radius: 6px;
-      border: 2px solid var(--border);
-      vertical-align: middle;
-      margin-right: 8px;
-    }
-    
-    .developer-only {
-      background: rgba(248, 81, 73, 0.05);
-      border-left: 3px solid var(--red);
-      padding: 12px;
-      border-radius: 6px;
-      margin-bottom: 16px;
-    }
-    
-    .status-badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 20px;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-    
-    .status-badge.active {
-      background: rgba(63, 185, 80, 0.2);
-      color: #3fb950;
-    }
-    
-    .status-badge.inactive {
-      background: rgba(139, 148, 158, 0.2);
-      color: var(--muted);
-    }
-    
-    .tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-    }
-    
-    .tab-button {
-      padding: 12px 20px;
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      color: var(--muted);
-      cursor: pointer;
-      transition: all 0.2s;
-      font-weight: 600;
-    }
-    
-    .tab-button.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-    }
-    
-    .tab-content {
-      display: none;
-    }
-    
-    .tab-content.active {
-      display: block;
-    }
-    
-    .loading {
-      display: inline-block;
-      width: 14px;
-      height: 14px;
-      border: 2px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.6s linear infinite;
-    }
-    
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-  </style>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
+<body class="module-page glass-scroll">
   <div class="container">
-    <h1>⚙️ إعدادات النظام</h1>
-    <p class="subtitle">إدارة إعدادات المكتب والنظام والتهيئة (للمطورين فقط)</p>
+  <header class="page-hero">
+    <div class="page-hero-inner">
+      <div class="page-hero-icon">⚙️</div>
+      <div class="page-hero-body">
+        <div class="page-hero-label">الإعدادات</div>
+        <h1>إعدادات النظام</h1>
+        <p>إدارة إعدادات المكتب والنظام والتهيئة (للمطورين فقط)</p>
+      </div>
+    </div>
+  </header>
+
 
     <!-- Tabs Navigation -->
     <div class="tabs">
@@ -371,14 +108,14 @@
         <div class="form-group">
           <label>صورة الخلفية (URL)</label>
           <input type="text" id="background_image_url" placeholder="/static/assets/kamalPhoto.jpeg" />
-          <small style="color: var(--muted);">استخدم URL مطلق أو نسبي من /static/</small>
+          <small>استخدم URL مطلق أو نسبي من /static/</small>
         </div>
         
         <div class="row">
           <div class="form-group">
             <label>درجة شفافية الخلفية (0.0 - 1.0)</label>
             <input type="number" id="background_opacity" placeholder="0.95" min="0" max="1" step="0.05" />
-            <small style="color: var(--muted);">مثال: 0.95 = 95% معتم</small>
+            <small>مثال: 0.95 = 95% معتم</small>
           </div>
           <div class="form-group">
             <label>موضع الخلفية</label>
@@ -395,15 +132,15 @@
         <div class="row">
           <div class="form-group">
             <label>اللون الأساسي</label>
-            <div style="display: flex; gap: 10px;">
-              <input type="color" id="primary_color" value="#7c4dff" style="width: 60px; padding: 5px;" />
+            <div>
+              <input type="color" id="primary_color" value="#7c4dff" />
               <input type="text" id="primary_color_text" placeholder="#7c4dff" />
             </div>
           </div>
           <div class="form-group">
             <label>اللون الثانوي</label>
-            <div style="display: flex; gap: 10px;">
-              <input type="color" id="secondary_color" value="#38bdf8" style="width: 60px; padding: 5px;" />
+            <div>
+              <input type="color" id="secondary_color" value="#38bdf8" />
               <input type="text" id="secondary_color_text" placeholder="#38bdf8" />
             </div>
           </div>
@@ -436,8 +173,8 @@
     <!-- TAB 3: Initialization (Developer Only) -->
     <div id="initialization" class="tab-content">
       <div class="developer-only">
-        <strong style="color: var(--red);">⚠️ للمطورين فقط</strong>
-        <p style="margin-top: 8px; font-size: 0.9rem;">هذه الخيارات مخصصة للمطورين فقط وقد تؤثر على النظام</p>
+        <strong>⚠️ للمطورين فقط</strong>
+        <p>هذه الخيارات مخصصة للمطورين فقط وقد تؤثر على النظام</p>
       </div>
 
       <div class="section">
@@ -450,8 +187,8 @@
           🔧 بدء أول مرة؟ اضغط الزر أدناه لتهيئة جميع جداول البورتال والإعدادات
         </div>
         
-        <p style="margin-bottom: 16px; color: var(--muted);">ستقوم هذه العملية بإنشاء الجداول الناقصة فقط (لا تحذف بيانات موجودة ولا تمس جداول TBL*):</p>
-        <ul style="margin-left: 20px; color: var(--muted); margin-bottom: 20px; font-size: 0.9rem;">
+        <p>ستقوم هذه العملية بإنشاء الجداول الناقصة فقط (لا تحذف بيانات موجودة ولا تمس جداول TBL*):</p>
+        <ul>
           <li>أساسي: PM_CostCenters, PM_Clients, PM_Employees, PM_Tasks, PM_Contracts, PM_Missions, PM_Documents, PM_Emails, PM_GPS_Log</li>
           <li>مستخدمون: PM_Roles, PM_Users, PM_Permissions, PM_UserPermissions</li>
           <li>سير عمل: PM_Cases, PM_WorkflowTasks, PM_Hierarchy, PM_ActivityLog</li>
@@ -475,7 +212,7 @@
           إحصائيات النظام
         </h2>
         
-        <div id="healthStats" style="color: var(--muted);">
+        <div id="healthStats">
           <p>اضغط "فحص صحة النظام" للحصول على إحصائيات النظام...</p>
         </div>
       </div>

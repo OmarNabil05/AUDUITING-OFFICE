@@ -3,25 +3,23 @@
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>تحويل إيميل لمهمة — تكامل الإيميل</title>
-  <style>
-    :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#ea4335;}
-    *{box-sizing:border-box;}
-    body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text);padding:20px;}
-    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;}
-    .card h2{margin:0 0 12px;font-size:1rem;display:flex;align-items:center;gap:8px;}
-    .card h2::before{content:'📧';}
-    label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:4px;}
-    input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);margin-bottom:12px;font-family:inherit;}
-    textarea{min-height:100px;resize:vertical;}
-    .btn{padding:12px 24px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-weight:700;font-size:1rem;}
-    .btn:hover{opacity:.9;}
-    .hint{font-size:0.8rem;color:var(--muted);margin-top:8px;}
-    .status{margin-bottom:12px;}
-    .status.ok{color:#3fb950;}
-    .status.err{color:#f85149;}
-  </style>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
+<body class="module-page glass-scroll">
+<div class="page">
+  <header class="page-hero">
+    <div class="page-hero-inner">
+      <div class="page-hero-icon">📧</div>
+      <div class="page-hero-body">
+        <div class="page-hero-label">وحدة النظام</div>
+        <h1>رسائل المتابعة</h1>
+        <p>تحويل رسائل المتابعة إلى مهام</p>
+      </div>
+    </div>
+  </header>
+
   <div class="status" id="status"></div>
   <div class="card">
     <h2>تحويل إيميل لمهمة</h2>

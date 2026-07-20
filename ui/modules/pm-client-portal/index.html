@@ -4,358 +4,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>بورتال العملاء — مساحة العميل والوسيط</title>
-  <link rel="stylesheet" href="/static/theme.css" />
-  <style>
-    :root {
-      --bg: rgba(7, 10, 18, 0.82);
-      --panel: rgba(16, 22, 32, 0.88);
-      --panel-2: rgba(21, 28, 41, 0.92);
-      --line: rgba(255, 255, 255, 0.08);
-      --text: #eff4fb;
-      --muted: #9ca8ba;
-      --brand: #67d1ff;
-      --brand-2: #8a7dff;
-      --good: #34d399;
-      --warn: #fbbf24;
-      --bad: #fb7185;
-      --shadow: 0 18px 60px rgba(0, 0, 0, 0.28);
-      --radius: 20px;
-    }
-    * { box-sizing: border-box; }
-    html, body { min-height: 100%; }
-    body {
-      margin: 0;
-      font-family: 'Tajawal', 'Segoe UI', system-ui, sans-serif;
-      color: var(--text);
-      background:
-        linear-gradient(135deg, rgba(7,10,18,0.55), rgba(7,10,18,0.82)),
-        url('/static/assets/kamalPhoto.jpeg') center center / cover fixed no-repeat;
-      padding: 20px;
-    }
-    .shell {
-      max-width: 1440px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 340px minmax(0, 1fr);
-      gap: 18px;
-      align-items: start;
-    }
-    .glass {
-      background: linear-gradient(180deg, rgba(18,24,36,0.94), rgba(12,16,24,0.90));
-      border: 1px solid var(--line);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(18px);
-      border-radius: var(--radius);
-    }
-    .sidebar {
-      padding: 20px;
-      position: sticky;
-      top: 20px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding-bottom: 18px;
-      margin-bottom: 18px;
-      border-bottom: 1px solid var(--line);
-    }
-    .brand-badge {
-      width: 58px;
-      height: 58px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, rgba(103,209,255,0.2), rgba(138,125,255,0.2));
-      display: grid;
-      place-items: center;
-      border: 1px solid rgba(255,255,255,0.12);
-      font-size: 1.5rem;
-    }
-    .brand h1 { margin: 0; font-size: 1.2rem; }
-    .brand p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
-    .pill {
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.08);
-      color: var(--text);
-      font-size: 0.82rem;
-    }
-    .section-title {
-      margin: 18px 0 10px;
-      color: var(--muted);
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-    .nav {
-      display: grid;
-      gap: 8px;
-    }
-    .nav button {
-      width: 100%;
-      border: 1px solid transparent;
-      border-radius: 14px;
-      background: transparent;
-      color: var(--text);
-      text-align: right;
-      padding: 13px 14px;
-      cursor: pointer;
-      transition: 0.2s ease;
-      font: inherit;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .nav button:hover { background: rgba(255,255,255,0.05); }
-    .nav button.active {
-      background: linear-gradient(135deg, rgba(103,209,255,0.16), rgba(138,125,255,0.16));
-      border-color: rgba(103,209,255,0.2);
-    }
-    .nav small { color: var(--muted); }
-    .main {
-      display: grid;
-      gap: 18px;
-      min-width: 0;
-    }
-    .hero {
-      padding: 22px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
-      gap: 16px;
-      align-items: stretch;
-    }
-    .hero-copy {
-      padding: 10px 8px;
-    }
-    .hero h2 { margin: 0 0 12px; font-size: 2rem; line-height: 1.2; }
-    .hero p { margin: 0 0 12px; color: var(--muted); line-height: 1.8; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-    .btn {
-      border: none;
-      border-radius: 14px;
-      padding: 12px 16px;
-      font: inherit;
-      cursor: pointer;
-      color: #fff;
-      background: linear-gradient(135deg, var(--brand), var(--brand-2));
-      box-shadow: 0 12px 28px rgba(103,209,255,0.18);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .btn:hover { transform: translateY(-1px); box-shadow: 0 16px 36px rgba(103,209,255,0.26); }
-    .btn.secondary {
-      background: rgba(255,255,255,0.08);
-      box-shadow: none;
-      border: 1px solid rgba(255,255,255,0.10);
-      color: var(--text);
-    }
-    .hero-side {
-      display: grid;
-      gap: 12px;
-      align-content: start;
-    }
-    .metric-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .metric {
-      padding: 18px;
-      min-height: 112px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .metric span { color: var(--muted); font-size: 0.85rem; }
-    .metric strong { font-size: 2rem; line-height: 1; }
-    .metric.good strong { color: var(--good); }
-    .metric.warn strong { color: var(--warn); }
-    .metric.brand strong { color: var(--brand); }
-    .metric.bad strong { color: var(--bad); }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 10px;
-    }
-    .tab {
-      padding: 11px 14px;
-      border-radius: 14px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text);
-      cursor: pointer;
-      font: inherit;
-    }
-    .tab.active {
-      background: linear-gradient(135deg, rgba(103,209,255,0.16), rgba(138,125,255,0.16));
-      border-color: rgba(103,209,255,0.2);
-    }
-    .panel { padding: 20px; }
-    .panel h3 { margin: 0 0 16px; font-size: 1.15rem; }
-    .grid-2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
-    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .field { display: grid; gap: 8px; }
-    .field.full { grid-column: 1 / -1; }
-    label { color: var(--muted); font-size: 0.88rem; }
-    input, select, textarea {
-      width: 100%;
-      border: 1px solid rgba(255,255,255,0.10);
-      background: rgba(255,255,255,0.04);
-      color: var(--text);
-      border-radius: 14px;
-      padding: 12px 14px;
-      outline: none;
-      font: inherit;
-    }
-    textarea { min-height: 130px; resize: vertical; }
-    input:focus, select:focus, textarea:focus { border-color: rgba(103,209,255,0.5); box-shadow: 0 0 0 3px rgba(103,209,255,0.10); }
-    .dropzone {
-      border: 1.5px dashed rgba(103,209,255,0.35);
-      border-radius: 18px;
-      padding: 16px;
-      background: rgba(103,209,255,0.06);
-      display: grid;
-      gap: 10px;
-    }
-    .dropzone strong { font-size: 0.95rem; }
-    .dropzone small { color: var(--muted); line-height: 1.6; }
-    .preview-list { display: grid; gap: 10px; margin-top: 14px; }
-    .preview-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-    .preview-meta { display: grid; gap: 4px; }
-    .preview-meta small { color: var(--muted); }
-    .list { display: grid; gap: 12px; }
-    .item {
-      padding: 16px;
-      border-radius: 18px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-    .item-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-    .item h4 { margin: 0 0 6px; font-size: 1rem; }
-    .item p { margin: 0; color: var(--muted); line-height: 1.8; }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border-radius: 999px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      border: 1px solid rgba(255,255,255,0.09);
-      background: rgba(255,255,255,0.04);
-      white-space: nowrap;
-    }
-    .badge.good { color: var(--good); }
-    .badge.warn { color: var(--warn); }
-    .badge.bad { color: var(--bad); }
-    .badge.brand { color: var(--brand); }
-    .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .timeline { display: grid; gap: 10px; }
-    .timeline-item {
-      padding: 14px 16px;
-      border-right: 3px solid rgba(103,209,255,0.55);
-      background: rgba(255,255,255,0.04);
-      border-radius: 14px;
-    }
-    .toolbar {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-    .toolbar .left, .toolbar .right { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .search { min-width: 260px; }
-    .muted { color: var(--muted); }
-    .section { display: none; }
-    .section.active { display: block; }
-    .notice {
-      padding: 14px 16px;
-      border-radius: 16px;
-      background: rgba(103,209,255,0.08);
-      border: 1px solid rgba(103,209,255,0.18);
-      color: #dbefff;
-      line-height: 1.7;
-    }
-    .status {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
-      color: var(--muted);
-    }
-    .status.ok { color: var(--good); }
-    .status.err { color: var(--bad); }
-    .empty {
-      text-align: center;
-      padding: 34px 18px;
-      color: var(--muted);
-      border-radius: 18px;
-      border: 1px dashed rgba(255,255,255,0.10);
-      background: rgba(255,255,255,0.03);
-    }
-    .small { font-size: 0.84rem; }
-    .hidden { display: none !important; }
-    @media (max-width: 1180px) {
-      .shell { grid-template-columns: 1fr; }
-      .sidebar { position: static; }
-      .hero, .grid-2 { grid-template-columns: 1fr; }
-      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 720px) {
-      body { padding: 12px; }
-      .metric-grid, .form-grid, .split { grid-template-columns: 1fr; }
-      .hero h2 { font-size: 1.55rem; }
-      .search { min-width: 0; width: 100%; }
-      .toolbar { align-items: stretch; }
-      .toolbar .left, .toolbar .right { width: 100%; }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
-  <div class="shell">
-    <aside class="sidebar glass">
-      <div class="brand">
-        <div class="brand-badge">🏢</div>
-        <div>
-          <h1>بورتال العملاء</h1>
-          <p>مساحة العميل والوسيط لرفع الملفات، إرسال الطلبات، واستقبال التعليمات والتقارير.</p>
+<body class="module-page glass-scroll">
+  <div class="page">
+    <header class="page-hero">
+      <div class="page-hero-inner">
+        <div class="page-hero-icon">📋</div>
+        <div class="page-hero-body">
+          <div class="page-hero-label">بورتال العملاء</div>
+          <h1>مساحة العميل والوسيط</h1>
+          <p>رفع الملفات، إرسال الطلبات، ومتابعة الردود والتقارير من مكان واحد</p>
+          <div class="page-hero-actions">
+            <button class="btn btn-sm" type="button" id="quickRequestBtn">طلب جديد</button>
+            <button class="btn secondary btn-sm" type="button" id="quickUploadBtn">رفع ملف</button>
+            <button class="btn secondary btn-sm" type="button" id="refreshAllBtn">تحديث البيانات</button>
+          </div>
         </div>
       </div>
+    </header>
 
-      <div class="pill-row">
-        <span class="pill">Live Workspace</span>
-        <span class="pill">Secure Uploads</span>
-        <span class="pill">Reports</span>
-      </div>
+    <div class="status" id="statusBox">جاهز.</div>
 
-      <div class="section-title">التنقل</div>
-      <div class="nav">
-        <button class="tab active" data-tab="overview"><span>لوحة البورتال</span><small>01</small></button>
-        <button class="tab" data-tab="uploads"><span>رفع الصور والملفات</span><small>02</small></button>
-        <button class="tab" data-tab="requests"><span>الطلبات والتعليمات</span><small>03</small></button>
-        <button class="tab" data-tab="notifications"><span>التنبيهات والرسائل</span><small>04</small></button>
-        <button class="tab" data-tab="reports"><span>التقارير والمخرجات</span><small>05</small></button>
-      </div>
-
-      <div class="section-title">إعدادات الوصول</div>
-      <div class="field">
-        <label for="apiBase">API Base</label>
-        <input id="apiBase" placeholder="http://127.0.0.1:3333" />
-      </div>
-      <div class="split" style="margin-top:12px;">
+    <details class="card access-settings">
+      <summary>إعدادات الوصول</summary>
+      <div class="grid-2">
+        <div class="field">
+          <label for="apiBase">API Base</label>
+          <input id="apiBase" placeholder="http://127.0.0.1:3333" />
+        </div>
         <div class="field">
           <label for="clientId">Client ID</label>
           <input id="clientId" type="number" min="1" />
@@ -365,123 +43,86 @@
           <input id="userId" type="number" min="1" />
         </div>
       </div>
-      <div class="status" id="statusBox">جاهز.</div>
-    </aside>
+    </details>
 
-    <main class="main">
-      <section class="hero glass">
-        <div class="hero-copy">
-          <span class="badge brand">Client + Mediator Workspace</span>
-          <h2>واجهة حديثة للعميل: يرفع، يطلب، يستقبل، ويتابع كل شيء من مكان واحد.</h2>
-          <p>
-            هذه نسخة مدير/وسيطة من بورتال العملاء، لكنها مصممة لتبدو مثل بوابة عميل احترافية:
-            رفع صور ومستندات، طلبات عمل وتعليمات، تنبيهات لحظية، وتقارير جاهزة للتحميل.
-          </p>
-          <p>
-            البورتال الآن يتكلم مع API مباشر، ويمكن ربطه لاحقًا بصلاحيات حقيقية، هوية العميل، وإشعارات مخصصة لكل شركة.
-          </p>
-          <div class="hero-actions">
-            <button class="btn" id="quickRequestBtn">طلب جديد</button>
-            <button class="btn secondary" id="quickUploadBtn">رفع ملف</button>
-            <button class="btn secondary" id="refreshAllBtn">تحديث البيانات</button>
-          </div>
-        </div>
-        <div class="hero-side">
-          <div class="notice">
-            <strong>طريقة الاستخدام</strong><br>
-            1) ارفع صورة أو ملف.<br>
-            2) أرسل طلبًا أو تعليمات.<br>
-            3) راجع الردود والتقارير من نفس المساحة.
-          </div>
-          <div class="timeline glass" style="padding:16px;">
-            <div class="timeline-item">
-              <strong>رفع فوري</strong>
-              <div class="muted small">رفع الصور والمرفقات مع رابط مباشر للطلب.</div>
-            </div>
-            <div class="timeline-item">
-              <strong>رسائل العميل</strong>
-              <div class="muted small">التعليمات والردود تظهر كخط زمني واضح.</div>
-            </div>
-            <div class="timeline-item">
-              <strong>تقارير جاهزة</strong>
-              <div class="muted small">تقارير منسقة مع إمكانية التحميل والمشاركة.</div>
-            </div>
-          </div>
-        </div>
-      </section>
+    <div class="stats-grid">
+      <div class="stat-card"><h3>إجمالي الطلبات</h3><div class="number" id="totalRequests">0</div></div>
+      <div class="stat-card"><h3>قيد المراجعة</h3><div class="number" id="pendingRequests">0</div></div>
+      <div class="stat-card"><h3>التقارير</h3><div class="number" id="totalReports">0</div></div>
+      <div class="stat-card"><h3>التنبيهات</h3><div class="number" id="totalNotifications">0</div></div>
+    </div>
 
-      <section class="metric-grid">
-        <div class="metric glass brand"><span>إجمالي الطلبات</span><strong id="totalRequests">0</strong></div>
-        <div class="metric glass warn"><span>قيد المراجعة</span><strong id="pendingRequests">0</strong></div>
-        <div class="metric glass good"><span>التقارير</span><strong id="totalReports">0</strong></div>
-        <div class="metric glass bad"><span>التنبيهات</span><strong id="totalNotifications">0</strong></div>
-      </section>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="overview">لوحة البورتال</button>
+      <button class="tab-btn" data-tab="uploads">رفع الملفات</button>
+      <button class="tab-btn" data-tab="requests">الطلبات والتعليمات</button>
+      <button class="tab-btn" data-tab="notifications">التنبيهات والرسائل</button>
+      <button class="tab-btn" data-tab="reports">التقارير والمخرجات</button>
+    </div>
 
-      <section class="glass panel section active" id="overviewSection">
-        <div class="toolbar">
-          <div class="left">
-            <h3 style="margin:0;">لوحة التحكم</h3>
-            <span class="badge">أحدث النشاطات</span>
-          </div>
-          <div class="right">
-            <input class="search" id="searchBox" placeholder="ابحث في الطلبات أو التقارير أو الإشعارات..." />
-          </div>
+    <div class="page-search search-panel">
+      <label for="searchBox">بحث في البورتال</label>
+      <input type="search" id="searchBox" class="search-input" placeholder="ابحث في الطلبات، التقارير، أو الإشعارات..." />
+    </div>
+
+    <div class="tab-content active" id="overview">
+      <div class="card">
+        <div class="card-toolbar">
+          <h2>لوحة التحكم</h2>
         </div>
-        <div class="split">
-          <div class="glass panel" style="padding:18px;">
-            <h3>آخر الطلبات</h3>
+        <div class="grid-2">
+          <div>
+            <h3 class="card-section-title">آخر الطلبات</h3>
             <div class="list" id="recentRequests"></div>
           </div>
-          <div class="glass panel" style="padding:18px;">
-            <h3>آخر التعليمات</h3>
+          <div>
+            <h3 class="card-section-title">آخر التعليمات</h3>
             <div class="list" id="recentNotifications"></div>
           </div>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <section class="glass panel section" id="uploadsSection">
-        <div class="toolbar">
-          <div class="left">
-            <h3 style="margin:0;">رفع الصور والملفات</h3>
-            <span class="badge">صور · PDF · مستندات</span>
-          </div>
-          <div class="right">
-            <button class="btn secondary" id="clearUploadsBtn">مسح القائمة</button>
+    <div class="tab-content" id="uploads">
+      <div class="card">
+        <div class="card-toolbar">
+          <h2>رفع الصور والملفات</h2>
+          <div class="toolbar-actions">
+            <button class="btn secondary btn-sm" type="button" id="clearUploadsBtn">مسح القائمة</button>
           </div>
         </div>
         <div class="grid-2">
-          <div class="glass panel" style="padding:18px;">
+          <div>
             <div class="dropzone">
-              <strong>اسحب الملفات أو اخترها</strong>
-              <small>سيتم رفع الملف إلى مجلد عام داخل النظام وإرجاع رابط مباشر يمكن إرفاقه بالطلب أو التقرير.</small>
+              <strong class="block text-text mb-2">اسحب الملفات أو اخترها</strong>
+              <small class="block text-muted mb-3">سيتم رفع الملف إلى مجلد عام داخل النظام وإرجاع رابط مباشر يمكن إرفاقه بالطلب أو التقرير.</small>
               <input type="file" id="uploadInput" accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.ppt,.pptx,.txt" multiple />
-              <button class="btn" id="uploadBtn">رفع الملفات</button>
+              <button class="btn stack-top-lg" id="uploadBtn" type="button">رفع الملفات</button>
             </div>
             <div class="status" id="uploadStatus">لم يتم اختيار ملفات بعد.</div>
           </div>
-          <div class="glass panel" style="padding:18px;">
-            <h3>الملفات المرفوعة</h3>
-            <div class="preview-list" id="uploadPreviewList">
+          <div>
+            <h3 class="card-section-title">الملفات المرفوعة</h3>
+            <div class="preview-list glass-scroll" id="uploadPreviewList">
               <div class="empty">لا توجد ملفات مرفوعة حتى الآن.</div>
             </div>
           </div>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <section class="glass panel section" id="requestsSection">
-        <div class="toolbar">
-          <div class="left">
-            <h3 style="margin:0;">الطلبات والتعليمات</h3>
-            <span class="badge brand">من العميل إلى الوسيط</span>
-          </div>
-          <div class="right">
-            <button class="btn secondary" id="refreshRequestsBtn">تحديث الطلبات</button>
+    <div class="tab-content" id="requests">
+      <div class="card">
+        <div class="card-toolbar">
+          <h2>الطلبات والتعليمات</h2>
+          <div class="toolbar-actions">
+            <button class="btn secondary btn-sm" type="button" id="refreshRequestsBtn">تحديث الطلبات</button>
           </div>
         </div>
         <div class="grid-2">
-          <div class="glass panel" style="padding:18px;">
-            <h3>إرسال طلب أو تعليمات</h3>
-            <form id="requestForm" class="form-grid">
+          <div>
+            <h3 class="card-section-title">إرسال طلب أو تعليمات</h3>
+            <form id="requestForm" class="grid-2">
               <div class="field">
                 <label for="requestType">نوع الطلب</label>
                 <select id="requestType">
@@ -500,52 +141,51 @@
                   <option value="high">عالية</option>
                 </select>
               </div>
-              <div class="field full">
+              <div class="field field-span">
                 <label for="requestTitle">العنوان</label>
                 <input id="requestTitle" placeholder="مثال: تحديث عقد، إصدار تقرير، مراجعة صورة مستند" required />
               </div>
-              <div class="field full">
+              <div class="field field-span">
                 <label for="requestDescription">الوصف / التعليمات</label>
                 <textarea id="requestDescription" placeholder="اكتب ما تحتاجه بالتفصيل..." required></textarea>
               </div>
-              <div class="field full">
+              <div class="field field-span">
                 <label for="requestAttachment">مرفق للطلب (اختياري)</label>
                 <input id="requestAttachment" type="file" accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.csv,.txt" />
               </div>
-              <div class="field full">
+              <div class="field field-span">
                 <label for="requestDriveLink">رابط Google Drive (اختياري)</label>
                 <input id="requestDriveLink" placeholder="https://drive.google.com/..." />
               </div>
-              <div class="field full">
+              <div class="field field-span">
                 <label for="requestContactEmail">البريد المطلوب التواصل عليه (اختياري)</label>
                 <input id="requestContactEmail" type="email" placeholder="client@example.com" />
               </div>
-              <div class="field full">
+              <div class="field field-span">
                 <button class="btn" type="submit">إرسال الطلب</button>
               </div>
             </form>
           </div>
-          <div class="glass panel" style="padding:18px;">
-            <h3>سجل الطلبات</h3>
+          <div>
+            <h3 class="card-section-title">سجل الطلبات</h3>
             <div class="list" id="requestsList"></div>
           </div>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <section class="glass panel section" id="notificationsSection">
-        <div class="toolbar">
-          <div class="left">
-            <h3 style="margin:0;">التنبيهات والرسائل</h3>
-            <span class="badge warn">تعليمات داخلية</span>
-          </div>
-          <div class="right">
-            <button class="btn secondary" id="refreshNotificationsBtn">تحديث الرسائل</button>
+    <div class="tab-content" id="notifications">
+      <div class="card">
+        <div class="card-toolbar">
+          <h2>التنبيهات والرسائل</h2>
+          <div class="toolbar-actions">
+            <button class="btn secondary btn-sm" type="button" id="refreshNotificationsBtn">تحديث الرسائل</button>
           </div>
         </div>
-        <div class="grid-2" style="margin-bottom:14px;">
-          <div class="glass panel" style="padding:18px;">
-            <h3>إنشاء بيانات دخول للعميل</h3>
-            <form id="clientAccessForm" class="form-grid">
+        <div class="grid-2 stack-top-lg">
+          <div>
+            <h3 class="card-section-title">إنشاء بيانات دخول للعميل</h3>
+            <form id="clientAccessForm" class="grid-2">
               <div class="field">
                 <label for="accessFullName">اسم العميل</label>
                 <input id="accessFullName" placeholder="الاسم الكامل" required />
@@ -562,49 +202,48 @@
                 <label for="accessPhone">رقم الهاتف</label>
                 <input id="accessPhone" placeholder="05xxxxxxxx" />
               </div>
-              <div class="field full">
+              <div class="field field-span">
                 <label for="accessPassword">كلمة مرور مؤقتة (اختياري)</label>
                 <input id="accessPassword" placeholder="لو تُركت فارغة سيتم توليد كلمة مرور تلقائيًا" />
               </div>
-              <div class="field full">
+              <div class="field field-span">
                 <button class="btn" type="submit">إنشاء حساب العميل</button>
               </div>
             </form>
-            <div class="status" id="clientAccessStatus">استخدم هذه الأداة لإنشاء يوزر وباسورد وإرسالها للعميل.</div>
+            <div class="status stack-top" id="clientAccessStatus">استخدم هذه الأداة لإنشاء يوزر وباسورد وإرسالها للعميل.</div>
           </div>
-          <div class="glass panel" style="padding:18px;">
-            <h3>نص جاهز للإرسال للعميل</h3>
-            <textarea id="shareMessageBox" style="min-height:220px;" readonly>سيظهر هنا النص الجاهز بعد إنشاء الحساب.</textarea>
-            <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+          <div>
+            <h3 class="card-section-title">نص جاهز للإرسال للعميل</h3>
+            <textarea id="shareMessageBox" class="textarea-tall" readonly>سيظهر هنا النص الجاهز بعد إنشاء الحساب.</textarea>
+            <div class="inline-actions">
               <button class="btn secondary" id="copyShareMsgBtn" type="button">نسخ النص</button>
             </div>
           </div>
         </div>
-        <div class="list" id="notificationsList"></div>
-      </section>
+        <div class="list stack-top-lg" id="notificationsList"></div>
+      </div>
+    </div>
 
-      <section class="glass panel section" id="reportsSection">
-        <div class="toolbar">
-          <div class="left">
-            <h3 style="margin:0;">التقارير والمخرجات</h3>
-            <span class="badge good">جاهز للتحميل</span>
-          </div>
-          <div class="right">
-            <button class="btn secondary" id="refreshReportsBtn">تحديث التقارير</button>
+    <div class="tab-content" id="reports">
+      <div class="card">
+        <div class="card-toolbar">
+          <h2>التقارير والمخرجات</h2>
+          <div class="toolbar-actions">
+            <button class="btn secondary btn-sm" type="button" id="refreshReportsBtn">تحديث التقارير</button>
           </div>
         </div>
-        <div class="split">
-          <div class="glass panel" style="padding:18px;">
-            <h3>تقارير العميل</h3>
+        <div class="grid-2">
+          <div>
+            <h3 class="card-section-title">تقارير العميل</h3>
             <div class="list" id="reportsList"></div>
           </div>
-          <div class="glass panel" style="padding:18px;">
-            <h3>خط سير العمل</h3>
-            <div class="timeline" id="workflowTimeline"></div>
+          <div>
+            <h3 class="card-section-title">خط سير العمل</h3>
+            <div class="notice-box" id="workflowTimeline"></div>
           </div>
         </div>
-      </section>
-    </main>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -665,12 +304,12 @@
     }
 
     function switchTab(tabId) {
-      document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
-      document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
-      document.getElementById(tabId + 'Section').classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+      document.querySelectorAll('.tab-content').forEach(section => section.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
     }
 
-    document.querySelectorAll('.tab').forEach(btn => {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
@@ -756,21 +395,21 @@
       requestsList.innerHTML = rows.map(item => {
         const [label, cls] = requestStatusLabel(item.status);
         return `
-          <div class="item">
-            <div class="item-top">
+          <div class="list-item">
+            <div class="list-item-top">
               <div>
                 <h4>${safeText(item.title)}</h4>
                 <p>${safeText(item.description || '')}</p>
               </div>
               <span class="badge ${cls}">${label}</span>
             </div>
-            <div class="pill-row" style="margin:12px 0 0;">
+            <div class="pill-row" class="inline-actions stack-top">
               <span class="badge">${safeText(item.request_type || 'request')}</span>
               <span class="badge">${safeText(item.priority || 'normal')}</span>
               <span class="badge">${fmtDate(item.created_at)}</span>
             </div>
-            ${item.attachment_url ? `<div style="margin-top:10px;"><a href="${item.attachment_url}" target="_blank" class="badge brand" style="text-decoration:none;">فتح المرفق</a></div>` : ''}
-            ${item.response_notes ? `<div class="notice" style="margin-top:12px;">${safeText(item.response_notes)}</div>` : ''}
+            ${item.attachment_url ? `<div class="stack-top"><a href="${item.attachment_url}" target="_blank" class="badge brand" class="btn-link">فتح المرفق</a></div>` : ''}
+            ${item.response_notes ? `<div class="notice-box" class="stack-top">${safeText(item.response_notes)}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -790,15 +429,15 @@
       notificationsList.innerHTML = rows.map(item => {
         const [label, cls] = notificationTypeLabel(item.type || item.action_type);
         return `
-          <div class="item">
-            <div class="item-top">
+          <div class="list-item">
+            <div class="list-item-top">
               <div>
                 <h4>${safeText(item.title)}</h4>
                 <p>${safeText(item.body)}</p>
               </div>
               <span class="badge ${cls}">${label}</span>
             </div>
-            <div class="pill-row" style="margin:12px 0 0;">
+            <div class="pill-row" class="inline-actions stack-top">
               <span class="badge">${fmtDate(item.created_at)}</span>
               ${item.is_read ? '<span class="badge good">مقروء</span>' : '<span class="badge warn">غير مقروء</span>'}
             </div>
@@ -819,21 +458,21 @@
       }
 
       reportsList.innerHTML = rows.map(item => `
-        <div class="item">
-          <div class="item-top">
+        <div class="list-item">
+          <div class="list-item-top">
             <div>
               <h4>${safeText(item.title)}</h4>
               <p>${safeText(item.description || 'تقرير جاهز من النظام')}</p>
             </div>
             <span class="badge ${item.visibility === 'private' ? 'warn' : 'good'}">${item.visibility === 'private' ? 'خصوصي' : 'عام'}</span>
           </div>
-          <div class="pill-row" style="margin:12px 0 0;">
+          <div class="pill-row" class="inline-actions stack-top">
             <span class="badge brand">${reportTypeLabel(item.report_type)}</span>
             <span class="badge">${fmtDate(item.created_at)}</span>
             <span class="badge">${Math.round((item.file_size || 0) / 1024)} KB</span>
           </div>
-          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
-            ${item.file_url ? `<a class="btn secondary" href="${item.file_url}" target="_blank" style="text-decoration:none; display:inline-flex; align-items:center;">تحميل</a>` : ''}
+          <div class="inline-actions">
+            ${item.file_url ? `<a class="btn secondary" href="${item.file_url}" target="_blank" class="btn secondary btn-sm">تحميل</a>` : ''}
           </div>
         </div>
       `).join('');
@@ -844,8 +483,8 @@
       const notificationRows = appState.notifications.slice(0, 3);
 
       recentRequests.innerHTML = requestRows.length ? requestRows.map(item => `
-        <div class="item">
-          <div class="item-top">
+        <div class="list-item">
+          <div class="list-item-top">
             <div>
               <h4>${safeText(item.title)}</h4>
               <p>${safeText(item.description || '')}</p>
@@ -856,8 +495,8 @@
       `).join('') : '<div class="empty">لا توجد بيانات بعد.</div>';
 
       recentNotifications.innerHTML = notificationRows.length ? notificationRows.map(item => `
-        <div class="item">
-          <div class="item-top">
+        <div class="list-item">
+          <div class="list-item-top">
             <div>
               <h4>${safeText(item.title)}</h4>
               <p>${safeText(item.body)}</p>

@@ -1,0 +1,11 @@
+{
+  "name": "auditing-office-ui",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/app.css -o ./assets/app.css --minify",
+    "watch:css": "tailwindcss -i ./src/app.css -o ./assets/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

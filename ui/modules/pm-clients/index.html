@@ -4,10 +4,22 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>العملاء — نظام تشغيلي المكتب</title>
-  <link rel="stylesheet" href="/static/theme.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
+<body class="module-page glass-scroll">
   <div class="page">
+  <header class="page-hero">
+    <div class="page-hero-inner">
+      <div class="page-hero-icon">🏢</div>
+      <div class="page-hero-body">
+        <div class="page-hero-label">وحدة النظام</div>
+        <h1>العملاء</h1>
+        <p>إدارة بيانات العملاء والمخاطر والتواصل</p>
+      </div>
+    </div>
+  </header>
+
   <div class="status" id="status">جاري التحميل...</div>
   <div class="card">
     <h2>عميل جديد (PM_Clients)</h2>
@@ -30,7 +42,7 @@
   </div>
   <div class="card">
     <h2>قائمة العملاء</h2>
-    <table><thead><tr><th>الاسم</th><th>رقم ضريبي</th><th>الهاتف</th><th>المخاطر</th><th>SLA</th></tr></thead><tbody id="tbody"></tbody></table>
+    <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>رقم ضريبي</th><th>الهاتف</th><th>المخاطر</th><th>SLA</th></tr></thead><tbody id="tbody"></tbody></table></div>
     <div id="empty" class="empty" style="display:none;">لا توجد بيانات. تحقق من الاتصال وقاعدة PM_Clients.</div>
   </div>
   </div>

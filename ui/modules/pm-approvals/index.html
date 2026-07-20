@@ -4,38 +4,26 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>الموافقات الإدارية — نظام تشغيلي المكتب</title>
-  <style>
-    /* موبايل أولاً — شاشة واحدة كبيرة، أزرار واضحة */
-    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-    body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;padding:12px;padding-bottom:80px;font-size:16px;}
-    .header{background:linear-gradient(135deg,#7c4dff,#0d47a1);padding:16px;border-radius:12px;margin-bottom:16px;text-align:center;}
-    .header h1{font-size:1.2rem;}
-    .count{font-size:2rem;font-weight:800;margin:8px 0;}
-    .card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-bottom:12px;}
-    .card-title{font-weight:700;margin-bottom:6px;}
-    .card-meta{font-size:0.85rem;color:#8b949e;}
-    .btns{display:flex;gap:12px;margin-top:16px;}
-    .btn{flex:1;padding:14px 20px;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;transition:transform 0.15s;}
-    .btn:active{transform:scale(0.98);}
-    .btn-approve{background:#238636;color:#fff;}
-    .btn-reject{background:#da3633;color:#fff;}
-    .empty{padding:40px;text-align:center;color:#8b949e;}
-    .fixed-footer{position:fixed;bottom:0;left:0;right:0;background:#161b22;border-top:1px solid #30363d;padding:12px;display:flex;gap:10px;}
-    .fixed-footer .btn{flex:1;}
-    .status{font-size:0.9rem;margin-bottom:12px;min-height:1.2em;}
-    .status.ok{color:#3fb950;}
-    .status.err{color:#f85149;}
-  </style>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
-  <div class="header">
-    <h1>📱 الموافقات — الموبايل</h1>
-    <div class="count" id="count">0</div>
-    <div>بانتظار موافقتك</div>
+<body class="module-page glass-scroll">
+  <div class="page">
+    <header class="page-hero">
+      <div class="page-hero-inner">
+        <div class="page-hero-icon">✔️</div>
+        <div class="page-hero-body">
+          <div class="page-hero-label">وحدة النظام</div>
+          <h1>الموافقات الإدارية</h1>
+          <p>بانتظار موافقتك · <span id="count" class="count">0</span></p>
+        </div>
+      </div>
+    </header>
+    <div class="status" id="status"></div>
+    <div id="list"></div>
+    <div id="empty" class="empty" style="display:none;">لا توجد موافقات بانتظارك</div>
   </div>
-  <div class="status" id="status"></div>
-  <div id="list"></div>
-  <div id="empty" class="empty" style="display:none;">لا توجد موافقات بانتظارك</div>
 
   <script>
     (function(){

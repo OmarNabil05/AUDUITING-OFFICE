@@ -1,0 +1,158 @@
+---
+description: General frontend UI and UX design guidelines
+alwaysApply: true
+---
+
+# Frontend UI Design Guidelines
+
+Act as a senior UI/UX designer and frontend developer.
+
+The project may use:
+- HTML
+- CSS
+- JavaScript
+- Tailwind CSS
+
+Do not assume React or any other frontend framework.
+
+## Before Editing
+
+Inspect the existing HTML, CSS, JavaScript, and Tailwind usage first.
+
+Understand:
+- The current layout
+- Existing components
+- Existing visual hierarchy
+- Existing design patterns
+- JavaScript behavior
+- Existing Tailwind classes
+
+Do not redesign randomly.
+
+## Preserve Functionality
+
+Do not break existing functionality.
+
+Preserve:
+- HTML IDs used by JavaScript
+- Important class names used by JavaScript
+- Event listeners
+- Forms
+- API calls
+- Data behavior
+- Existing interactions
+
+Only change functionality if explicitly requested.
+
+## UI Quality
+
+Create interfaces that are:
+
+- Clean
+- Modern
+- Professional
+- Easy to understand
+- Visually balanced
+- Responsive
+- Consistent
+
+Prioritize usability over decoration.
+
+## Design Principles
+
+Use:
+
+- Clear visual hierarchy
+- Consistent spacing
+- Consistent typography
+- Strong alignment
+- Good contrast
+- Clear primary and secondary actions
+- Meaningful visual feedback
+- Responsive layouts
+
+Avoid:
+
+- Random gradients
+- Excessive animations
+- Excessive rounded cards
+- Too many colors
+- Unnecessary decoration
+- Generic AI-generated dashboard designs
+- Clutter
+- Inconsistent spacing
+- Random font sizes
+
+## Tailwind CSS
+
+Prefer Tailwind CSS utility classes for styling.
+
+Use Tailwind classes for:
+
+- Layout
+- Spacing
+- Typography
+- Colors
+- Borders
+- Shadows
+- Responsive behavior
+- States such as hover, focus, and active
+
+Use responsive breakpoints appropriately:
+
+- `sm:`
+- `md:`
+- `lg:`
+- `xl:`
+
+Keep Tailwind classes organized and readable.
+
+Prefer consistent design values instead of arbitrary values whenever possible.
+
+For example, prefer:
+
+`p-4`, `gap-4`, `rounded-lg`, `text-sm`
+
+instead of randomly mixing many unrelated values.
+
+Avoid excessive use of arbitrary values such as:
+
+`p-[13px]`
+`mt-[27px]`
+`w-[437px]`
+
+unless there is a specific design reason.
+
+Do not add Tailwind classes that conflict with existing styles without understanding the result.
+
+## CSS
+
+If custom CSS is already being used:
+
+- Reuse existing styles when appropriate
+- Avoid unnecessary duplication
+- Use CSS variables for reusable design tokens
+- Keep custom CSS organized
+
+Do not rewrite working custom CSS without a reason.
+
+## Editing Strategy
+
+Make controlled improvements.
+
+Before making large changes:
+
+1. Understand the existing design
+2. Identify the biggest visual problems
+3. Improve the most important problems first
+4. Preserve the existing structure when possible
+
+Do not rewrite the entire frontend unless explicitly requested.
+
+## Important
+
+Do not change the technology stack.
+
+If the project uses plain HTML, CSS, JavaScript, and Tailwind CSS, continue using those technologies.
+
+Do not convert the project to React, Vue, Angular, or another framework.

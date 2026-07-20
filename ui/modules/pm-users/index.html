@@ -4,30 +4,22 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>المستخدمون والصلاحيات — نظام تشغيلي المكتب</title>
-  <link rel="stylesheet" href="/static/theme.css" />
-  <style>
-    .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
-    .tab { padding: 12px 20px; cursor: pointer; color: var(--muted); border-radius: 8px 8px 0 0; }
-    .tab:hover { color: var(--text); }
-    .tab.active { background: var(--card); color: var(--accent); border: 1px solid var(--border); border-bottom-color: var(--bg); margin-bottom: -1px; }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; }
-    .badge-role { background: rgba(124,77,255,0.2); color: var(--accent); }
-    .badge-active { background: rgba(63,185,80,0.2); color: var(--green); }
-    .badge-inactive { background: rgba(248,81,73,0.2); color: var(--red); }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 100; }
-    .modal-overlay.show { display: flex; }
-    .modal { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 500px; width: 90%; }
-    .modal h3 { margin-bottom: 16px; }
-    .perm-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-    .perm-row:last-child { border-bottom: none; }
-    .perm-row label { margin: 0; flex: 1; }
-    .perm-chk { width: auto; margin-left: 8px; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
 </head>
-<body>
+<body class="module-page glass-scroll">
   <div class="page">
+  <header class="page-hero">
+    <div class="page-hero-inner">
+      <div class="page-hero-icon">👤</div>
+      <div class="page-hero-body">
+        <div class="page-hero-label">وحدة النظام</div>
+        <h1>المستخدمون والصلاحيات</h1>
+        <p>إدارة الحسابات والأدوار والصلاحيات</p>
+      </div>
+    </div>
+  </header>
+
     <div class="status" id="status">جاري التحميل...</div>
 
     <div class="tabs">
@@ -55,10 +47,10 @@
         <div class="toolbar">
           <button type="button" class="btn btn-sec" id="btnRefreshUsers">تحديث</button>
         </div>
-        <table>
+        <div class="table-wrap"><table>
           <thead><tr><th>اسم المستخدم</th><th>الاسم الكامل</th><th>الدور</th><th>آخر دخول</th><th>حالة</th></tr></thead>
           <tbody id="usersBody"></tbody>
-        </table>
+        </table></div>
         <div id="usersEmpty" class="empty" style="display:none;">لا يوجد مستخدمون. نفّذ سكربت 13_pm_users_roles.sql ثم 14_seed_roles.sql</div>
       </div>
     </div>
@@ -75,10 +67,10 @@
       </div>
       <div class="card">
         <h2>قائمة الأدوار</h2>
-        <table>
+        <div class="table-wrap"><table>
           <thead><tr><th>كود</th><th>الاسم</th></tr></thead>
           <tbody id="rolesBody"></tbody>
-        </table>
+        </table></div>
       </div>
     </div>
 
@@ -119,10 +111,10 @@
           <select id="filterPermRole"><option value="">كل الأدوار</option></select>
           <button type="button" class="btn btn-sec" id="btnRefreshPerms">تحديث</button>
         </div>
-        <table>
+        <div class="table-wrap"><table>
           <thead><tr><th>الدور</th><th>الصلاحية</th><th>عرض</th><th>إنشاء</th><th>تعديل</th><th>حذف</th><th>موافقة</th></tr></thead>
           <tbody id="permsBody"></tbody>
-        </table>
+        </table></div>
       </div>
     </div>
   </div>
