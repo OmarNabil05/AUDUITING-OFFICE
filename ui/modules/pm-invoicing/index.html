@@ -223,10 +223,39 @@
                     document.getElementById('totalInvoiced').textContent = data.data.total_invoiced.toFixed(2);
                     document.getElementById('totalPaid').textContent = data.data.total_paid.toFixed(2);
                     document.getElementById('overdueAmount').textContent = data.data.overdue_amount.toFixed(2);
-                    document.getElementById('collectionRate').textContent = data.data.collection_rate.toFixed(1);
+                    document.getElementById('collectionRate').textContent = data.data.collection_rate.toFixed(1) + '%';
+                }
+                loadRecentInvoices();
+            } catch (error) {
+                console.error('Error:', error);
+                const recent = document.getElementById('recentInvoices');
+                if (recent) recent.innerHTML = '<tr><td colspan="5" class="loading-empty">تعذر التحميل</td></tr>';
+            }
+        }
+
+        async function loadRecentInvoices() {
+            try {
+                const response = await fetch(`${API_BASE}/api/invoicing/invoices?client_id=${CLIENT_ID}`);
+                const data = await response.json();
+                const recent = document.getElementById('recentInvoices');
+                if (!recent) return;
+                if (data.status === 'success' && data.data.length > 0) {
+                    recent.innerHTML = data.data.slice(0, 8).map(inv => `
+                        <tr>
+                            <td>${inv.invoice_number}</td>
+                            <td>${Number(inv.total_amount).toFixed(2)}</td>
+                            <td>${Number(inv.paid_amount || 0).toFixed(2)}</td>
+                            <td>${inv.status}</td>
+                            <td>${inv.issue_date ? new Date(inv.issue_date).toLocaleDateString('ar-SA') : '—'}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    recent.innerHTML = '<tr><td colspan="5" class="loading-empty">لا توجد فواتير</td></tr>';
                 }
             } catch (error) {
                 console.error('Error:', error);
+                const recent = document.getElementById('recentInvoices');
+                if (recent) recent.innerHTML = '<tr><td colspan="5" class="loading-empty">تعذر التحميل</td></tr>';
             }
         }
 
@@ -234,6 +263,7 @@
             try {
                 const response = await fetch(`${API_BASE}/api/invoicing/invoices?client_id=${CLIENT_ID}`);
                 const data = await response.json();
+                const list = document.getElementById('invoicesList');
                 if (data.status === 'success' && data.data.length > 0) {
                     const html = data.data.map(inv => `
                         <div class="invoice-item">
@@ -249,10 +279,13 @@
                             <small class="meta-date">📅 ${new Date(inv.issue_date).toLocaleDateString('ar-SA')}</small>
                         </div>
                     `).join('');
-                    document.getElementById('invoicesList').innerHTML = html;
+                    list.innerHTML = html;
+                } else {
+                    list.innerHTML = '<div class="loading-empty">لا توجد فواتير</div>';
                 }
             } catch (error) {
                 console.error('Error:', error);
+                document.getElementById('invoicesList').innerHTML = '<div class="loading-empty">تعذر التحميل</div>';
             }
         }
 
@@ -260,6 +293,7 @@
             try {
                 const response = await fetch(`${API_BASE}/api/invoicing/payments/1`);
                 const data = await response.json();
+                const list = document.getElementById('paymentsList');
                 if (data.status === 'success' && data.data.length > 0) {
                     const html = data.data.map(p => `
                         <div class="payment-card">
@@ -270,10 +304,13 @@
                             <small class="payment-card-meta">📌 ${p.payment_method} - ${p.reference_number}</small>
                         </div>
                     `).join('');
-                    document.getElementById('paymentsList').innerHTML = html;
+                    list.innerHTML = html;
+                } else {
+                    list.innerHTML = '<div class="loading-empty">لا توجد دفعات</div>';
                 }
             } catch (error) {
                 console.error('Error:', error);
+                document.getElementById('paymentsList').innerHTML = '<div class="loading-empty">تعذر التحميل</div>';
             }
         }
 

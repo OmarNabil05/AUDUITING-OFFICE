@@ -54,6 +54,24 @@ def get_db_connection():
         print(f"Connection error: {e}")
         return None
 
+def parse_sql_datetime(value: str, field_name: str = "date") -> datetime:
+    """Parse ISO/HTML date strings into datetime for typed ODBC binding.
+    Avoids SQL Server locale issues with nvarchar date conversion (error 242).
+    """
+    if isinstance(value, datetime):
+        return value
+    s = (value or "").strip()
+    if not s:
+        raise HTTPException(status_code=400, detail=f"{field_name} is required")
+    try:
+        if "T" in s:
+            return datetime.fromisoformat(s.replace("Z", ""))
+        if " " in s:
+            return datetime.fromisoformat(s)
+        return datetime.strptime(s[:10], "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid {field_name} format: {value}")
+
 # ============= EXPENSES =============
 
 @router.post("/")
@@ -65,12 +83,13 @@ async def create_expense(expense_data: ExpenseCreate):
     
     try:
         cursor = conn.cursor()
+        expense_date = parse_sql_datetime(expense_data.expense_date, "expense_date")
         
         cursor.execute("""
             INSERT INTO expenses
             (employee_id, category, amount, expense_date, description, receipt_url, project_id, notes, status, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', GETDATE(), GETDATE())
-        """, (expense_data.employee_id, expense_data.category, expense_data.amount, expense_data.expense_date,
+        """, (expense_data.employee_id, expense_data.category, expense_data.amount, expense_date,
               expense_data.description, expense_data.receipt_url, expense_data.project_id, expense_data.notes))
         
         cursor.execute("SELECT @@IDENTITY")
@@ -304,11 +323,11 @@ async def get_expenses_summary(start_date: str = None, end_date: str = None):
     try:
         cursor = conn.cursor()
         
-        # Total expenses by category
+        # Total expenses by category (all open statuses so dashboard matches totals)
         cursor.execute("""
             SELECT category, COUNT(*) as count, SUM(amount) as total
             FROM expenses
-            WHERE status IN ('approved', 'paid')
+            WHERE status IN ('draft', 'submitted', 'approved', 'paid')
             GROUP BY category
         """)
         

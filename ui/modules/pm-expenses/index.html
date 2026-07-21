@@ -220,6 +220,7 @@
                 
                 const response = await fetch(url);
                 const data = await response.json();
+                const list = document.getElementById('expensesList');
                 if (data.status === 'success' && data.data.length > 0) {
                     const html = data.data.map(exp => `
                         <div class="expense-item">
@@ -236,10 +237,13 @@
                             </div>
                         </div>
                     `).join('');
-                    document.getElementById('expensesList').innerHTML = html;
+                    list.innerHTML = html;
+                } else {
+                    list.innerHTML = '<div class="loading-empty">لا توجد مصروفات</div>';
                 }
             } catch (error) {
                 console.error('Error:', error);
+                document.getElementById('expensesList').innerHTML = '<div class="loading-empty">تعذر التحميل</div>';
             }
         }
 
@@ -247,6 +251,7 @@
             try {
                 const response = await fetch(`${API_BASE}/api/expenses/?status=submitted`);
                 const data = await response.json();
+                const list = document.getElementById('approvalList');
                 if (data.status === 'success' && data.data.length > 0) {
                     const html = data.data.map(exp => `
                         <div class="expense-item">
@@ -265,10 +270,13 @@
                             </div>
                         </div>
                     `).join('');
-                    document.getElementById('approvalList').innerHTML = html;
+                    list.innerHTML = html;
+                } else {
+                    list.innerHTML = '<div class="loading-empty">لا توجد مصروفات قيد الموافقة</div>';
                 }
             } catch (error) {
                 console.error('Error:', error);
+                document.getElementById('approvalList').innerHTML = '<div class="loading-empty">تعذر التحميل</div>';
             }
         }
 

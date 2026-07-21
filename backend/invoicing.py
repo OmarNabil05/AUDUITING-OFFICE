@@ -54,6 +54,24 @@ def get_db_connection():
         print(f"Connection error: {e}")
         return None
 
+def parse_sql_datetime(value: str, field_name: str = "date") -> datetime:
+    """Parse ISO/HTML date strings into datetime for typed ODBC binding.
+    Avoids SQL Server locale issues with nvarchar date conversion (error 242).
+    """
+    if isinstance(value, datetime):
+        return value
+    s = (value or "").strip()
+    if not s:
+        raise HTTPException(status_code=400, detail=f"{field_name} is required")
+    try:
+        if "T" in s:
+            return datetime.fromisoformat(s.replace("Z", ""))
+        if " " in s:
+            return datetime.fromisoformat(s)
+        return datetime.strptime(s[:10], "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid {field_name} format: {value}")
+
 # ============= INVOICES =============
 
 @router.post("/invoices")
@@ -73,13 +91,15 @@ async def create_invoice(invoice_data: InvoiceCreate):
         
         tax_amount = subtotal * (invoice_data.tax_percentage / 100)
         total_amount = subtotal + tax_amount
+        issue_date = parse_sql_datetime(invoice_data.issue_date, "issue_date")
+        due_date = parse_sql_datetime(invoice_data.due_date, "due_date")
         
         # Insert invoice
         cursor.execute("""
             INSERT INTO invoices 
             (client_id, invoice_number, issue_date, due_date, subtotal, tax_percentage, tax_amount, total_amount, description, notes, status, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', GETDATE(), GETDATE())
-        """, (invoice_data.client_id, invoice_data.invoice_number, invoice_data.issue_date, invoice_data.due_date, 
+        """, (invoice_data.client_id, invoice_data.invoice_number, issue_date, due_date, 
               subtotal, invoice_data.tax_percentage, tax_amount, total_amount, invoice_data.description, invoice_data.notes))
         
         cursor.execute("SELECT @@IDENTITY")
@@ -334,11 +354,12 @@ async def record_payment(payment_data: PaymentCreate):
             new_status = current_status
         
         # Record payment
+        payment_date = parse_sql_datetime(payment_data.payment_date, "payment_date")
         cursor.execute("""
             INSERT INTO payments
             (invoice_id, amount, payment_date, payment_method, reference_number, notes, status, created_at)
             VALUES (?, ?, ?, ?, ?, ?, 'completed', GETDATE())
-        """, (payment_data.invoice_id, payment_data.amount, payment_data.payment_date,
+        """, (payment_data.invoice_id, payment_data.amount, payment_date,
               payment_data.payment_method, payment_data.reference_number, payment_data.notes))
         
         cursor.execute("SELECT @@IDENTITY")
