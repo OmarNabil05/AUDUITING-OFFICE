@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>خصائص المهام — نظام تشغيلي المكتب</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
 </head>
 <body class="module-page glass-scroll">
     <div class="container">
@@ -21,7 +21,7 @@
   </header>
 
         <div class="card form-container">
-            <h3 class="card-section-title">خاصية مهام جديدة</h3>
+            <h3 class="card-section-title" id="templateFormTitle">خاصية مهام جديدة</h3>
             <form id="templateForm">
                 <div class="form-group">
                     <label>اسم الخاصية *</label>
@@ -51,7 +51,10 @@
                     <button type="button" class="action-btn stack-top" onclick="addStepForm()">➕ إضافة خطوة</button>
                 </div>
                 
-                <button type="submit" class="btn-primary btn-block stack-top-lg">✅ إنشاء الخاصية</button>
+                <div class="template-form-actions stack-top-lg">
+                    <button type="submit" class="btn-primary" id="templateSubmit">✅ إنشاء الخاصية</button>
+                    <button type="button" class="action-btn" id="cancelEdit" hidden>إلغاء التعديل</button>
+                </div>
             </form>
         </div>
         
@@ -60,18 +63,21 @@
             <button class="btn-primary" onclick="loadTemplates()">🔄 تحديث</button>
         </div>
         
-        <div id="templatesList"></div>
+        <div id="templatesList" class="templates-list"></div>
     </div>
     
     <script>
         const API_BASE = '/api/pm';
         let stepsCount = 0;
+        let templatesCache = [];
+        let editingTemplateId = null;
         
         async function loadTemplates() {
             try {
                 const res = await fetch(`${API_BASE}/task-templates`);
                 const data = await res.json();
-                displayTemplates(data.templates);
+                templatesCache = data.templates || [];
+                displayTemplates(templatesCache);
             } catch (e) {
                 console.error(e);
                 document.getElementById('templatesList').innerHTML = '<div class="empty-state">❌ خطأ في التحميل</div>';
@@ -82,7 +88,7 @@
             const container = document.getElementById('templatesList');
             
             if (!templates || templates.length === 0) {
-                container.innerHTML = '<div class="empty-state"><span class="empty-state-icon">📋</span><p>لا توجد قوالس</p></div>';
+                container.innerHTML = '<div class="empty-state"><span class="empty-state-icon">📋</span><p>لا توجد قوالب</p></div>';
                 return;
             }
             
@@ -95,16 +101,16 @@
             };
             
             container.innerHTML = templates.map(template => `
-                <div class="card">
+                <div class="card template-card">
                     <div class="template-header">
-                        <div class="template-title">${template.template_name}</div>
+                        <div class="template-title">${template.name || template.template_name || 'بدون اسم'}</div>
                         <span class="template-type">${recurrenceLabels[template.recurrence_type] || template.recurrence_type}</span>
                     </div>
                     
                     ${template.description ? `<p class='muted small stack-top'>${template.description}</p>` : ''}
                     
                     <div class="template-meta">
-                        <div><strong>الخطوات:</strong> ${template.steps_count || 0}</div>
+                        <div><strong>الخطوات:</strong> ${(template.steps && template.steps.length) || template.steps_count || 0}</div>
                         <div><strong>نسبة الإكمال:</strong> 100% (موزونة)</div>
                         <div><strong>النشاط:</strong> ${template.is_active ? '✅ نشط' : '❌ معطل'}</div>
                     </div>
@@ -143,11 +149,53 @@
             `;
             container.appendChild(stepDiv);
         }
+
+        function addStepFormWithData(step) {
+            addStepForm();
+            const form = document.getElementById(`step-${stepsCount}`);
+            form.querySelector('.step-weight-input').value = step.weight || 0;
+            form.querySelector('.step-desc-input').value = step.description || '';
+        }
         
         function removeStepForm(id) {
             const el = document.getElementById(`step-${id}`);
             if (el) el.remove();
         }
+
+        function resetTemplateForm() {
+            editingTemplateId = null;
+            document.getElementById('templateForm').reset();
+            document.getElementById('stepsContainer').innerHTML = '';
+            document.getElementById('templateFormTitle').textContent = 'خاصية مهام جديدة';
+            document.getElementById('templateSubmit').textContent = '✅ إنشاء الخاصية';
+            document.getElementById('cancelEdit').hidden = true;
+            stepsCount = 0;
+            addStepForm();
+        }
+
+        function editTemplate(id) {
+            const template = templatesCache.find(item => String(item.id) === String(id));
+            if (!template) {
+                alert('❌ تعذر العثور على القالب');
+                return;
+            }
+
+            editingTemplateId = id;
+            document.getElementById('templateName').value = template.name || template.template_name || '';
+            document.getElementById('templateDesc').value = template.description || '';
+            document.getElementById('recurrenceType').value = template.recurrence_type || '';
+            document.getElementById('stepsContainer').innerHTML = '';
+            stepsCount = 0;
+            (template.steps || []).forEach(addStepFormWithData);
+            if (!(template.steps || []).length) addStepForm();
+
+            document.getElementById('templateFormTitle').textContent = 'تعديل خاصية المهام';
+            document.getElementById('templateSubmit').textContent = '💾 حفظ التعديلات';
+            document.getElementById('cancelEdit').hidden = false;
+            document.querySelector('.form-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        document.getElementById('cancelEdit').onclick = resetTemplateForm;
         
         document.getElementById('templateForm').onsubmit = async (e) => {
             e.preventDefault();
@@ -179,8 +227,11 @@
             }
             
             try {
-                const res = await fetch(`${API_BASE}/task-templates/create`, {
-                    method: 'POST',
+                const url = editingTemplateId
+                    ? `${API_BASE}/task-templates/${editingTemplateId}/update`
+                    : `${API_BASE}/task-templates/create`;
+                const res = await fetch(url, {
+                    method: editingTemplateId ? 'PATCH' : 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({
                         template_name: name,
@@ -192,10 +243,8 @@
                 
                 const data = await res.json();
                 if (data.status === 'success') {
-                    alert('✅ تم إنشاء الخاصية بنجاح!');
-                    document.getElementById('templateForm').reset();
-                    document.getElementById('stepsContainer').innerHTML = '';
-                    stepsCount = 0;
+                    alert(editingTemplateId ? '✅ تم حفظ التعديلات!' : '✅ تم إنشاء الخاصية بنجاح!');
+                    resetTemplateForm();
                     loadTemplates();
                 } else {
                     alert(`❌ خطأ: ${data.message}`);
@@ -224,7 +273,7 @@
         // التهيئة
         document.addEventListener('DOMContentLoaded', () => {
             loadTemplates();
-            addStepForm(); // أضف نموذج خطوة فارغة في البداية
+            resetTemplateForm();
         });
     </script>
 </body>

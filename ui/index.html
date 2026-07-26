@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>نظام تشغيلي المكتب — مكتب كمال عبود للمحاسبة والمراجعة</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
 </head>
 <body class="h-screen overflow-hidden flex flex-col font-tajawal text-text bg-office-bg bg-office-photo bg-cover bg-fixed bg-[center_right] relative">
   <div class="fixed inset-0 -z-10 pointer-events-none bg-gradient-to-l from-office-bg/80 via-office-bg/55 to-office-bg/25"></div>
@@ -109,7 +109,7 @@
 
   <script>
     (function () {
-      var UI_BUILD = '20260720f';
+      var UI_BUILD = '20260725a';
       var STORAGE_MODULE = 'pm_last_module';
       var STORAGE_BASE = 'pm_last_base';
       var apiInput = document.getElementById('apiBase');
@@ -216,12 +216,20 @@
           iframe.addEventListener('load', function onLoad() {
             iframe.removeEventListener('load', onLoad);
             entry.loaded = true;
-            if (currentKey === key) hideLoader();
+            if (currentKey === key) {
+              hideLoader();
+              try {
+                iframe.contentWindow.postMessage({ type: 'pm-module-show', module: name }, '*');
+              } catch (err) {}
+            }
           });
           iframe.src = url;
         } else {
           entry.iframe.classList.remove('hidden');
           hideLoader();
+          try {
+            entry.iframe.contentWindow.postMessage({ type: 'pm-module-show', module: name }, '*');
+          } catch (err) {}
         }
 
         currentKey = key;

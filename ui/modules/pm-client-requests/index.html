@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>طلبات العملاء — نظام تشغيلي المكتب</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
 </head>
 <body class="module-page glass-scroll">
 
@@ -125,46 +125,75 @@
                 '4': '🟢 منخفضة'
             };
             
-            container.innerHTML = requests.map(req => `
+            container.innerHTML = requests.map(req => {
+                const desc = req.description || req.title || '';
+                const shortDesc = desc.substring(0, 60) + (desc.length > 60 ? '...' : '');
+                const isPortal = req.source === 'portal';
+                const statusLabel = req.status === 'pending' || req.status === 'submitted'
+                    ? '⏳ قيد الانتظار'
+                    : (req.status === 'resolved' ? '✅ مكتمل' : (req.status === 'converted' ? '✅ محول' : esc(req.status || '')));
+                const statusClass = (req.status === 'pending' || req.status === 'submitted') ? 'badge-pending' : 'badge-converted';
+                const attach = req.attachment_url
+                    ? `<div style="margin-top:10px;"><strong>المرفق:</strong> <a class="btn secondary btn-sm" href="${esc(req.attachment_url)}" target="_blank" rel="noopener">📎 فتح المرفق</a></div>`
+                    : '';
+                const sourceBadge = isPortal
+                    ? '<span class="badge" style="margin-right:6px;">من البورتال</span>'
+                    : '<span class="badge" style="margin-right:6px;">داخلي</span>';
+
+                return `
                 <div class="card">
                     <div class="request-header">
                         <div class="request-title">
-                            ${typeIcons[req.request_type] || '📋'} ${req.description.substring(0, 60)}${req.description.length > 60 ? '...' : ''}
+                            ${typeIcons[req.request_type] || '📋'} ${esc(shortDesc)}
                         </div>
-                        <span class="badge ${req.status === 'pending' ? 'badge-pending' : 'badge-converted'}">
-                            ${req.status === 'pending' ? '⏳ قيد الانتظار' : '✅ محول'}
+                        <span class="badge ${statusClass}">
+                            ${statusLabel}
                         </span>
                     </div>
                     
                     <div class="request-meta">
                         <div>
+                            <strong>المصدر:</strong><br>
+                            ${sourceBadge}
+                        </div>
+                        <div>
                             <strong>النوع:</strong><br>
-                            <span class="badge badge-${req.request_type}">${typeIcons[req.request_type]} ${typeLabels[req.request_type] || req.request_type}</span>
+                            <span class="badge badge-${esc(req.request_type || '')}">${typeIcons[req.request_type] || '📋'} ${typeLabels[req.request_type] || esc(req.request_type || 'طلب')}</span>
                         </div>
                         <div>
                             <strong>الأولوية:</strong><br>
-                            ${priorityLabels[req.priority] || `اولوية ${req.priority}`}
+                            ${priorityLabels[req.priority] || esc(String(req.priority || '—'))}
                         </div>
                         <div>
                             <strong>العميل:</strong><br>
-                            ${req.client_name || 'غير محدد'}
+                            ${esc(req.client_name || 'غير محدد')}
                         </div>
                     </div>
                     
                     <div class="description">
                         <strong>التفاصيل:</strong><br>
-                        ${req.description}
+                        ${esc(desc)}
                     </div>
+                    ${attach}
                     
                     <div class="request-actions">
-                        ${req.status === 'pending' ? `
-                            <button class="action-btn" onclick="convertToTask('${req.id}')">🔄 تحويل إلى مهمة</button>
-                            <button class="action-btn" onclick="editRequest('${req.id}')">✏️ تعديل</button>
+                        ${(!isPortal && req.status === 'pending') ? `
+                            <button class="action-btn" onclick="convertToTask('${esc(req.id)}')">🔄 تحويل إلى مهمة</button>
+                            <button class="action-btn" onclick="editRequest('${esc(req.id)}')">✏️ تعديل</button>
                         ` : ''}
-                        <button class="action-btn danger" onclick="deleteRequest('${req.id}')">🗑️ حذف</button>
+                        ${!isPortal ? `<button class="action-btn danger" onclick="deleteRequest('${esc(req.id)}')">🗑️ حذف</button>` : ''}
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
+        }
+
+        function esc(v) {
+            return String(v == null ? '' : v)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
         
         async function createRequest(event) {

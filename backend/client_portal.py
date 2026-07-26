@@ -2,7 +2,7 @@
 Client Portal APIs
 For client request management, notifications, and reports
 """
-from fastapi import APIRouter, HTTPException, Query, Body, UploadFile, File
+from fastapi import APIRouter, HTTPException, Query, Body, UploadFile, File, Form
 from pydantic import BaseModel
 from datetime import datetime
 from pathlib import Path
@@ -49,6 +49,10 @@ class ClientAccessCreate(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     temporary_password: Optional[str] = None
+
+class ClientLogin(BaseModel):
+    username: str
+    password: str
 
 router = APIRouter(prefix="/api/client-portal", tags=["Client Portal"])
 
@@ -422,6 +426,73 @@ async def create_notification(notif_data: NotificationCreate):
         except:
             pass
 
+@router.post("/login")
+async def client_login(payload: ClientLogin):
+    """تسجيل دخول عميل من البورتال الخارجي. يستخدم استعلامات معلمة بالكامل ضد حقن SQL."""
+    username = (payload.username or "").strip()
+    password = payload.password or ""
+    if not username or not password:
+        raise HTTPException(status_code=400, detail="أدخل اسم المستخدم وكلمة المرور")
+
+    conn = get_db_connection()
+    if not conn:
+        raise HTTPException(status_code=500, detail="Database connection failed")
+
+    try:
+        cursor = conn.cursor()
+        # استعلام معلم (?) — لا يتم دمج أي إدخال من المستخدم في نص SQL
+        try:
+            cursor.execute(
+                "SELECT id, client_id, password_hash, full_name, is_active, pm_client_guide "
+                "FROM client_users WHERE username = ?",
+                (username,),
+            )
+            row = cursor.fetchone()
+            client_guide = str(row[5]) if (row and row[5]) else None
+        except Exception:
+            # قواعد بيانات قديمة بدون عمود pm_client_guide
+            cursor.execute(
+                "SELECT id, client_id, password_hash, full_name, is_active "
+                "FROM client_users WHERE username = ?",
+                (username,),
+            )
+            row = cursor.fetchone()
+            client_guide = None
+
+        # رسالة موحدة لتفادي كشف وجود المستخدم من عدمه
+        invalid = HTTPException(status_code=401, detail="اسم المستخدم أو كلمة المرور غير صحيحة")
+        if not row:
+            raise invalid
+
+        user_id, client_id, password_hash, full_name, is_active = row[0], row[1], row[2], row[3], row[4]
+        if not is_active:
+            raise HTTPException(status_code=403, detail="الحساب موقوف. تواصل مع المكتب.")
+        if not password_hash or _hash_password(password) != password_hash:
+            raise invalid
+
+        try:
+            cursor.execute("UPDATE client_users SET last_login = GETDATE() WHERE id = ?", (user_id,))
+            conn.commit()
+        except Exception:
+            pass
+
+        return {
+            "status": "success",
+            "client_user_id": int(user_id),
+            "client_id": int(client_id),
+            "full_name": full_name,
+            "pm_client_guide": client_guide,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        try:
+            conn.close()
+        except:
+            pass
+
 @router.post("/users/create-access")
 async def create_client_access(payload: ClientAccessCreate):
     """Create a client portal user and return username/password package for sharing."""
@@ -625,7 +696,7 @@ async def get_client_reports(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=50)
 ):
-    """Get reports for a client"""
+    """Get reports for a client (portal table + office documents linked to the same client)."""
     conn = get_db_connection()
     if not conn:
         raise HTTPException(status_code=500, detail="Database connection failed")
@@ -638,11 +709,13 @@ async def get_client_reports(
             FROM client_reports
             WHERE client_id = ?
             ORDER BY created_at DESC
-            OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
-        """, (client_id, skip, limit))
+        """, (client_id,))
         
         reports = []
+        seen_urls = set()
         for row in cursor.fetchall():
+            url = row[3] or ""
+            seen_urls.add(url)
             reports.append({
                 "id": row[0],
                 "title": row[1],
@@ -652,8 +725,44 @@ async def get_client_reports(
                 "visibility": row[5],
                 "created_at": row[6].isoformat() if row[6] else None,
                 "viewed_at": row[7].isoformat() if row[7] else None,
-                "downloaded_at": row[8].isoformat() if row[8] else None
+                "downloaded_at": row[8].isoformat() if row[8] else None,
+                "source": "portal"
             })
+
+        # أضف مستندات المكتب المرتبطة بنفس العميل (إن لم تكن منشورة مسبقاً)
+        try:
+            cursor.execute(
+                "SELECT TOP 1 pm_client_guide FROM client_users WHERE client_id = ?",
+                (client_id,),
+            )
+            grow = cursor.fetchone()
+            if grow and grow[0]:
+                cursor.execute("""
+                    SELECT CardGuide, DocumentName, DocumentType, DriveWebLink, FileSize, UploadedAt
+                    FROM PM_Documents
+                    WHERE CONVERT(NVARCHAR(50), ClientGuide) = ?
+                    ORDER BY UploadedAt DESC
+                """, (str(grow[0]),))
+                for row in cursor.fetchall():
+                    url = row[3] or ""
+                    if url and url in seen_urls:
+                        continue
+                    reports.append({
+                        "id": f"doc-{row[0]}",
+                        "title": row[1],
+                        "type": row[2] or "document",
+                        "file_url": url or None,
+                        "file_size": row[4],
+                        "visibility": "client",
+                        "created_at": row[5].isoformat() if row[5] else None,
+                        "viewed_at": None,
+                        "downloaded_at": None,
+                        "source": "office"
+                    })
+        except Exception:
+            pass
+
+        reports = reports[skip: skip + limit]
         
         return {
             "status": "success",
@@ -708,8 +817,14 @@ async def track_report_download(report_id: int):
             pass
 
 @router.post("/uploads")
-async def upload_client_asset(file: UploadFile = File(...)):
-    """Upload a client image or document and return a public URL."""
+async def upload_client_asset(
+    file: UploadFile = File(...),
+    client_id: Optional[int] = None,
+    client_guide: Optional[str] = None,
+    document_name: Optional[str] = Form(None),
+    document_type: Optional[str] = Form(None),
+):
+    """Upload a client file, return a public URL, and register it in office documents when name/type are provided."""
     try:
         UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -722,13 +837,77 @@ async def upload_client_asset(file: UploadFile = File(...)):
         with open(target_path, "wb") as target_file:
             target_file.write(content)
 
-        return {
+        file_url = f"{UPLOAD_URL_PREFIX}/{safe_name}"
+        doc_name = (document_name or "").strip() or None
+        doc_type = (document_type or "").strip() or None
+        result = {
             "status": "success",
             "file_name": original_name,
-            "file_url": f"{UPLOAD_URL_PREFIX}/{safe_name}",
+            "document_name": doc_name or original_name,
+            "document_type": doc_type,
+            "file_url": file_url,
             "file_size": len(content),
             "mime_type": file.content_type,
+            "saved_to_office": False,
         }
+
+        # تسجيل في أرشيف المكتب فقط عند إدخال اسم ونوع مستند (من تبويب رفع الملفات)
+        resolved_guide = (client_guide or "").strip() or None
+        portal_client_id = client_id
+        if doc_name and doc_type:
+            conn = get_db_connection()
+            if conn:
+                try:
+                    cursor = conn.cursor()
+                    if not resolved_guide and portal_client_id:
+                        cursor.execute(
+                            "SELECT TOP 1 pm_client_guide FROM client_users WHERE client_id = ?",
+                            (portal_client_id,),
+                        )
+                        grow = cursor.fetchone()
+                        if grow and grow[0]:
+                            resolved_guide = str(grow[0])
+                    if resolved_guide and not portal_client_id:
+                        cursor.execute(
+                            "SELECT TOP 1 client_id FROM client_users WHERE pm_client_guide = ?",
+                            (resolved_guide,),
+                        )
+                        crow = cursor.fetchone()
+                        if crow:
+                            portal_client_id = int(crow[0])
+
+                    if resolved_guide:
+                        doc_id = str(uuid.uuid4())
+                        cursor.execute("""
+                            INSERT INTO PM_Documents
+                            (CardGuide, ClientGuide, DocumentName, DocumentType, DriveWebLink, FileSize, UploadedBy)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """, (
+                            doc_id,
+                            resolved_guide,
+                            doc_name,
+                            doc_type,
+                            file_url,
+                            len(content),
+                            "client_portal",
+                        ))
+                        result["saved_to_office"] = True
+                        result["document_id"] = doc_id
+
+                    conn.commit()
+                except Exception as e:
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        pass
+                    result["office_error"] = str(e)
+                finally:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+
+        return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

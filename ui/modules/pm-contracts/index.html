@@ -5,7 +5,7 @@
   <title>العقود — نظام تشغيلي المكتب</title>
   
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
 </head>
 <body class="module-page glass-scroll">
 <div class="page">
@@ -24,7 +24,7 @@
 
   <div class="card">
     <h2>عقد جديد</h2>
-    <div class="grid">
+    <div class="grid-2">
       <div><label>العميل *</label><select id="clientGuide"><option value="">— اختر —</option></select></div>
       <div><label>رقم العقد</label><input type="text" id="contractNumber" placeholder="2024/001" /></div>
       <div><label>نوع الخدمة</label><input type="text" id="serviceType" placeholder="مراجعة / إقرارات / استشارات..." /></div>
@@ -32,12 +32,12 @@
       <div><label>تاريخ النهاية</label><input type="date" id="endDate" /></div>
       <div><label>القيمة</label><input type="number" id="amount" placeholder="0.00" step="0.01" /></div>
       <div><label>العملة</label><select id="currencyCode"><option value="EGP">جنيه مصري (EGP)</option><option value="USD">دولار (USD)</option><option value="SAR">ريال (SAR)</option></select></div>
-      <div style="grid-column:span 2"><label>ملاحظات</label><input type="text" id="notes" placeholder="" /></div>
+      <div class="field-span"><label>ملاحظات</label><input type="text" id="notes" placeholder="" /></div>
     </div>
     <button type="button" class="btn" id="btnSave">حفظ العقد</button>
   </div>
 
-  <div class="toolbar">
+  <div class="toolbar toolbar-stack-sm">
     <select id="filterClient"><option value="">كل العملاء</option></select>
     <button type="button" id="btnRefresh">تحديث</button>
   </div>

@@ -5,7 +5,7 @@
   <title>الموظفون — نظام تشغيلي المكتب</title>
   
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
 </head>
 <body class="module-page glass-scroll">
 <div class="page">
@@ -52,10 +52,17 @@
     var API = (new URLSearchParams(location.search)).get('api_base') || location.origin || 'http://127.0.0.1:3333';
     function msg(t,ok){var el=document.getElementById('status');el.textContent=t;el.style.borderColor=ok?'#34d399':'#f87171';}
 
-    fetch(API+'/api/pm/cost-centers').then(r=>r.json()).then(d=>{
+    function loadCostCenters(){
       var sel=document.getElementById('costCenterGuide');
-      (d.cost_centers||[]).forEach(c=>{ sel.innerHTML+='<option value="'+c.CardGuide+'">'+(c.CostCenterName||'')+'</option>'; });
-    }).catch(()=>{});
+      var current=sel.value;
+      fetch(API+'/api/pm/cost-centers').then(r=>r.json()).then(d=>{
+        sel.innerHTML='<option value="">— اختر —</option>';
+        (d.cost_centers||[]).forEach(c=>{
+          sel.innerHTML+='<option value="'+c.CardGuide+'">'+(c.CostCenterName||c.CostCenterCode||'')+'</option>';
+        });
+        if(current && [...sel.options].some(o=>o.value===current)) sel.value=current;
+      }).catch(()=>{});
+    }
 
     function loadList(){
       fetch(API+'/api/pm/employees').then(r=>r.json()).then(d=>{
@@ -76,6 +83,11 @@
         document.getElementById('empty').style.display=list.length?'none':'block';
         msg('تم تحميل '+list.length+' موظف',true);
       }).catch(e=>msg('خطأ: '+e.message,false));
+    }
+
+    function refreshPageData(){
+      loadCostCenters();
+      loadList();
     }
 
     document.getElementById('btnSave').onclick=function(){
@@ -106,8 +118,12 @@
       }
     });
 
-    document.getElementById('btnRefresh').onclick=loadList;
-    loadList();
+    document.getElementById('btnRefresh').onclick=refreshPageData;
+    document.getElementById('costCenterGuide').addEventListener('focus', loadCostCenters);
+    window.addEventListener('message', function(ev){
+      if(ev.data && ev.data.type==='pm-module-show') refreshPageData();
+    });
+    refreshPageData();
   })();
   </script>
 </body>

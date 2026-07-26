@@ -122,6 +122,23 @@ async def startup_event():
     except Exception as e:
         print(f"⚠️  تحذير: فشل تشغيل التنبيهات - {str(e)}\n")
 
+    # ضمان وجود عمود ربط بورتال العملاء بجدول العملاء الرئيسي
+    try:
+        from config import get_connection_string
+        import pyodbc
+        _conn = pyodbc.connect(get_connection_string(), timeout=10)
+        _cur = _conn.cursor()
+        _cur.execute(
+            "IF EXISTS (SELECT * FROM sys.tables WHERE name='client_users') "
+            "AND COL_LENGTH('client_users','pm_client_guide') IS NULL "
+            "ALTER TABLE client_users ADD pm_client_guide NVARCHAR(50) NULL"
+        )
+        _conn.commit()
+        _conn.close()
+        print("✅ عمود ربط بورتال العملاء جاهز\n")
+    except Exception as e:
+        print(f"⚠️  تحذير: فشل تهيئة عمود بورتال العملاء - {str(e)}\n")
+
 # إعدادات الاتصال
 @app.get("/api/pm/settings")
 def pm_settings():
@@ -231,6 +248,16 @@ def settings_page():
 @app.get("/dashboard")
 def dashboard_page():
     fp = UI_DIR / "dashboard.html"
+    if fp.exists():
+        return FileResponse(str(fp))
+    raise HTTPException(404, "Not found")
+
+@app.get("/portal")
+@app.get("/client-login")
+@app.get("/client-portal-login")
+def client_portal_login_page():
+    """بوابة دخول العملاء الخارجية (منفصلة عن نظام المكتب)."""
+    fp = UI_DIR / "client-portal-login.html"
     if fp.exists():
         return FileResponse(str(fp))
     raise HTTPException(404, "Not found")

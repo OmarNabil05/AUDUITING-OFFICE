@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوابة العملاء — تسجيل الدخول</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #12161f;
+      --panel-2: #171c27;
+      --border: rgba(255, 255, 255, .08);
+      --text: #e8ecf3;
+      --muted: #9aa4b2;
+      --brand: #2f6df6;
+      --brand-hover: #245ad6;
+      --danger: #ef5350;
+      --ok: #34c77b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Tajawal", system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 80% -10%, rgba(47, 109, 246, .18), transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, rgba(52, 199, 123, .10), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--brand);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+    }
+    .brand-title { font-size: 1.15rem; font-weight: 800; margin: 0; }
+    .brand-sub { font-size: .82rem; color: var(--muted); margin: 2px 0 0; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0e1220;
+      color: var(--text);
+      font-family: inherit;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .field input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(47, 109, 246, .18);
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s, opacity .15s;
+    }
+    .btn:hover { background: var(--brand-hover); }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .msg {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: .88rem;
+      display: none;
+    }
+    .msg.err { display: block; background: rgba(239, 83, 80, .12); color: var(--danger); border: 1px solid rgba(239, 83, 80, .3); }
+    .msg.ok { display: block; background: rgba(52, 199, 123, .12); color: var(--ok); border: 1px solid rgba(52, 199, 123, .3); }
+    .foot { margin-top: 20px; text-align: center; font-size: .78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <div class="brand">
+      <div class="brand-icon">🔐</div>
+      <div>
+        <h1 class="brand-title">بوابة العملاء</h1>
+        <p class="brand-sub">سجّل الدخول لمتابعة طلباتك وملفاتك</p>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="username">اسم المستخدم</label>
+      <input type="text" id="username" name="username" autocomplete="username" required />
+    </div>
+    <div class="field">
+      <label for="password">كلمة المرور</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required />
+    </div>
+
+    <button type="submit" class="btn" id="submitBtn">تسجيل الدخول</button>
+    <div class="msg" id="msg"></div>
+    <div class="foot">بوابة آمنة — الوصول للعملاء المصرّح لهم فقط</div>
+  </form>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var API_BASE = params.get('api_base') || window.location.origin || 'http://127.0.0.1:3333';
+      var form = document.getElementById('loginForm');
+      var msg = document.getElementById('msg');
+      var btn = document.getElementById('submitBtn');
+
+      function showMsg(text, kind) {
+        msg.textContent = text;
+        msg.className = 'msg ' + kind;
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var username = document.getElementById('username').value.trim();
+        var password = document.getElementById('password').value;
+        if (!username || !password) { showMsg('أدخل اسم المستخدم وكلمة المرور', 'err'); return; }
+
+        btn.disabled = true;
+        btn.textContent = 'جاري الدخول...';
+        msg.className = 'msg';
+
+        fetch(API_BASE + '/api/client-portal/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, password: password })
+        })
+          .then(function (r) {
+            return r.json().then(function (d) {
+              if (!r.ok) throw new Error(d.detail || ('خطأ ' + r.status));
+              return d;
+            });
+          })
+          .then(function (d) {
+            showMsg('تم تسجيل الدخول، جارٍ التحويل...', 'ok');
+            try {
+              localStorage.setItem('portal_client_id', d.client_id);
+              localStorage.setItem('portal_client_user_id', d.client_user_id);
+              localStorage.setItem('portal_full_name', d.full_name || '');
+              if (d.pm_client_guide) localStorage.setItem('portal_client_guide', d.pm_client_guide);
+            } catch (err) {}
+            var target = '/modules/pm-client-portal/index.html'
+              + '?client_id=' + encodeURIComponent(d.client_id)
+              + '&client_user_id=' + encodeURIComponent(d.client_user_id)
+              + '&api_base=' + encodeURIComponent(API_BASE);
+            setTimeout(function () { window.location.href = target; }, 500);
+          })
+          .catch(function (err) {
+            showMsg(err.message || 'تعذر تسجيل الدخول', 'err');
+            btn.disabled = false;
+            btn.textContent = 'تسجيل الدخول';
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

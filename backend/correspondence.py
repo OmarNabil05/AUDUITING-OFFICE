@@ -151,7 +151,21 @@ def _close_inbound_with_outbound(cur, corr_id: str, reply_notes: str, subject: s
             (reply_notes, corr[2]),
         )
 
-    if notify_client_user_id:
+    # ربط الصادر ببورتال العميل تلقائياً: إن لم يُمرَّر user_id نحلّه من PortalClientId
+    resolved_user_id = notify_client_user_id
+    if not resolved_user_id and corr[3] is not None:
+        try:
+            cur.execute(
+                "SELECT TOP 1 id FROM client_users WHERE client_id = ? AND is_active = 1 ORDER BY id",
+                (int(corr[3]),),
+            )
+            urow = cur.fetchone()
+            if urow:
+                resolved_user_id = int(urow[0])
+        except Exception:
+            resolved_user_id = None
+
+    if resolved_user_id:
         try:
             cur.execute(
                 """
@@ -159,7 +173,7 @@ def _close_inbound_with_outbound(cur, corr_id: str, reply_notes: str, subject: s
                 (client_user_id, notification_type, title, body, sent_at, is_read, created_at)
                 VALUES (?, 'reply', ?, ?, GETDATE(), 0, GETDATE())
                 """,
-                (notify_client_user_id, out_subject, reply_notes),
+                (resolved_user_id, out_subject, reply_notes),
             )
         except Exception:
             pass
@@ -171,7 +185,7 @@ def _close_inbound_with_outbound(cur, corr_id: str, reply_notes: str, subject: s
         correspondence_guide=corr_id,
         notif_type="auto_closed",
     )
-    return {"outbound_id": out_id, "already_closed": False, "subject": out_subject}
+    return {"outbound_id": out_id, "already_closed": False, "subject": out_subject, "notified_user_id": resolved_user_id}
 
 
 class RouteEmployee(BaseModel):
@@ -390,9 +404,12 @@ def get_correspondence(corr_id: str):
             SELECT c.CardGuide, c.Direction, c.SourceType, c.PortalRequestId, c.PortalClientId,
                    c.Subject, c.Body, c.Priority, c.Status, c.Desk, c.RelatedInGuide,
                    c.ReplyNotes, c.CreatedAt, c.UpdatedAt, c.ClosedAt,
-                   cr.title, cr.description, cr.status, cr.attachment_url, cr.priority
+                   cr.title, cr.description, cr.status, cr.attachment_url, cr.priority,
+                   cr.request_type, ISNULL(pc.ClientName, cu.full_name) AS ClientName, cu.username
             FROM PM_Correspondence c
             LEFT JOIN client_requests cr ON cr.id = c.PortalRequestId
+            LEFT JOIN client_users cu ON cu.client_id = c.PortalClientId
+            LEFT JOIN PM_Clients pc ON CONVERT(NVARCHAR(50), pc.CardGuide) = cu.pm_client_guide
             WHERE c.CardGuide = ?
             """,
             (corr_id,),
@@ -469,6 +486,9 @@ def get_correspondence(corr_id: str):
                 "PortalStatus": r[17],
                 "AttachmentUrl": r[18],
                 "PortalPriority": r[19],
+                "RequestType": r[20],
+                "ClientName": r[21],
+                "PortalUsername": r[22],
             },
             "packages": packages,
         }

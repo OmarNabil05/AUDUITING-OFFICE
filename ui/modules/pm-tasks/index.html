@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>المشاريع والمهام — نظام تشغيلي المكتب</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725d" />
 </head>
 <body class="module-page glass-scroll">
     <div class="container">
@@ -21,9 +21,9 @@
         </header>
 
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('recurring')">المهام المتكررة</button>
-            <button class="tab-btn" onclick="switchTab('adhoc')">المهام غير الاعتيادية</button>
-            <button class="tab-btn" onclick="switchTab('create')">إنشاء مهمة جديدة</button>
+            <button class="tab-btn active" onclick="switchTab('recurring', this)">المهام المتكررة</button>
+            <button class="tab-btn" onclick="switchTab('adhoc', this)">المهام غير الاعتيادية</button>
+            <button class="tab-btn" onclick="switchTab('create', this)">إنشاء مهمة جديدة</button>
         </div>
         
         <!-- المهام المتكررة -->
@@ -31,7 +31,7 @@
             <div class="action-bar">
                 <button class="btn-primary" onclick="loadRecurringTasks()">🔄 تحديث</button>
             </div>
-            <div id="recurring-list"></div>
+            <div id="recurring-list" class="task-list"></div>
         </div>
         
         <!-- المهام غير الاعتيادية -->
@@ -39,7 +39,7 @@
             <div class="action-bar">
                 <button class="btn-primary" onclick="loadAdhocTasks()">🔄 تحديث</button>
             </div>
-            <div id="adhoc-list"></div>
+            <div id="adhoc-list" class="task-list"></div>
         </div>
         
         <!-- إنشاء مهمة -->
@@ -50,16 +50,17 @@
                         <label>نوع المهمة</label>
                         <select id="taskType" onchange="updateTemplateSelect()" required>
                             <option value="">اختر النوع</option>
-                            <option value="recurring">متكررة (من قالس)</option>
+                            <option value="recurring">متكررة (من قالب)</option>
                             <option value="adhoc">غير اعتيادية (مخصصة)</option>
                         </select>
                     </div>
                     
                     <div class="form-group" id="templateGroup" style="display:none;">
-                        <label>القالس</label>
-                        <select id="templateId">
-                            <option value="">اختر قالس</option>
+                        <label>القالب</label>
+                        <select id="templateId" onchange="showTemplatePreview()">
+                            <option value="">اختر قالب</option>
                         </select>
+                        <div id="templatePreview" class="template-preview" hidden></div>
                     </div>
                     
                     <div class="form-group">
@@ -90,6 +91,13 @@
                         <label>الوصف (اختياري)</label>
                         <textarea id="description" placeholder="تفاصيل المهمة"></textarea>
                     </div>
+
+                    <div id="taskStepsSection" class="steps-add">
+                        <strong class="card-section-title">الخطوات والأوزان</strong>
+                        <p class="muted small">أضف خطوات المهمة بحيث يكون مجموع الأوزان 100%. عند اختيار قالب تُملأ الخطوات تلقائياً ويمكن تعديلها.</p>
+                        <div id="taskStepsContainer"></div>
+                        <button type="button" class="action-btn stack-top" onclick="addTaskStepForm()">➕ إضافة خطوة</button>
+                    </div>
                     
                     <button type="submit" class="btn-primary btn-block stack-top-lg">✅ إنشاء المهمة</button>
                 </form>
@@ -99,6 +107,55 @@
     
     <script>
         const API_BASE = '/api/pm';
+        let loadedTemplates = [];
+        let taskStepsCount = 0;
+
+        function addTaskStepForm(prefill) {
+            taskStepsCount += 1;
+            const container = document.getElementById('taskStepsContainer');
+            const stepDiv = document.createElement('div');
+            stepDiv.className = 'step-form';
+            stepDiv.id = `task-step-${taskStepsCount}`;
+            stepDiv.innerHTML = `
+                <div class="step-row">
+                    <input type="number" placeholder="الوزن %" class="step-weight-input" min="1" max="100" value="${prefill && prefill.weight != null ? prefill.weight : 0}">
+                    <textarea class="step-desc-input" placeholder="وصف الخطوة">${prefill && prefill.description ? prefill.description : ''}</textarea>
+                    <button type="button" class="action-btn danger" onclick="removeTaskStepForm(${taskStepsCount})">❌</button>
+                </div>
+            `;
+            container.appendChild(stepDiv);
+        }
+
+        function removeTaskStepForm(id) {
+            const el = document.getElementById(`task-step-${id}`);
+            if (el) el.remove();
+        }
+
+        function resetTaskSteps(steps) {
+            const container = document.getElementById('taskStepsContainer');
+            container.innerHTML = '';
+            taskStepsCount = 0;
+            if (steps && steps.length) {
+                steps.forEach(step => addTaskStepForm({
+                    description: step.description || '',
+                    weight: step.weight || 0
+                }));
+            } else {
+                addTaskStepForm();
+            }
+        }
+
+        function collectTaskSteps() {
+            const steps = [];
+            document.querySelectorAll('#taskStepsContainer .step-form').forEach(form => {
+                const weight = parseFloat(form.querySelector('.step-weight-input').value) || 0;
+                const desc = (form.querySelector('.step-desc-input').value || '').trim();
+                if (desc && weight > 0) {
+                    steps.push({ description: desc, weight: weight });
+                }
+            });
+            return steps;
+        }
         
         async function loadRecurringTasks() {
             try {
@@ -156,11 +213,12 @@
                         </div>
                     </div>
                     
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width: ${task.progress}%"></div>
+                    <div class="task-progress-row">
+                        <span>نسبة الإنجاز</span>
+                        <strong>${task.progress}%</strong>
                     </div>
-                    <div class="muted small stack-top text-center">
-                        ${task.progress}% إكمال
+                    <div class="progress-bar" role="progressbar" aria-valuenow="${task.progress}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-fill" style="width: ${task.progress}%"></div>
                     </div>
                     
                     <div id="steps-${task.id}" class="steps-container" style="display: none;">
@@ -180,7 +238,8 @@
             const stepsDiv = document.getElementById(`steps-${taskId}`);
             if (stepsDiv.style.display === 'none') {
                 await loadTaskSteps(taskId);
-                stepsDiv.style.display = 'block';
+                const currentStepsDiv = document.getElementById(`steps-${taskId}`);
+                if (currentStepsDiv) currentStepsDiv.style.display = 'block';
             } else {
                 stepsDiv.style.display = 'none';
             }
@@ -190,9 +249,10 @@
             try {
                 const res = await fetch(`${API_BASE}/tasks/${taskId}/steps`);
                 const data = await res.json();
+                const steps = data.steps || [];
                 const container = document.getElementById(`steps-list-${taskId}`);
-                
-                container.innerHTML = data.steps.map(step => `
+                if (!container) return;
+                container.innerHTML = steps.length ? steps.map(step => `
                     <div class="step ${step.is_completed ? 'completed' : ''}">
                         <div class="step-checkbox ${step.is_completed ? 'completed' : ''}" onclick="completeStep('${taskId}', '${step.id}')">
                             ${step.is_completed ? '✓' : ''}
@@ -202,7 +262,7 @@
                             <div class="step-weight">وزن: ${step.weight}%</div>
                         </div>
                     </div>
-                `).join('');
+                `).join('') : '<div class="empty-state compact">لا توجد خطوات لهذه المهمة</div>';
             } catch (e) {
                 console.error(e);
             }
@@ -233,6 +293,21 @@
             const dueDate = document.getElementById('dueDate').value;
             const description = document.getElementById('description').value;
             const templateId = taskType === 'recurring' ? document.getElementById('templateId').value : null;
+            if (taskType === 'recurring' && !templateId) {
+                alert('❌ اختر القالب أولاً');
+                return;
+            }
+
+            const steps = collectTaskSteps();
+            if (!steps.length) {
+                alert('❌ أضف خطوة واحدة على الأقل (وصف + وزن)');
+                return;
+            }
+            const totalWeight = steps.reduce((sum, s) => sum + s.weight, 0);
+            if (Math.abs(totalWeight - 100) > 0.01) {
+                alert(`❌ مجموع الأوزان يجب أن يكون 100% (حالياً: ${totalWeight}%)`);
+                return;
+            }
             
             try {
                 const res = await fetch(`${API_BASE}/tasks/create`, {
@@ -245,7 +320,8 @@
                         client_id: clientId || null,
                         employee_id: employeeId || null,
                         due_date: dueDate,
-                        description: description
+                        description: description,
+                        steps: steps
                     })
                 });
                 
@@ -253,6 +329,8 @@
                 if (data.status === 'success') {
                     alert('✅ تم إنشاء المهمة بنجاح!');
                     event.target.reset();
+                    updateTemplateSelect();
+                    resetTaskSteps();
                     loadRecurringTasks();
                     loadAdhocTasks();
                 } else {
@@ -309,35 +387,82 @@
                 const res = await fetch(`${API_BASE}/task-templates`);
                 const data = await res.json();
                 const select = document.getElementById('templateId');
-                select.innerHTML = '<option value="">اختر قالس</option>' + 
-                    data.templates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+                const current = select.value;
+                const templates = (data.templates || []).filter(t => t.is_active !== false);
+                loadedTemplates = templates;
+                select.innerHTML = '<option value="">اختر قالب</option>' +
+                    templates.map(t => `<option value="${t.id}">${t.name || t.template_name || 'بدون اسم'}</option>`).join('');
+                if (current && [...select.options].some(o => o.value === current)) select.value = current;
+                showTemplatePreview();
             } catch (e) {
                 console.error(e);
             }
         }
+
+        function showTemplatePreview() {
+            const select = document.getElementById('templateId');
+            const preview = document.getElementById('templatePreview');
+            const template = loadedTemplates.find(t => String(t.id) === select.value);
+
+            if (!template) {
+                preview.hidden = true;
+                preview.innerHTML = '';
+                return;
+            }
+
+            const steps = template.steps || [];
+            preview.hidden = false;
+            preview.innerHTML = `
+                <div class="template-preview-head">
+                    <strong>${template.name || template.template_name || 'بدون اسم'}</strong>
+                    <span>${steps.length} خطوات</span>
+                </div>
+                ${template.description ? `<p>${template.description}</p>` : ''}
+                <div class="muted small">تم نسخ الخطوات أدناه ويمكنك تعديلها قبل الحفظ.</div>
+            `;
+            resetTaskSteps(steps);
+        }
         
         function updateTemplateSelect() {
             const type = document.getElementById('taskType').value;
-            document.getElementById('templateGroup').style.display = type === 'recurring' ? 'block' : 'none';
+            const group = document.getElementById('templateGroup');
+            const templateSelect = document.getElementById('templateId');
+            group.style.display = type === 'recurring' ? 'block' : 'none';
+            templateSelect.required = type === 'recurring';
+            if (type === 'recurring') {
+                loadTemplates();
+            } else {
+                templateSelect.value = '';
+                showTemplatePreview();
+                resetTaskSteps();
+            }
+        }
+
+        async function refreshPageData() {
+            await Promise.all([loadTemplates(), loadClients(), loadEmployees(), loadRecurringTasks(), loadAdhocTasks()]);
         }
         
-        function switchTab(tab) {
+        function switchTab(tab, button) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tab).classList.add('active');
-            event.target.classList.add('active');
+            button.classList.add('active');
             
             if (tab === 'recurring') loadRecurringTasks();
             if (tab === 'adhoc') loadAdhocTasks();
+            if (tab === 'create') {
+                loadTemplates();
+                if (!document.querySelector('#taskStepsContainer .step-form')) resetTaskSteps();
+            }
         }
         
         // التهيئة
         document.addEventListener('DOMContentLoaded', () => {
-            loadRecurringTasks();
-            loadAdhocTasks();
-            loadClients();
-            loadEmployees();
-            loadTemplates();
+            resetTaskSteps();
+            refreshPageData();
+        });
+        window.addEventListener('message', function(ev) {
+            if (ev.data && ev.data.type === 'pm-module-show') refreshPageData();
         });
     </script>
 </body>

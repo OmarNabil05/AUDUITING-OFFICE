@@ -5,7 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>العملاء — نظام تشغيلي المكتب</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
+  <style>
+    .portal-creds { margin-top: var(--space-section, 16px); padding-top: 16px; border-top: 1px solid var(--border, rgba(255,255,255,.08)); }
+    .portal-creds-title { font-size: .95rem; font-weight: 700; margin: 0 0 10px; }
+    .portal-creds-hint { font-size: .8rem; font-weight: 400; color: var(--muted, #9aa4b2); }
+    .actions-cell { white-space: nowrap; }
+    .actions-cell .btn { margin: 2px; }
+    .pwd-mask { letter-spacing: 2px; color: var(--muted, #9aa4b2); }
+  </style>
 </head>
 <body class="module-page glass-scroll">
   <div class="page">
@@ -22,7 +30,8 @@
 
   <div class="status" id="status">جاري التحميل...</div>
   <div class="card">
-    <h2>عميل جديد (PM_Clients)</h2>
+    <h2 id="formTitle">عميل جديد</h2>
+    <input type="hidden" id="editingGuide" value="" />
     <div class="grid">
       <div><label>اسم العميل *</label><input type="text" id="clientName" placeholder="الاسم الكامل" /></div>
       <div><label>رقم البطاقة</label><input type="text" id="cardNumber" placeholder="" /></div>
@@ -33,43 +42,158 @@
       <div><label>العنوان</label><input type="text" id="address" /></div>
       <div><label>مستوى المخاطر</label><input type="number" id="riskScore" value="0" min="0" max="100" /></div>
     </div>
-    <button type="button" class="btn" id="btnSave">حفظ العميل</button>
+    <div class="portal-creds">
+      <h3 class="portal-creds-title">بيانات دخول بورتال العميل <span class="portal-creds-hint" id="portalHint">(اختياري — لتفعيل دخول العميل الخارجي)</span></h3>
+      <div class="grid-2">
+        <div><label>اسم المستخدم</label><input type="text" id="portalUsername" autocomplete="off" placeholder="مثال: client_ahmed" /></div>
+        <div><label>كلمة المرور</label><input type="password" id="portalPassword" autocomplete="new-password" placeholder="6 أحرف على الأقل" /></div>
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn" id="btnSave">حفظ العميل</button>
+      <button type="button" class="btn secondary" id="btnCancelEdit" style="display:none;">إلغاء التعديل</button>
+    </div>
   </div>
   <div class="toolbar">
-    <input type="text" id="search" placeholder="بحث بالاسم أو الرقم الضريبي..." />
-    <button type="button" id="btnSearch">بحث</button>
+    <div class="toolbar-search">
+      <input type="text" id="search" placeholder="بحث بالاسم أو الرقم الضريبي أو اسم المستخدم..." />
+      <button type="button" id="btnSearch">بحث</button>
+    </div>
     <button type="button" id="btnRefresh">تحديث</button>
   </div>
   <div class="card">
     <h2>قائمة العملاء</h2>
-    <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>رقم ضريبي</th><th>الهاتف</th><th>المخاطر</th><th>SLA</th></tr></thead><tbody id="tbody"></tbody></table></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الاسم</th>
+            <th>رقم ضريبي</th>
+            <th>الهاتف</th>
+            <th>اسم المستخدم</th>
+            <th>كلمة المرور</th>
+            <th>المخاطر</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
     <div id="empty" class="empty" style="display:none;">لا توجد بيانات. تحقق من الاتصال وقاعدة PM_Clients.</div>
   </div>
   </div>
   <script>
     (function(){
       var API_BASE = (new URLSearchParams(window.location.search)).get('api_base') || (document.referrer ? document.referrer.split('/').slice(0,3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
+      var clientsCache = [];
+
       function msg(t,ok){var s=document.getElementById('status');s.textContent=t;s.className='status '+(ok===true?'ok':ok===false?'err':'');}
+      function esc(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+      function resetForm(){
+        document.getElementById('editingGuide').value = '';
+        document.getElementById('formTitle').textContent = 'عميل جديد';
+        document.getElementById('btnSave').textContent = 'حفظ العميل';
+        document.getElementById('btnCancelEdit').style.display = 'none';
+        document.getElementById('portalHint').textContent = '(اختياري — لتفعيل دخول العميل الخارجي)';
+        document.getElementById('portalPassword').placeholder = '6 أحرف على الأقل';
+        ['clientName','cardNumber','taxCode','phone','mobile','email','address','portalUsername','portalPassword'].forEach(function(id){
+          document.getElementById(id).value = '';
+        });
+        document.getElementById('riskScore').value = '0';
+      }
+
       function loadList(){
         var q=document.getElementById('search').value.trim();
         var url = API_BASE + '/api/pm/clients' + (q ? '?search=' + encodeURIComponent(q) : '');
         fetch(url).then(function(r){return r.json();})
           .then(function(d){
-            var list = d.clients || [];
+            clientsCache = d.clients || [];
             var tbody = document.getElementById('tbody');
             tbody.innerHTML = '';
-            list.forEach(function(c){
-              tbody.innerHTML += '<tr><td>' + (c.ClientName||'—') + '</td><td>' + (c.TaxCode||'—') + '</td><td>' + (c.Phone||c.Mobile||'—') + '</td><td>' + (c.RiskScore||0) + '</td><td>' + (c.SLA_Days||'—') + '</td></tr>';
+            clientsCache.forEach(function(c){
+              var uname = c.PortalUsername || '—';
+              var pwdCell = c.HasPortalPassword
+                ? '<span class="pwd-mask" title="كلمة المرور محفوظة بشكل مشفّر">••••••</span>'
+                : '—';
+              tbody.innerHTML +=
+                '<tr>' +
+                  '<td>' + esc(c.ClientName||'—') + '</td>' +
+                  '<td>' + esc(c.TaxCode||'—') + '</td>' +
+                  '<td>' + esc(c.Phone||c.Mobile||'—') + '</td>' +
+                  '<td>' + esc(uname) + '</td>' +
+                  '<td>' + pwdCell + '</td>' +
+                  '<td>' + (c.RiskScore||0) + '</td>' +
+                  '<td class="actions-cell">' +
+                    '<button type="button" class="btn secondary btn-sm" data-edit="' + esc(c.CardGuide) + '">تعديل</button> ' +
+                    '<button type="button" class="btn secondary btn-sm" data-del="' + esc(c.CardGuide) + '">مسح</button>' +
+                  '</td>' +
+                '</tr>';
             });
-            document.getElementById('empty').style.display = list.length ? 'none' : 'block';
-            msg('تم تحميل ' + list.length + ' عميل', true);
+            document.getElementById('empty').style.display = clientsCache.length ? 'none' : 'block';
+            msg('تم تحميل ' + clientsCache.length + ' عميل', true);
           })
           .catch(function(e){ msg('خطأ: ' + e.message, false); document.getElementById('empty').style.display = 'block'; document.getElementById('tbody').innerHTML = ''; });
       }
+
+      function startEdit(guide){
+        var c = clientsCache.find(function(x){ return x.CardGuide === guide; });
+        if (!c) { msg('العميل غير موجود في القائمة', false); return; }
+        document.getElementById('editingGuide').value = c.CardGuide;
+        document.getElementById('formTitle').textContent = 'تعديل العميل';
+        document.getElementById('btnSave').textContent = 'حفظ التعديلات';
+        document.getElementById('btnCancelEdit').style.display = '';
+        document.getElementById('portalHint').textContent = '(اترك كلمة المرور فارغة للإبقاء على الحالية)';
+        document.getElementById('portalPassword').placeholder = 'اتركها فارغة إن لم ترد التغيير';
+        document.getElementById('clientName').value = c.ClientName || '';
+        document.getElementById('cardNumber').value = c.CardNumber || '';
+        document.getElementById('taxCode').value = c.TaxCode || '';
+        document.getElementById('phone').value = c.Phone || '';
+        document.getElementById('mobile').value = c.Mobile || '';
+        document.getElementById('email').value = c.Email || '';
+        document.getElementById('address').value = c.Address || '';
+        document.getElementById('riskScore').value = c.RiskScore || 0;
+        document.getElementById('portalUsername').value = c.PortalUsername || '';
+        document.getElementById('portalPassword').value = '';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function deleteClient(guide){
+        var c = clientsCache.find(function(x){ return x.CardGuide === guide; });
+        var label = c ? c.ClientName : guide;
+        if (!confirm('هل تريد مسح العميل «' + label + '»؟\nسيتم حذف بيانات دخول البورتال المرتبطة أيضاً.')) return;
+        msg('جاري المسح...', true);
+        fetch(API_BASE + '/api/pm/clients/' + encodeURIComponent(guide), { method: 'DELETE' })
+          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail||r.status); }); return r.json(); })
+          .then(function(){
+            msg('تم مسح العميل', true);
+            if (document.getElementById('editingGuide').value === guide) resetForm();
+            loadList();
+          })
+          .catch(function(e){ msg('خطأ: ' + e.message, false); });
+      }
+
+      document.getElementById('tbody').addEventListener('click', function(ev){
+        var t = ev.target;
+        if (t.dataset && t.dataset.edit) startEdit(t.dataset.edit);
+        if (t.dataset && t.dataset.del) deleteClient(t.dataset.del);
+      });
+
+      document.getElementById('btnCancelEdit').onclick = function(){ resetForm(); msg('تم إلغاء التعديل', true); };
+
       document.getElementById('btnSave').onclick = function(){
         var name = document.getElementById('clientName').value.trim();
         if (!name) { msg('اسم العميل مطلوب', false); return; }
-        msg('جاري الحفظ...', true);
+        var editing = document.getElementById('editingGuide').value;
+        var pUser = document.getElementById('portalUsername').value.trim();
+        var pPass = document.getElementById('portalPassword').value;
+
+        if (!editing) {
+          if ((pUser && !pPass) || (!pUser && pPass)) { msg('لدخول البورتال أدخل اسم المستخدم وكلمة المرور معاً', false); return; }
+        }
+        if (pPass && pPass.length < 6) { msg('كلمة مرور البورتال يجب أن تكون 6 أحرف على الأقل', false); return; }
+
+        msg(editing ? 'جاري حفظ التعديلات...' : 'جاري الحفظ...', true);
         var body = {
           ClientName: name,
           CardNumber: document.getElementById('cardNumber').value.trim() || null,
@@ -78,13 +202,32 @@
           Mobile: document.getElementById('mobile').value.trim() || null,
           Email: document.getElementById('email').value.trim() || null,
           Address: document.getElementById('address').value.trim() || null,
-          RiskScore: parseInt(document.getElementById('riskScore').value, 10) || 0
+          RiskScore: parseInt(document.getElementById('riskScore').value, 10) || 0,
+          PortalUsername: pUser || null,
+          PortalPassword: pPass || null
         };
-        fetch(API_BASE + '/api/pm/clients', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+
+        var url = API_BASE + '/api/pm/clients';
+        var method = 'POST';
+        if (editing) {
+          url += '/' + encodeURIComponent(editing);
+          method = 'PATCH';
+          // عند التعديل: لا ترسل كلمة مرور فارغة (اترك الحالية)
+          if (!pPass) body.PortalPassword = null;
+          if (!pUser) body.PortalUsername = null;
+        }
+
+        fetch(url, {method: method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
           .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail||r.status); }); return r.json(); })
-          .then(function(d){ msg('تم حفظ العميل بنجاح', true); document.getElementById('clientName').value = ''; loadList(); })
+          .then(function(d){
+            var extra = d.portal ? (' — دخول البورتال: ' + d.portal.username) : '';
+            msg((editing ? 'تم حفظ التعديلات' : 'تم حفظ العميل بنجاح') + extra, true);
+            resetForm();
+            loadList();
+          })
           .catch(function(e){ msg('خطأ: ' + e.message, false); });
       };
+
       document.getElementById('btnSearch').onclick = loadList;
       document.getElementById('btnRefresh').onclick = function(){ document.getElementById('search').value = ''; loadList(); };
       loadList();

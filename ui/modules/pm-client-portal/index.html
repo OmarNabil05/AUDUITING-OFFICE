@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>بورتال العملاء — مساحة العميل والوسيط</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
 </head>
 <body class="module-page glass-scroll">
   <div class="page">
@@ -26,24 +26,6 @@
     </header>
 
     <div class="status" id="statusBox">جاهز.</div>
-
-    <details class="card access-settings">
-      <summary>إعدادات الوصول</summary>
-      <div class="grid-2">
-        <div class="field">
-          <label for="apiBase">API Base</label>
-          <input id="apiBase" placeholder="http://127.0.0.1:3333" />
-        </div>
-        <div class="field">
-          <label for="clientId">Client ID</label>
-          <input id="clientId" type="number" min="1" />
-        </div>
-        <div class="field">
-          <label for="userId">User ID</label>
-          <input id="userId" type="number" min="1" />
-        </div>
-      </div>
-    </details>
 
     <div class="stats-grid">
       <div class="stat-card"><h3>إجمالي الطلبات</h3><div class="number" id="totalRequests">0</div></div>
@@ -95,7 +77,24 @@
           <div>
             <div class="dropzone">
               <strong class="block text-text mb-2">اسحب الملفات أو اخترها</strong>
-              <small class="block text-muted mb-3">سيتم رفع الملف إلى مجلد عام داخل النظام وإرجاع رابط مباشر يمكن إرفاقه بالطلب أو التقرير.</small>
+              <small class="block text-muted mb-3">أدخل اسم المستند ونوعه ثم ارفع الملف ليظهر في أرشيف المكتب.</small>
+              <div class="field" style="margin-bottom:10px;text-align:right;">
+                <label for="uploadDocName">اسم المستند *</label>
+                <input type="text" id="uploadDocName" placeholder="مثال: عقد الشركة / إقرار ضريبي 2024" required />
+              </div>
+              <div class="field" style="margin-bottom:10px;text-align:right;">
+                <label for="uploadDocType">نوع المستند *</label>
+                <select id="uploadDocType">
+                  <option value="">— اختر النوع —</option>
+                  <option value="إقرار ضريبي">إقرار ضريبي</option>
+                  <option value="عقد">عقد</option>
+                  <option value="صورة مستند">صورة مستند</option>
+                  <option value="تقرير">تقرير</option>
+                  <option value="خطاب">خطاب</option>
+                  <option value="فاتورة">فاتورة</option>
+                  <option value="أخرى">أخرى</option>
+                </select>
+              </div>
               <input type="file" id="uploadInput" accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.ppt,.pptx,.txt" multiple />
               <button class="btn stack-top-lg" id="uploadBtn" type="button">رفع الملفات</button>
             </div>
@@ -182,45 +181,7 @@
             <button class="btn secondary btn-sm" type="button" id="refreshNotificationsBtn">تحديث الرسائل</button>
           </div>
         </div>
-        <div class="grid-2 stack-top-lg">
-          <div>
-            <h3 class="card-section-title">إنشاء بيانات دخول للعميل</h3>
-            <form id="clientAccessForm" class="grid-2">
-              <div class="field">
-                <label for="accessFullName">اسم العميل</label>
-                <input id="accessFullName" placeholder="الاسم الكامل" required />
-              </div>
-              <div class="field">
-                <label for="accessUsername">اسم المستخدم</label>
-                <input id="accessUsername" placeholder="username" required />
-              </div>
-              <div class="field">
-                <label for="accessEmail">البريد الإلكتروني</label>
-                <input id="accessEmail" type="email" placeholder="name@example.com" />
-              </div>
-              <div class="field">
-                <label for="accessPhone">رقم الهاتف</label>
-                <input id="accessPhone" placeholder="05xxxxxxxx" />
-              </div>
-              <div class="field field-span">
-                <label for="accessPassword">كلمة مرور مؤقتة (اختياري)</label>
-                <input id="accessPassword" placeholder="لو تُركت فارغة سيتم توليد كلمة مرور تلقائيًا" />
-              </div>
-              <div class="field field-span">
-                <button class="btn" type="submit">إنشاء حساب العميل</button>
-              </div>
-            </form>
-            <div class="status stack-top" id="clientAccessStatus">استخدم هذه الأداة لإنشاء يوزر وباسورد وإرسالها للعميل.</div>
-          </div>
-          <div>
-            <h3 class="card-section-title">نص جاهز للإرسال للعميل</h3>
-            <textarea id="shareMessageBox" class="textarea-tall" readonly>سيظهر هنا النص الجاهز بعد إنشاء الحساب.</textarea>
-            <div class="inline-actions">
-              <button class="btn secondary" id="copyShareMsgBtn" type="button">نسخ النص</button>
-            </div>
-          </div>
-        </div>
-        <div class="list stack-top-lg" id="notificationsList"></div>
+        <div class="list" id="notificationsList"></div>
       </div>
     </div>
 
@@ -262,12 +223,6 @@
     const recentRequests = document.getElementById('recentRequests');
     const recentNotifications = document.getElementById('recentNotifications');
     const workflowTimeline = document.getElementById('workflowTimeline');
-    const clientAccessStatus = document.getElementById('clientAccessStatus');
-    const shareMessageBox = document.getElementById('shareMessageBox');
-
-    document.getElementById('apiBase').value = API_BASE;
-    document.getElementById('clientId').value = CLIENT_ID;
-    document.getElementById('userId').value = CLIENT_USER_ID;
 
     function setStatus(message, kind) {
       statusBox.textContent = message;
@@ -330,32 +285,8 @@
       renderAllLists(query);
     });
 
-    document.getElementById('apiBase').addEventListener('change', () => {
-      localStorage.setItem('pm_api_base', document.getElementById('apiBase').value.trim());
-      setStatus('تم تحديث رابط الـ API.', 'ok');
-    });
-    document.getElementById('clientId').addEventListener('change', () => {
-      localStorage.setItem('pm_client_id', document.getElementById('clientId').value);
-      refreshAll();
-    });
-    document.getElementById('userId').addEventListener('change', () => {
-      localStorage.setItem('pm_client_user_id', document.getElementById('userId').value);
-      loadNotifications();
-    });
-
     document.getElementById('uploadBtn').addEventListener('click', uploadSelectedFiles);
     document.getElementById('requestForm').addEventListener('submit', submitRequest);
-    document.getElementById('clientAccessForm').addEventListener('submit', createClientAccess);
-    document.getElementById('copyShareMsgBtn').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(shareMessageBox.value || '');
-        clientAccessStatus.textContent = 'تم نسخ الرسالة.';
-        clientAccessStatus.className = 'status ok';
-      } catch (error) {
-        clientAccessStatus.textContent = 'تعذر النسخ التلقائي. انسخ الرسالة يدويًا.';
-        clientAccessStatus.className = 'status err';
-      }
-    });
 
     function renderMetricCounts(stats) {
       document.getElementById('totalRequests').textContent = stats.total_requests ?? 0;
@@ -373,8 +304,8 @@
       uploadPreviewList.innerHTML = appState.uploads.map(file => `
         <div class="preview-item">
           <div class="preview-meta">
-            <strong>${safeText(file.file_name)}</strong>
-            <small>${safeText(file.file_url)}</small>
+            <strong>${safeText(file.document_name || file.file_name)}</strong>
+            <small>${safeText(file.document_type || '')}${file.document_type ? ' · ' : ''}${safeText(file.file_url)}</small>
           </div>
           <span class="badge good">${Math.round((file.file_size || 0) / 1024)} KB</span>
         </div>
@@ -584,6 +515,16 @@
     async function uploadSelectedFiles() {
       const input = document.getElementById('uploadInput');
       const files = Array.from(input.files || []);
+      const docName = (document.getElementById('uploadDocName').value || '').trim();
+      const docType = (document.getElementById('uploadDocType').value || '').trim();
+      if (!docName) {
+        uploadStatus.textContent = 'اسم المستند مطلوب.';
+        return;
+      }
+      if (!docType) {
+        uploadStatus.textContent = 'اختر نوع المستند.';
+        return;
+      }
       if (!files.length) {
         uploadStatus.textContent = 'اختر ملفًا أولًا.';
         return;
@@ -594,7 +535,9 @@
         for (const file of files) {
           const formData = new FormData();
           formData.append('file', file);
-          const response = await fetch(`${API_BASE}/api/client-portal/uploads`, {
+          formData.append('document_name', files.length > 1 ? `${docName} — ${file.name}` : docName);
+          formData.append('document_type', docType);
+          const response = await fetch(`${API_BASE}/api/client-portal/uploads?client_id=${encodeURIComponent(CLIENT_ID)}`, {
             method: 'POST',
             body: formData
           });
@@ -605,7 +548,7 @@
           appState.uploads.unshift(data);
         }
         renderUploads();
-        uploadStatus.textContent = 'تم رفع الملفات بنجاح.';
+        uploadStatus.textContent = 'تم رفع الملفات وإرسالها للمكتب.';
         input.value = '';
       } catch (error) {
         console.error(error);
@@ -637,7 +580,7 @@
           attachmentName = attachmentInput.files[0].name;
           const formData = new FormData();
           formData.append('file', attachmentInput.files[0]);
-          const uploadResponse = await fetch(`${API_BASE}/api/client-portal/uploads`, { method: 'POST', body: formData });
+          const uploadResponse = await fetch(`${API_BASE}/api/client-portal/uploads?client_id=${encodeURIComponent(CLIENT_ID)}`, { method: 'POST', body: formData });
           const uploadData = await uploadResponse.json();
           if (uploadData.status !== 'success') {
             throw new Error(uploadData.detail || 'Attachment upload failed');
@@ -675,43 +618,6 @@
       } catch (error) {
         console.error(error);
         setStatus('تعذر إرسال الطلب.', 'err');
-      }
-    }
-
-    async function createClientAccess(event) {
-      event.preventDefault();
-      clientAccessStatus.textContent = 'جاري إنشاء حساب العميل...';
-      clientAccessStatus.className = 'status';
-
-      try {
-        const payload = {
-          client_id: Number(document.getElementById('clientId').value || CLIENT_ID),
-          full_name: document.getElementById('accessFullName').value.trim(),
-          username: document.getElementById('accessUsername').value.trim(),
-          email: document.getElementById('accessEmail').value.trim() || null,
-          phone: document.getElementById('accessPhone').value.trim() || null,
-          temporary_password: document.getElementById('accessPassword').value.trim() || null
-        };
-
-        const response = await fetch(`${API_BASE}/api/client-portal/users/create-access`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await response.json();
-        if (data.status !== 'success') {
-          throw new Error(data.detail || 'Failed to create client access');
-        }
-
-        shareMessageBox.value = data.message_template || '';
-        document.getElementById('clientAccessForm').reset();
-        clientAccessStatus.textContent = `تم إنشاء الحساب بنجاح. User ID: ${data.user_id}`;
-        clientAccessStatus.className = 'status ok';
-        await loadStats();
-      } catch (error) {
-        console.error(error);
-        clientAccessStatus.textContent = 'تعذر إنشاء الحساب. تأكد من عدم تكرار اسم المستخدم أو البريد.';
-        clientAccessStatus.className = 'status err';
       }
     }
 

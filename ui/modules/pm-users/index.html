@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>المستخدمون والصلاحيات — نظام تشغيلي المكتب</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
 </head>
 <body class="module-page glass-scroll">
   <div class="page">
@@ -29,7 +29,7 @@
     </div>
 
     <!-- تبويب المستخدمون -->
-    <div id="panel-users" class="tab-panel active">
+    <div id="panel-users" class="tab-content active">
       <div class="card">
         <h2>إنشاء مستخدم جديد</h2>
         <div class="grid">
@@ -56,7 +56,7 @@
     </div>
 
     <!-- تبويب الأدوار -->
-    <div id="panel-roles" class="tab-panel">
+    <div id="panel-roles" class="tab-content">
       <div class="card">
         <h2>إنشاء دور جديد</h2>
         <div class="grid">
@@ -75,7 +75,7 @@
     </div>
 
     <!-- تبويب الصلاحيات -->
-    <div id="panel-permissions" class="tab-panel">
+    <div id="panel-permissions" class="tab-content">
       <div class="card">
         <h2>تعيين صلاحية لدور</h2>
         <p style="color:var(--muted); margin-bottom:12px;">مرجع TBL013 — مجموعات المستخدمين في إكسترا</p>
@@ -145,7 +145,7 @@
       document.querySelectorAll('.tab').forEach(function(tab){
         tab.addEventListener('click', function(){
           document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
-          document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+          document.querySelectorAll('.tab-content').forEach(function(p){ p.classList.remove('active'); });
           tab.classList.add('active');
           var pid = 'panel-' + tab.getAttribute('data-tab');
           document.getElementById(pid).classList.add('active');

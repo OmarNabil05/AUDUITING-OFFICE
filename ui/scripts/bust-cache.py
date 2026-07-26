@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 
 UI_DIR = Path(r"D:\AUDUITING OFFICE\ui")
-BUILD = "20260720f"
+BUILD = "20260725a"
 
 for path in UI_DIR.rglob("*.html"):
     text = path.read_text(encoding="utf-8")

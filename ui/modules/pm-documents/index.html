@@ -5,7 +5,7 @@
   <title>المستندات والأرشيف — نظام تشغيلي المكتب</title>
   
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260720f" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
 </head>
 <body class="module-page glass-scroll">
 <div class="page">
@@ -23,7 +23,7 @@
   <div class="status" id="status">جاري التحميل...</div>
 
   <div class="info-box">
-    📎 يُخزَّن هنا رابط المستند من Google Drive أو أي مشاركة سحابية. الموظف يشارك رابط الصورة أو الملف وتُربط بالعميل أو المأمورية أو المهمة.
+    📎 يمكنك رفع ملف مباشرة أو لصق رابط Google Drive. المستند يُربط بالعميل ويظهر في الأرشيف.
   </div>
 
   <div class="card">
@@ -40,7 +40,8 @@
         <option value="أخرى">أخرى</option>
       </select></div>
       <div><label>العميل</label><select id="clientGuide"><option value="">— اختر —</option></select></div>
-      <div><label>رابط Drive / URL</label><input type="url" id="driveLink" placeholder="https://drive.google.com/..." /></div>
+      <div><label>رفع ملف</label><input type="file" id="docFile" accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.ppt,.pptx,.txt" /></div>
+      <div><label>رابط Drive / URL (اختياري)</label><input type="url" id="driveLink" placeholder="https://drive.google.com/..." /></div>
       <div><label>رُفع بواسطة</label><input type="text" id="uploadedBy" placeholder="اسم الموظف" /></div>
     </div>
     <button type="button" class="btn" id="btnSave">حفظ المستند</button>
@@ -116,17 +117,43 @@
     document.getElementById('btnSave').onclick=function(){
       var name=document.getElementById('docName').value.trim();
       if(!name){msg('اسم المستند مطلوب',false);return;}
+      var fileInput=document.getElementById('docFile');
+      var file=fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+      var drive=document.getElementById('driveLink').value.trim();
+      if(!file && !drive){msg('ارفع ملفاً أو أدخل رابط Drive',false);return;}
       msg('جاري الحفظ...',true);
+
+      function clearForm(){
+        ['docName','driveLink','uploadedBy'].forEach(id=>document.getElementById(id).value='');
+        document.getElementById('clientGuide').value='';
+        fileInput.value='';
+      }
+
+      if(file){
+        var fd=new FormData();
+        fd.append('file', file);
+        fd.append('DocumentName', name);
+        fd.append('DocumentType', document.getElementById('docType').value||'');
+        fd.append('ClientGuide', document.getElementById('clientGuide').value||'');
+        fd.append('UploadedBy', document.getElementById('uploadedBy').value.trim()||'');
+        if(drive) fd.append('DriveWebLink', drive);
+        fetch(API+'/api/pm/documents/upload',{method:'POST',body:fd})
+          .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
+          .then(()=>{msg('تم حفظ المستند مع الملف',true);clearForm();loadList();})
+          .catch(e=>msg('خطأ: '+e.message,false));
+        return;
+      }
+
       var body={
         DocumentName:name,
         DocumentType:document.getElementById('docType').value||null,
         ClientGuide:document.getElementById('clientGuide').value||null,
-        DriveWebLink:document.getElementById('driveLink').value.trim()||null,
+        DriveWebLink:drive||null,
         UploadedBy:document.getElementById('uploadedBy').value.trim()||null
       };
       fetch(API+'/api/pm/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
         .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
-        .then(()=>{msg('تم حفظ المستند',true);loadList();['docName','driveLink','uploadedBy'].forEach(id=>document.getElementById(id).value='');document.getElementById('clientGuide').value='';})
+        .then(()=>{msg('تم حفظ المستند',true);clearForm();loadList();})
         .catch(e=>msg('خطأ: '+e.message,false));
     };
 

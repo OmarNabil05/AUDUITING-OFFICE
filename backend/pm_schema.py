@@ -405,6 +405,7 @@ CREATE TABLE client_users (
     phone NVARCHAR(20) NULL,
     role NVARCHAR(50) DEFAULT 'client',
     is_active BIT DEFAULT 1,
+    pm_client_guide NVARCHAR(50) NULL,
     created_at DATETIME DEFAULT GETDATE(),
     updated_at DATETIME DEFAULT GETDATE(),
     last_login DATETIME NULL,
@@ -698,6 +699,11 @@ ALTER TABLE PM_ClientRequests ADD CreatedAt DATETIME NULL
 IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_TaskSteps')
 AND COL_LENGTH('PM_TaskSteps', 'CompletedAt') IS NULL
 ALTER TABLE PM_TaskSteps ADD CompletedAt DATETIME NULL
+"""),
+    ("client_users.pm_client_guide", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'client_users')
+AND COL_LENGTH('client_users', 'pm_client_guide') IS NULL
+ALTER TABLE client_users ADD pm_client_guide NVARCHAR(50) NULL
 """),
 ]
 

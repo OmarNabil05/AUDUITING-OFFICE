@@ -1,12 +1,13 @@
 """
 APIs Practice Management — العملاء، المهام، المأموريات، المستندات، GPS، المستخدمون والصلاحيات
 """
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
 import uuid
 import hashlib
+from pathlib import Path
 
 router = APIRouter(prefix="/api/pm", tags=["Practice Management"])
 
@@ -16,6 +17,22 @@ _get_connection = None
 def init_db(get_conn_fn):
     global _get_connection
     _get_connection = get_conn_fn
+
+def parse_sql_datetime(value: Optional[str], field_name: str = "date"):
+    """Parse ISO/HTML date strings into datetime for typed ODBC binding."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return value
+    s = str(value).strip()
+    try:
+        if "T" in s:
+            return datetime.fromisoformat(s.replace("Z", ""))
+        if " " in s:
+            return datetime.fromisoformat(s)
+        return datetime.strptime(s[:10], "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid {field_name} format: {value}")
 
 # === Models ===
 class ClientCreate(BaseModel):
@@ -28,6 +45,9 @@ class ClientCreate(BaseModel):
     Address: Optional[str] = None
     RiskScore: int = 0
     SLA_Days: int = 7
+    # بيانات دخول بورتال العميل (اختيارية) — تُنشئ حساب دخول مرتبط بالعميل
+    PortalUsername: Optional[str] = None
+    PortalPassword: Optional[str] = None
 
 class TaskCreate(BaseModel):
     ClientGuide: Optional[str] = None
@@ -91,6 +111,35 @@ def create_cost_center(c: CostCenterCreate):
         conn.close()
 
 # === Clients ===
+def _client_row_dict(r):
+    """Map client SELECT row (with optional portal join) to API dict. Never returns password."""
+    return {
+        "CardGuide": str(r[0]),
+        "ClientName": r[1],
+        "CardNumber": r[2],
+        "TaxCode": r[3],
+        "Phone": r[4],
+        "Mobile": r[5],
+        "Email": r[6],
+        "Address": r[7],
+        "RiskScore": r[8],
+        "SLA_Days": r[9],
+        "CreatedAt": r[10].isoformat() if r[10] else None,
+        "PortalUsername": r[11],
+        "HasPortalPassword": bool(r[12]),
+        "PortalClientId": int(r[13]) if r[13] is not None else None,
+        "PortalUserId": int(r[14]) if r[14] is not None else None,
+    }
+
+_CLIENTS_SELECT = """
+    SELECT c.CardGuide, c.ClientName, c.CardNumber, c.TaxCode, c.Phone, c.Mobile,
+           c.Email, c.Address, c.RiskScore, c.SLA_Days, c.CreatedAt,
+           cu.username, CASE WHEN cu.password_hash IS NOT NULL AND cu.password_hash <> '' THEN 1 ELSE 0 END,
+           cu.client_id, cu.id
+    FROM PM_Clients c
+    LEFT JOIN client_users cu ON cu.pm_client_guide = CONVERT(NVARCHAR(50), c.CardGuide)
+"""
+
 @router.get("/clients")
 def get_clients(search: Optional[str] = None):
     conn = _get_connection()
@@ -99,15 +148,14 @@ def get_clients(search: Optional[str] = None):
     try:
         cur = conn.cursor()
         if search:
-            cur.execute("""
-                SELECT CardGuide, ClientName, CardNumber, TaxCode, Phone, Mobile, RiskScore, SLA_Days, CreatedAt
-                FROM PM_Clients WHERE ClientName LIKE ? OR CardNumber LIKE ? OR TaxCode LIKE ?
-                ORDER BY ClientName
-            """, (f"%{search}%", f"%{search}%", f"%{search}%"))
+            cur.execute(_CLIENTS_SELECT + """
+                WHERE c.ClientName LIKE ? OR c.CardNumber LIKE ? OR c.TaxCode LIKE ? OR cu.username LIKE ?
+                ORDER BY c.ClientName
+            """, (f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%"))
         else:
-            cur.execute("SELECT CardGuide, ClientName, CardNumber, TaxCode, Phone, Mobile, RiskScore, SLA_Days, CreatedAt FROM PM_Clients ORDER BY ClientName")
+            cur.execute(_CLIENTS_SELECT + " ORDER BY c.ClientName")
         rows = cur.fetchall()
-        return {"clients": [{"CardGuide": str(r[0]), "ClientName": r[1], "CardNumber": r[2], "TaxCode": r[3], "Phone": r[4], "Mobile": r[5], "RiskScore": r[6], "SLA_Days": r[7], "CreatedAt": r[8].isoformat() if r[8] else None} for r in rows]}
+        return {"clients": [_client_row_dict(r) for r in rows]}
     except Exception as e:
         return {"clients": [], "error": str(e)}
     finally:
@@ -120,13 +168,193 @@ def create_client(c: ClientCreate):
         raise HTTPException(500, "فشل الاتصال")
     try:
         cur = conn.cursor()
+
+        # التحقق من بيانات دخول البورتال قبل إنشاء العميل (لتفادي إنشاء عميل بدون حساب)
+        portal_username = (c.PortalUsername or "").strip()
+        portal_password = c.PortalPassword or ""
+        wants_portal = bool(portal_username or portal_password)
+        if wants_portal:
+            if not portal_username or not portal_password:
+                raise HTTPException(400, "اسم المستخدم وكلمة المرور مطلوبان لإنشاء دخول البورتال")
+            if len(portal_password) < 6:
+                raise HTTPException(400, "كلمة المرور يجب أن تكون 6 أحرف على الأقل")
+            # كل الاستعلامات معلمة (?) لحماية كاملة من حقن SQL
+            cur.execute("SELECT COUNT(*) FROM client_users WHERE username = ?", (portal_username,))
+            if cur.fetchone()[0] > 0:
+                raise HTTPException(400, "اسم المستخدم مستخدم بالفعل، اختر اسماً آخر")
+
         g = str(uuid.uuid4())
         cur.execute("""
             INSERT INTO PM_Clients (CardGuide, ClientName, CardNumber, TaxCode, Phone, Mobile, Email, Address, RiskScore, SLA_Days)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (g, c.ClientName, c.CardNumber, c.TaxCode, c.Phone, c.Mobile, c.Email, c.Address, c.RiskScore, c.SLA_Days))
+
+        portal = None
+        if wants_portal:
+            # إنشاء حساب دخول للبورتال مرتبط بالعميل عبر CardGuide
+            pwd_hash = _hash_password(portal_password)
+            cur.execute("""
+                INSERT INTO client_users
+                (client_id, username, email, password_hash, full_name, phone, role, is_active, pm_client_guide, created_at, updated_at)
+                VALUES (0, ?, ?, ?, ?, ?, 'client', 1, ?, GETDATE(), GETDATE())
+            """, (portal_username, c.Email, pwd_hash, c.ClientName, c.Mobile or c.Phone, g))
+            cur.execute("SELECT @@IDENTITY")
+            uid = int(cur.fetchone()[0])
+            # ربط client_id برقم المستخدم نفسه ليكون مفتاح البورتال ثابتاً لكل عميل
+            cur.execute("UPDATE client_users SET client_id = ? WHERE id = ?", (uid, uid))
+            portal = {"client_user_id": uid, "client_id": uid, "username": portal_username}
+
         conn.commit()
-        return {"CardGuide": g, "ClientName": c.ClientName}
+        result = {"CardGuide": g, "ClientName": c.ClientName}
+        if portal:
+            result["portal"] = portal
+        return result
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(500, str(e))
+    finally:
+        conn.close()
+
+
+class ClientUpdate(BaseModel):
+    ClientName: Optional[str] = None
+    CardNumber: Optional[str] = None
+    TaxCode: Optional[str] = None
+    Phone: Optional[str] = None
+    Mobile: Optional[str] = None
+    Email: Optional[str] = None
+    Address: Optional[str] = None
+    RiskScore: Optional[int] = None
+    SLA_Days: Optional[int] = None
+    PortalUsername: Optional[str] = None
+    PortalPassword: Optional[str] = None  # فقط عند التغيير — فارغ = اترك كما هي
+
+
+@router.patch("/clients/{card_guide}")
+def update_client(card_guide: str, c: ClientUpdate):
+    """تعديل بيانات العميل وبيانات دخول البورتال (كلمة المرور تُحدَّث فقط إذا أُرسلت)."""
+    conn = _get_connection()
+    if not conn:
+        raise HTTPException(500, "فشل الاتصال")
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT CardGuide, ClientName, Email, Phone, Mobile FROM PM_Clients WHERE CardGuide = ?", (card_guide,))
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(404, "العميل غير موجود")
+
+        name = c.ClientName if c.ClientName is not None else row[1]
+        email = c.Email if c.Email is not None else row[2]
+        phone = c.Phone if c.Phone is not None else row[3]
+        mobile = c.Mobile if c.Mobile is not None else row[4]
+
+        cur.execute("""
+            UPDATE PM_Clients SET
+                ClientName = COALESCE(?, ClientName),
+                CardNumber = COALESCE(?, CardNumber),
+                TaxCode = COALESCE(?, TaxCode),
+                Phone = COALESCE(?, Phone),
+                Mobile = COALESCE(?, Mobile),
+                Email = COALESCE(?, Email),
+                Address = COALESCE(?, Address),
+                RiskScore = COALESCE(?, RiskScore),
+                SLA_Days = COALESCE(?, SLA_Days),
+                UpdatedAt = GETDATE()
+            WHERE CardGuide = ?
+        """, (
+            c.ClientName, c.CardNumber, c.TaxCode, c.Phone, c.Mobile,
+            c.Email, c.Address, c.RiskScore, c.SLA_Days, card_guide,
+        ))
+
+        portal_username = (c.PortalUsername or "").strip() if c.PortalUsername is not None else None
+        portal_password = c.PortalPassword if c.PortalPassword is not None else None
+
+        cur.execute(
+            "SELECT id, username FROM client_users WHERE pm_client_guide = ?",
+            (card_guide,),
+        )
+        existing = cur.fetchone()
+
+        if portal_username is not None or (portal_password is not None and portal_password != ""):
+            if existing:
+                new_user = portal_username if portal_username is not None else existing[1]
+                if portal_username is not None and portal_username != existing[1]:
+                    cur.execute(
+                        "SELECT COUNT(*) FROM client_users WHERE username = ? AND id <> ?",
+                        (new_user, existing[0]),
+                    )
+                    if cur.fetchone()[0] > 0:
+                        raise HTTPException(400, "اسم المستخدم مستخدم بالفعل")
+                if portal_password is not None and portal_password != "":
+                    if len(portal_password) < 6:
+                        raise HTTPException(400, "كلمة المرور يجب أن تكون 6 أحرف على الأقل")
+                    cur.execute(
+                        """
+                        UPDATE client_users
+                        SET username = ?, password_hash = ?, email = ?, full_name = ?, phone = ?, updated_at = GETDATE()
+                        WHERE id = ?
+                        """,
+                        (new_user, _hash_password(portal_password), email, name, mobile or phone, existing[0]),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        UPDATE client_users
+                        SET username = ?, email = ?, full_name = ?, phone = ?, updated_at = GETDATE()
+                        WHERE id = ?
+                        """,
+                        (new_user, email, name, mobile or phone, existing[0]),
+                    )
+            else:
+                if not portal_username or not portal_password:
+                    raise HTTPException(400, "لإنشاء دخول جديد أدخل اسم المستخدم وكلمة المرور معاً")
+                if len(portal_password) < 6:
+                    raise HTTPException(400, "كلمة المرور يجب أن تكون 6 أحرف على الأقل")
+                cur.execute("SELECT COUNT(*) FROM client_users WHERE username = ?", (portal_username,))
+                if cur.fetchone()[0] > 0:
+                    raise HTTPException(400, "اسم المستخدم مستخدم بالفعل")
+                cur.execute("""
+                    INSERT INTO client_users
+                    (client_id, username, email, password_hash, full_name, phone, role, is_active, pm_client_guide, created_at, updated_at)
+                    VALUES (0, ?, ?, ?, ?, ?, 'client', 1, ?, GETDATE(), GETDATE())
+                """, (portal_username, email, _hash_password(portal_password), name, mobile or phone, card_guide))
+                cur.execute("SELECT @@IDENTITY")
+                uid = int(cur.fetchone()[0])
+                cur.execute("UPDATE client_users SET client_id = ? WHERE id = ?", (uid, uid))
+
+        conn.commit()
+        return {"ok": True, "CardGuide": card_guide, "ClientName": name}
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(500, str(e))
+    finally:
+        conn.close()
+
+
+@router.delete("/clients/{card_guide}")
+def delete_client(card_guide: str):
+    """حذف العميل وحساب دخول البورتال المرتبط به."""
+    conn = _get_connection()
+    if not conn:
+        raise HTTPException(500, "فشل الاتصال")
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT CardGuide FROM PM_Clients WHERE CardGuide = ?", (card_guide,))
+        if not cur.fetchone():
+            raise HTTPException(404, "العميل غير موجود")
+        cur.execute("DELETE FROM client_users WHERE pm_client_guide = ?", (card_guide,))
+        cur.execute("DELETE FROM PM_Clients WHERE CardGuide = ?", (card_guide,))
+        conn.commit()
+        return {"ok": True}
+    except HTTPException:
+        conn.rollback()
+        raise
     except Exception as e:
         conn.rollback()
         raise HTTPException(500, str(e))
@@ -847,13 +1075,124 @@ def create_document(d: DocumentCreate):
                d.TaskGuide if d.TaskGuide else None,
                d.DocumentName, d.DocumentType, d.DriveFileId, d.DriveWebLink,
                d.FileSize, d.UploadedBy))
+
+        # نشر التقرير/المستند إلى بورتال العميل إن وُجد حساب مرتبط
+        published = False
+        if d.ClientGuide and (d.DriveWebLink or d.DocumentName):
+            try:
+                cur.execute(
+                    "SELECT TOP 1 client_id FROM client_users WHERE pm_client_guide = ? AND is_active = 1",
+                    (d.ClientGuide,),
+                )
+                prow = cur.fetchone()
+                if prow:
+                    portal_client_id = int(prow[0])
+                    file_url = d.DriveWebLink or f"/static/documents/{g}"
+                    cur.execute("""
+                        INSERT INTO client_reports
+                        (client_id, title, report_type, file_url, file_size, visibility, can_download, created_at)
+                        VALUES (?, ?, ?, ?, ?, 'client', 1, GETDATE())
+                    """, (
+                        portal_client_id,
+                        d.DocumentName,
+                        d.DocumentType or "document",
+                        file_url,
+                        d.FileSize or 0,
+                    ))
+                    published = True
+            except Exception:
+                published = False
+
         conn.commit()
-        return {"CardGuide": g, "DocumentName": d.DocumentName}
+        return {"CardGuide": g, "DocumentName": d.DocumentName, "published_to_portal": published}
     except Exception as e:
         conn.rollback()
         raise HTTPException(500, str(e))
     finally:
         conn.close()
+
+# مجلد رفع مستندات المكتب
+_DOC_UPLOAD_DIR = Path(__file__).resolve().parents[1] / "ui" / "assets" / "office-documents"
+_DOC_UPLOAD_URL = "/static/assets/office-documents"
+
+@router.post("/documents/upload")
+async def upload_office_document(
+    file: UploadFile = File(...),
+    DocumentName: str = Form(...),
+    DocumentType: Optional[str] = Form(None),
+    ClientGuide: Optional[str] = Form(None),
+    UploadedBy: Optional[str] = Form(None),
+    DriveWebLink: Optional[str] = Form(None),
+):
+    """رفع ملف فعلي إلى أرشيف المستندات مع الاسم والنوع."""
+    name = (DocumentName or "").strip()
+    if not name:
+        raise HTTPException(400, "اسم المستند مطلوب")
+    try:
+        _DOC_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        original = file.filename or "document"
+        ext = Path(original).suffix.lower()
+        safe = f"{uuid.uuid4().hex}{ext}"
+        content = await file.read()
+        with open(_DOC_UPLOAD_DIR / safe, "wb") as f:
+            f.write(content)
+        file_url = f"{_DOC_UPLOAD_URL}/{safe}"
+        # إن وُجد رابط Drive يُفضَّل كرابط عرض، وإلا رابط الملف المحلي
+        link = (DriveWebLink or "").strip() or file_url
+
+        conn = _get_connection()
+        if not conn:
+            raise HTTPException(500, "فشل الاتصال")
+        try:
+            cur = conn.cursor()
+            g = str(uuid.uuid4())
+            cur.execute("""
+                INSERT INTO PM_Documents (CardGuide, ClientGuide, DocumentName,
+                    DocumentType, DriveWebLink, FileSize, UploadedBy)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                g,
+                ClientGuide or None,
+                name,
+                DocumentType or None,
+                link,
+                len(content),
+                UploadedBy or None,
+            ))
+            published = False
+            if ClientGuide:
+                try:
+                    cur.execute(
+                        "SELECT TOP 1 client_id FROM client_users WHERE pm_client_guide = ? AND is_active = 1",
+                        (ClientGuide,),
+                    )
+                    prow = cur.fetchone()
+                    if prow:
+                        cur.execute("""
+                            INSERT INTO client_reports
+                            (client_id, title, report_type, file_url, file_size, visibility, can_download, created_at)
+                            VALUES (?, ?, ?, ?, ?, 'client', 1, GETDATE())
+                        """, (int(prow[0]), name, DocumentType or "document", link, len(content)))
+                        published = True
+                except Exception:
+                    published = False
+            conn.commit()
+            return {
+                "CardGuide": g,
+                "DocumentName": name,
+                "file_url": file_url,
+                "DriveWebLink": link,
+                "published_to_portal": published,
+            }
+        except Exception as e:
+            conn.rollback()
+            raise HTTPException(500, str(e))
+        finally:
+            conn.close()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, str(e))
 
 @router.delete("/documents/{doc_id}")
 def delete_document(doc_id: str):
@@ -1205,13 +1544,15 @@ def get_task_templates():
 
 @router.get("/client-requests")
 def get_client_requests(client_id: Optional[str] = None):
-    """احصل على جميع طلبات العملاء"""
+    """احصل على طلبات العملاء من المكتب + طلبات بورتال العملاء (مع المرفقات)."""
     conn = _get_connection()
     if not conn:
         raise HTTPException(500, "فشل الاتصال")
     try:
         cur = conn.cursor()
-        
+        requests = []
+
+        # 1) طلبات المكتب الداخلية (PM_ClientRequests)
         if client_id:
             cur.execute("""
             SELECT 
@@ -1233,21 +1574,69 @@ def get_client_requests(client_id: Optional[str] = None):
             LEFT JOIN PM_Clients c ON cr.ClientGuide = c.CardGuide
             ORDER BY cr.Priority DESC, cr.CreatedAt DESC
             """)
-        
-        requests = []
+
         for row in cur.fetchall():
             requests.append({
                 "id": str(row[0]),
+                "source": "office",
                 "client_id": str(row[1]) if row[1] else None,
                 "client_name": row[2],
                 "request_type": row[3],
+                "title": None,
                 "description": row[4],
                 "status": row[5],
                 "priority": row[6],
                 "can_convert": row[7],
+                "attachment_url": None,
                 "created_at": row[8].isoformat() if row[8] else None
             })
-        
+
+        # 2) طلبات بورتال العملاء (client_requests) — هنا تظهر المرفقات
+        try:
+            if client_id:
+                cur.execute("""
+                    SELECT cr.id, cr.client_id, ISNULL(pc.ClientName, cu.full_name),
+                           cr.title, cr.description, cr.status, cr.priority,
+                           cr.attachment_url, cr.created_at, cr.request_type
+                    FROM client_requests cr
+                    LEFT JOIN client_users cu ON cu.client_id = cr.client_id
+                    LEFT JOIN PM_Clients pc ON CONVERT(NVARCHAR(50), pc.CardGuide) = cu.pm_client_guide
+                    WHERE cu.pm_client_guide = ?
+                    ORDER BY cr.created_at DESC
+                """, (client_id,))
+            else:
+                cur.execute("""
+                    SELECT cr.id, cr.client_id, ISNULL(pc.ClientName, cu.full_name),
+                           cr.title, cr.description, cr.status, cr.priority,
+                           cr.attachment_url, cr.created_at, cr.request_type
+                    FROM client_requests cr
+                    LEFT JOIN client_users cu ON cu.client_id = cr.client_id
+                    LEFT JOIN PM_Clients pc ON CONVERT(NVARCHAR(50), pc.CardGuide) = cu.pm_client_guide
+                    ORDER BY cr.created_at DESC
+                """)
+            for row in cur.fetchall():
+                desc = row[4] or ""
+                title = row[3] or ""
+                full_desc = (title + " — " + desc).strip(" —") if title else desc
+                requests.append({
+                    "id": f"portal-{row[0]}",
+                    "portal_id": int(row[0]),
+                    "source": "portal",
+                    "client_id": str(row[1]) if row[1] is not None else None,
+                    "client_name": row[2] or "عميل البورتال",
+                    "request_type": row[9] or "portal",
+                    "title": title,
+                    "description": full_desc or title or "طلب من البورتال",
+                    "status": row[5] or "pending",
+                    "priority": row[6],
+                    "can_convert": False,
+                    "attachment_url": row[7],
+                    "created_at": row[8].isoformat() if row[8] else None
+                })
+        except Exception as portal_err:
+            # لا نفشل القائمة كلها إن كان جدول البورتال غير جاهز
+            print(f"portal requests merge skipped: {portal_err}")
+
         return {"status": "success", "requests": requests, "count": len(requests)}
     except Exception as e:
         return {"status": "error", "message": str(e)}
@@ -1424,6 +1813,7 @@ class TaskCreate(BaseModel):
     employee_id: Optional[str] = None
     due_date: Optional[str] = None
     description: Optional[str] = None
+    steps: Optional[list] = None  # [{description, weight}, ...]
 
 
 @router.post("/tasks/create")
@@ -1435,6 +1825,16 @@ def create_new_task(req: TaskCreate):
     try:
         cur = conn.cursor()
         task_id = str(uuid.uuid4())
+        template_id = req.template_id if req.template_id else None
+        custom_steps = req.steps or []
+
+        if req.task_type == "recurring" and not template_id:
+            return {"status": "error", "message": "اختر قالب المهمة المتكررة"}
+
+        if custom_steps:
+            total_weight = sum(float(s.get("weight") or 0) for s in custom_steps)
+            if abs(total_weight - 100) > 0.01:
+                return {"status": "error", "message": f"مجموع أوزان الخطوات يجب أن يكون 100% (حالياً: {total_weight}%)"}
         
         cur.execute("""
         INSERT INTO PM_Tasks
@@ -1442,13 +1842,40 @@ def create_new_task(req: TaskCreate):
          AssignedToEmployee, Status, ProgressPercentage, DueDate, Description, AssignedTo)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (task_id, req.task_name, req.task_name, req.task_type,
-              req.template_id if req.template_id else None,
+              template_id,
               req.client_id if req.client_id else None,
               req.employee_id if req.employee_id else None,
               'pending', 0,
-              req.due_date[:10] if req.due_date else None,
+              parse_sql_datetime(req.due_date, "due_date"),
               req.description or '',
               'system'))
+
+        # Prefer explicit steps from the form; otherwise copy from template
+        if custom_steps:
+            for idx, step in enumerate(custom_steps, 1):
+                step_id = str(uuid.uuid4())
+                cur.execute("""
+                INSERT INTO PM_TaskSteps
+                (CardGuide, TaskGuide, StepNumber, StepDescription, WeightPercentage, IsCompleted)
+                VALUES (?, ?, ?, ?, ?, 0)
+                """, (step_id, task_id, idx,
+                      step.get("description", f"خطوة {idx}"),
+                      float(step.get("weight") or 0)))
+        elif template_id:
+            cur.execute("""
+            SELECT StepNumber, StepDescription, WeightPercentage
+            FROM PM_TaskTemplateSteps
+            WHERE TemplateGuide = ?
+            ORDER BY StepNumber
+            """, (template_id,))
+            template_steps = cur.fetchall()
+            for step in template_steps:
+                step_id = str(uuid.uuid4())
+                cur.execute("""
+                INSERT INTO PM_TaskSteps
+                (CardGuide, TaskGuide, StepNumber, StepDescription, WeightPercentage, IsCompleted)
+                VALUES (?, ?, ?, ?, ?, 0)
+                """, (step_id, task_id, step[0], step[1], step[2]))
         
         conn.commit()
         return {"status": "success", "id": task_id, "message": "تم إنشاء المهمة بنجاح"}
@@ -1575,6 +2002,18 @@ def update_template(template_id: str, req: TemplateCreate):
         WHERE CardGuide = ?
         """, (req.template_name, req.description or '',
               req.recurrence_type, req.recurrence_day, template_id))
+
+        if req.steps is not None:
+            cur.execute("DELETE FROM PM_TaskTemplateSteps WHERE TemplateGuide = ?", (template_id,))
+            for idx, step in enumerate(req.steps, 1):
+                step_id = str(uuid.uuid4())
+                cur.execute("""
+                INSERT INTO PM_TaskTemplateSteps
+                (CardGuide, TemplateGuide, StepNumber, StepDescription, WeightPercentage)
+                VALUES (?, ?, ?, ?, ?)
+                """, (step_id, template_id, idx,
+                      step.get('description', f'خطوة {idx}'),
+                      step.get('weight', 100 // len(req.steps))))
         
         conn.commit()
         return {"status": "success", "message": "تم تحديث القالس بنجاح"}
