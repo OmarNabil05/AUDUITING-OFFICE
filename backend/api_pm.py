@@ -674,7 +674,7 @@ def get_users(active_only: bool = True):
         cur = conn.cursor()
         sql = """
             SELECT u.CardGuide, u.UserName, u.FullName, u.Email, u.Phone, u.RoleGuide, u.IsActive, u.LastLoginAt, u.CreatedAt,
-                   r.RoleName, r.RoleCode
+                   r.RoleName, r.RoleCode, u.EmployeeGuide, u.CostCenterGuide
             FROM PM_Users u
             LEFT JOIN PM_Roles r ON r.CardGuide = u.RoleGuide
             WHERE 1=1
@@ -687,7 +687,9 @@ def get_users(active_only: bool = True):
         return {"users": [{
             "CardGuide": str(r[0]), "UserName": r[1], "FullName": r[2], "Email": r[3], "Phone": r[4],
             "RoleGuide": str(r[5]) if r[5] else None, "IsActive": r[6], "LastLoginAt": r[7].isoformat() if r[7] else None,
-            "CreatedAt": r[8].isoformat() if r[8] else None, "RoleName": r[9] or "", "RoleCode": r[10] or ""
+            "CreatedAt": r[8].isoformat() if r[8] else None, "RoleName": r[9] or "", "RoleCode": r[10] or "",
+            "EmployeeGuide": str(r[11]) if r[11] else None,
+            "CostCenterGuide": str(r[12]) if r[12] else None,
         } for r in rows]}
     except Exception as e:
         return {"users": [], "error": str(e)}

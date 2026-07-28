@@ -98,6 +98,15 @@ from correspondence import router as correspondence_router, init_correspondence
 init_correspondence(get_pm_connection)
 app.include_router(correspondence_router)
 
+# تداول المستندات + طلبات المستندات
+from document_workflow import (
+    router as document_workflow_router,
+    init_document_workflow,
+    ensure_document_workflow_tables,
+)
+init_document_workflow(get_pm_connection)
+app.include_router(document_workflow_router)
+
 # نظام المهام المتكررة والتنبيهات
 @app.on_event("startup")
 async def startup_event():
@@ -105,6 +114,16 @@ async def startup_event():
     print("\n" + "="*80)
     print("🚀 بدء تشغيل الخدمات الخلفية".center(80))
     print("="*80 + "\n")
+
+    # جداول تداول/طلبات المستندات
+    try:
+        conn = get_pm_connection()
+        if conn:
+            ensure_document_workflow_tables(conn)
+            conn.close()
+            print("✅ جداول تداول المستندات جاهزة\n")
+    except Exception as e:
+        print(f"⚠️  تحذير: تهيئة جداول المستندات - {str(e)}\n")
     
     # بدء مجدول المهام المتكررة
     try:

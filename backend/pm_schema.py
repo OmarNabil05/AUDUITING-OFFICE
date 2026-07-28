@@ -621,6 +621,62 @@ CREATE TABLE PM_DeskNotifications (
     ReadAt DATETIME NULL
 )
 """),
+    ("PM_UserNotifications", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_UserNotifications')
+CREATE TABLE PM_UserNotifications (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    UserGuide UNIQUEIDENTIFIER NULL,
+    EmployeeGuide UNIQUEIDENTIFIER NULL,
+    NotificationType NVARCHAR(50) DEFAULT 'info',
+    Title NVARCHAR(300) NOT NULL,
+    Body NVARCHAR(MAX) NULL,
+    RelatedRequestGuide UNIQUEIDENTIFIER NULL,
+    RelatedDocumentGuide UNIQUEIDENTIFIER NULL,
+    RelatedCirculationGuide UNIQUEIDENTIFIER NULL,
+    IsRead BIT DEFAULT 0,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    ReadAt DATETIME NULL
+)
+"""),
+    ("PM_DocumentRequests", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_DocumentRequests')
+CREATE TABLE PM_DocumentRequests (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    DocumentGuide UNIQUEIDENTIFIER NOT NULL,
+    RequesterUserGuide UNIQUEIDENTIFIER NULL,
+    RequesterEmployeeGuide UNIQUEIDENTIFIER NULL,
+    RequestType NVARCHAR(50) NOT NULL,
+    Reason NVARCHAR(MAX) NOT NULL,
+    SuggestedDepartment NVARCHAR(200) NULL,
+    Status NVARCHAR(50) DEFAULT 'pending',
+    ManagerNote NVARCHAR(MAX) NULL,
+    ReviewedByUserGuide UNIQUEIDENTIFIER NULL,
+    ReviewedAt DATETIME NULL,
+    CirculationGuide UNIQUEIDENTIFIER NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_DocumentCirculation", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_DocumentCirculation')
+CREATE TABLE PM_DocumentCirculation (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    Direction NVARCHAR(10) NOT NULL,
+    DocumentGuide UNIQUEIDENTIFIER NULL,
+    Subject NVARCHAR(300) NULL,
+    Body NVARCHAR(MAX) NULL,
+    FromParty NVARCHAR(200) NULL,
+    ToParty NVARCHAR(200) NULL,
+    SourceType NVARCHAR(50) NULL,
+    RelatedRequestGuide UNIQUEIDENTIFIER NULL,
+    Status NVARCHAR(50) DEFAULT 'open',
+    Notes NVARCHAR(MAX) NULL,
+    CreatedByUserGuide UNIQUEIDENTIFIER NULL,
+    CreatedByName NVARCHAR(200) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    ClosedAt DATETIME NULL
+)
+"""),
 ]
 
 # Extra columns if an older PM_Tasks already exists without v2/approval fields
