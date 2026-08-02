@@ -14,7 +14,9 @@ router = APIRouter(prefix="/api/pm/document-workflow", tags=["Document Workflow"
 _get_connection = None
 
 # Temporary: document manager = users with these roles. Replace with permissions later.
-DOC_MANAGER_ROLE_CODES = {"MANAGER", "ADMIN", "PARTNER", "DIRECTOR"}
+DOC_MANAGER_ROLE_CODES = {
+    "MANAGER", "ADMIN", "PARTNER", "DIRECTOR", "HEAD", "DOCUMENT_MANAGER",
+}
 
 REQUEST_TYPES: Dict[str, str] = {
     "view_only": "اطلاع / قراءة فقط",
@@ -23,6 +25,40 @@ REQUEST_TYPES: Dict[str, str] = {
     "paper_copy": "طلب نسخة ورقية",
     "original": "طلب أصل المستند",
     "redirect_dept": "اقتراح توجيه المستند لإدارة أخرى",
+}
+
+# What each request type expects as fulfillment when approved
+REQUEST_TYPE_ACTIONS: Dict[str, Dict[str, str]] = {
+    "view_only": {
+        "requester_action": "بعد الموافقة: تحضر للاطلاع على المستند في مكان الحفظ / الأرشيف.",
+        "manager_action": "عند الموافقة: رتّب موعد اطلاع أو وجّه الطالب لمكان المستند. لا تُرسل نسخة إلكترونية إلا إذا لزم.",
+        "fulfillment": "اطلاع حضوري",
+    },
+    "print": {
+        "requester_action": "بعد الموافقة: تستلم نسخة مطبوعة من مسؤول المستندات.",
+        "manager_action": "عند الموافقة: اطبع المستند وسلّم النسخة للطالب، أو حدّد مكان الاستلام في الملاحظة.",
+        "fulfillment": "نسخة مطبوعة",
+    },
+    "electronic_copy": {
+        "requester_action": "بعد الموافقة: تصلك النسخة الإلكترونية (رابط أو ملف) في نتيجة الطلب.",
+        "manager_action": "عند الموافقة: أرسل النسخة الإلكترونية — ضع رابط الملف/Drive في حقل الاستجابة.",
+        "fulfillment": "نسخة إلكترونية (رابط)",
+    },
+    "paper_copy": {
+        "requester_action": "بعد الموافقة: تستلم نسخة ورقية من مسؤول المستندات.",
+        "manager_action": "عند الموافقة: جهّز نسخة ورقية وحدّد طريقة/مكان التسليم في الملاحظة.",
+        "fulfillment": "نسخة ورقية",
+    },
+    "original": {
+        "requester_action": "بعد الموافقة: تستلم أصل المستند مؤقتاً وفق إجراءات الأرشيف.",
+        "manager_action": "عند الموافقة: سلّم الأصل مع تسجيل الخروج، واذكر الموعد/الشروط في الملاحظة.",
+        "fulfillment": "أصل المستند",
+    },
+    "redirect_dept": {
+        "requester_action": "بعد الموافقة: يُنظر في توجيه المستند للإدارة المقترحة.",
+        "manager_action": "عند الموافقة: أكّد التوجيه للإدارة المقترحة أو ارفض مع سبب واضح.",
+        "fulfillment": "توجيه إداري",
+    },
 }
 
 
@@ -110,6 +146,33 @@ def ensure_document_workflow_tables(conn) -> None:
                 conn.rollback()
             except Exception:
                 pass
+
+    # Response payload for fulfilled requests (e.g. electronic copy link)
+    try:
+        cur.execute(
+            """
+            IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_DocumentRequests')
+            AND COL_LENGTH('PM_DocumentRequests', 'ResponseLink') IS NULL
+            ALTER TABLE PM_DocumentRequests ADD ResponseLink NVARCHAR(1000) NULL
+            """
+        )
+        conn.commit()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+
+
+def _request_type_meta(code: str) -> Dict[str, str]:
+    meta = REQUEST_TYPE_ACTIONS.get(code) or {}
+    return {
+        "code": code,
+        "label": REQUEST_TYPES.get(code, code),
+        "requester_action": meta.get("requester_action", ""),
+        "manager_action": meta.get("manager_action", ""),
+        "fulfillment": meta.get("fulfillment", ""),
+    }
 
 
 def _iso(v):
@@ -202,15 +265,17 @@ def _row_request(r, include_labels=True) -> dict:
         "CirculationGuide": str(r[11]) if r[11] else None,
         "CreatedAt": _iso(r[12]),
         "UpdatedAt": _iso(r[13]),
-        "DocumentName": r[14] if len(r) > 14 else None,
-        "DocumentType": r[15] if len(r) > 15 else None,
-        "DriveWebLink": r[16] if len(r) > 16 else None,
-        "RequesterName": r[17] if len(r) > 17 else None,
-        "RequesterUserName": r[18] if len(r) > 18 else None,
-        "ReviewerName": r[19] if len(r) > 19 else None,
+        "ResponseLink": r[14] if len(r) > 14 else None,
+        "DocumentName": r[15] if len(r) > 15 else None,
+        "DocumentType": r[16] if len(r) > 16 else None,
+        "DriveWebLink": r[17] if len(r) > 17 else None,
+        "RequesterName": r[18] if len(r) > 18 else None,
+        "RequesterUserName": r[19] if len(r) > 19 else None,
+        "ReviewerName": r[20] if len(r) > 20 else None,
     }
     if include_labels:
         d["RequestTypeLabel"] = _request_type_label(d["RequestType"])
+        d["RequestTypeMeta"] = _request_type_meta(d["RequestType"] or "")
     return d
 
 
@@ -218,6 +283,7 @@ _REQ_SELECT = """
     SELECT r.CardGuide, r.DocumentGuide, r.RequesterUserGuide, r.RequesterEmployeeGuide,
            r.RequestType, r.Reason, r.SuggestedDepartment, r.Status, r.ManagerNote,
            r.ReviewedByUserGuide, r.ReviewedAt, r.CirculationGuide, r.CreatedAt, r.UpdatedAt,
+           r.ResponseLink,
            d.DocumentName, d.DocumentType, d.DriveWebLink,
            ISNULL(ru.FullName, ru.UserName) AS RequesterName, ru.UserName,
            ISNULL(rv.FullName, rv.UserName) AS ReviewerName
@@ -241,6 +307,7 @@ class DocumentRequestDecision(BaseModel):
     Decision: str = Field(..., description="approved | rejected")
     ManagerNote: Optional[str] = None
     ReviewedByUserGuide: Optional[str] = None
+    ResponseLink: Optional[str] = None  # e.g. electronic copy URL
 
 
 class CirculationCreate(BaseModel):
@@ -261,7 +328,7 @@ class CirculationCreate(BaseModel):
 @router.get("/request-types")
 def list_request_types():
     return {
-        "items": [{"code": k, "label": v} for k, v in REQUEST_TYPES.items()],
+        "items": [_request_type_meta(k) for k in REQUEST_TYPES.keys()],
         "manager_roles": sorted(DOC_MANAGER_ROLE_CODES),
     }
 
@@ -495,25 +562,41 @@ def decide_document_request(request_id: str, body: DocumentRequestDecision):
 
         new_status = "approved" if decision == "approved" else "rejected"
         note = (body.ManagerNote or "").strip() or None
+        response_link = (body.ResponseLink or "").strip() or None
+        if new_status == "approved" and req.get("RequestType") == "electronic_copy":
+            # Prefer explicit response; fall back to document Drive link
+            if not response_link:
+                response_link = (req.get("DriveWebLink") or "").strip() or None
+            if not response_link:
+                raise HTTPException(
+                    400,
+                    "لنسخة إلكترونية: أدخل رابط النسخة في حقل الاستجابة (أو أضف رابط Drive للمستند أولاً)",
+                )
+
         cur.execute(
             """
             UPDATE PM_DocumentRequests
-            SET Status = ?, ManagerNote = ?, ReviewedByUserGuide = ?, ReviewedAt = GETDATE(), UpdatedAt = GETDATE()
+            SET Status = ?, ManagerNote = ?, ReviewedByUserGuide = ?, ReviewedAt = GETDATE(),
+                UpdatedAt = GETDATE(), ResponseLink = ?
             WHERE CardGuide = ?
             """,
-            (new_status, note, body.ReviewedByUserGuide, request_id),
+            (new_status, note, body.ReviewedByUserGuide, response_link if new_status == "approved" else None, request_id),
         )
 
         decision_ar = "موافقة" if new_status == "approved" else "رفض"
         doc_name = req["DocumentName"] or "مستند"
+        meta = _request_type_meta(req.get("RequestType") or "")
         notif_title = f"نتيجة طلب مستند: {doc_name}"
         notif_body = (
             f"المستند: {doc_name}\n"
             f"نوع الطلب: {req['RequestTypeLabel']}\n"
-            f"القرار: {decision_ar}"
+            f"القرار: {decision_ar}\n"
+            f"التنفيذ المتوقع: {meta.get('fulfillment') or '—'}"
         )
         if note:
             notif_body += f"\nملاحظة المدير: {note}"
+        if response_link and new_status == "approved":
+            notif_body += f"\nرابط الاستجابة: {response_link}"
 
         _notify_user(
             cur,

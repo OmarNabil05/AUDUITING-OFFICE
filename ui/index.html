@@ -20,9 +20,16 @@
       </div>
     </div>
     <div class="flex items-center gap-2 text-xs sm:text-sm shrink-0">
-      <label for="apiBase" class="hidden sm:inline text-muted">API</label>
+      <div class="hidden sm:flex flex-col items-end leading-tight me-1">
+        <span id="authUserName" class="font-semibold truncate max-w-[140px]">—</span>
+        <span id="authUserRole" class="text-[0.68rem] text-muted truncate max-w-[140px]">—</span>
+      </div>
+      <button id="btnLogout" type="button"
+        class="shrink-0 px-2.5 py-1.5 rounded-lg border border-white/[0.08] bg-office-surface text-text hover:bg-white/[0.06]"
+        title="تسجيل الخروج">🚪 خروج</button>
+      <label for="apiBase" class="hidden md:inline text-muted">API</label>
       <input type="text" id="apiBase" placeholder="http://127.0.0.1:3333"
-        class="w-28 sm:w-48 md:w-56 px-2 sm:px-3 py-1.5 rounded-lg border border-white/[0.08] bg-office-surface text-text text-xs sm:text-sm" />
+        class="w-28 sm:w-40 md:w-52 px-2 sm:px-3 py-1.5 rounded-lg border border-white/[0.08] bg-office-surface text-text text-xs sm:text-sm" />
     </div>
   </header>
 
@@ -51,24 +58,26 @@
           <section>
             <div class="section-title">النظام</div>
             <a href="#" class="nav-link" data-module="settings" data-base="local">⚙️ إعدادات الاتصال</a>
-            <a href="#" class="nav-link" data-module="pm-users" data-base="local">👤 المستخدمون والصلاحيات</a>
+            <a href="#" class="nav-link" data-module="pm-users" data-base="local">👤 الموظفون والمستخدمون</a>
           </section>
           <section>
             <div class="section-title">نظام تشغيلي المكتب</div>
-            <a href="#" class="nav-link" data-module="pm-cost-centers" data-base="local">💰 مراكز التكلفة</a>
-            <a href="#" class="nav-link" data-module="pm-employees" data-base="local">👥 الموظفون</a>
+            <a href="#" class="nav-link" data-module="pm-cost-centers" data-base="local">🏛️ الأقسام</a>
             <a href="#" class="nav-link" data-module="pm-clients" data-base="local">🏢 العملاء</a>
             <a href="#" class="nav-link" data-module="pm-contracts" data-base="local">📋 العقود</a>
-            <a href="#" class="nav-link" data-module="pm-tasks" data-base="local">✅ المشاريع والمهام</a>
-            <a href="#" class="nav-link" data-module="pm-client-requests" data-base="local">📬 طلبات العملاء</a>
-            <a href="#" class="nav-link" data-module="pm-correspondence" data-base="local">📥 المراسلات والتوجيه</a>
-            <a href="#" class="nav-link" data-module="pm-doc-circulation" data-base="local">📄 تداول المستندات</a>
+            <a href="#" class="nav-link" data-module="pm-tasks" data-base="local">✅ المهام</a>
+            <a href="#" class="nav-link" data-module="pm-management" data-base="local">👥 إدارة فريقي</a>
             <a href="#" class="nav-link" data-module="pm-task-templates" data-base="local">📊 خصائص المهام</a>
+            <a href="#" class="nav-link" data-module="pm-request-document" data-base="local">📎 طلب مستند</a>
             <a href="#" class="nav-link" data-module="pm-missions" data-base="local">🚗 البعثات الميدانية</a>
-            <a href="#" class="nav-link" data-module="pm-documents" data-base="local">📁 المستندات والأرشيف</a>
+            <a href="#" class="nav-link" data-module="pm-documents" data-base="local">📁 المستندات</a>
             <a href="#" class="nav-link" data-module="pm-email" data-base="local">📧 رسائل المتابعة</a>
             <a href="#" class="nav-link" data-module="pm-approvals" data-base="local">✔️ الموافقات الإدارية</a>
             <a href="#" class="nav-link" data-module="pm-reminders" data-base="local">🔔 التنبيهات والتذكيرات</a>
+          </section>
+          <section>
+            <div class="section-title">خدمة العملاء</div>
+            <a href="#" class="nav-link" data-module="pm-portal-requests" data-base="local">📥 طلبات البورتال</a>
           </section>
           <section>
             <div class="section-title">بورتال العملاء</div>
@@ -110,9 +119,142 @@
 
   <script>
     (function () {
-      var UI_BUILD = '20260725a';
+      var UI_BUILD = '20260802n';
       var STORAGE_MODULE = 'pm_last_module';
       var STORAGE_BASE = 'pm_last_base';
+
+      var AUTH_BASE = (localStorage.getItem('pm_api_base') || window.location.origin || 'http://127.0.0.1:3333').trim();
+      var authToken = localStorage.getItem('pm_auth_token');
+      if (!authToken) {
+        window.location.replace('/login');
+        return;
+      }
+      var authUser = {};
+      var authPermissions = {};
+      try { authUser = JSON.parse(localStorage.getItem('pm_auth_user') || '{}'); } catch (e) {}
+      try { authPermissions = JSON.parse(localStorage.getItem('pm_auth_permissions') || '{}'); } catch (e) {}
+
+      var MODULE_PERM_MAP = {
+        'settings': 'settings',
+        'pm-users': 'users',
+        'pm-cost-centers': 'cost_centers',
+        'pm-employees': 'users',
+        'pm-clients': 'clients',
+        'pm-contracts': 'contracts',
+        'pm-tasks': 'tasks',
+        'pm-management': 'management',
+        'pm-client-requests': 'portal_requests',
+        'pm-correspondence': 'portal_requests',
+        'pm-portal-requests': 'portal_requests',
+        'pm-doc-circulation': 'documents',
+        'pm-task-templates': 'task_templates',
+        'pm-missions': 'missions',
+        'pm-documents': 'documents',
+        'pm-request-document': 'request_document',
+        'pm-email': 'email',
+        'pm-approvals': 'approvals',
+        'pm-reminders': 'reminders',
+        'pm-client-portal': 'client_portal',
+        'pm-invoicing': 'invoicing',
+        'pm-expenses': 'expenses'
+      };
+
+      function clearSession() {
+        try {
+          localStorage.removeItem('pm_auth_token');
+          localStorage.removeItem('pm_auth_user');
+          localStorage.removeItem('pm_auth_permissions');
+        } catch (e) {}
+        document.cookie = 'pm_auth_token=; Path=/; Max-Age=0; SameSite=Lax';
+      }
+
+      function logout() {
+        try {
+          fetch(AUTH_BASE + '/api/auth/logout', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + authToken }
+          });
+        } catch (e) {}
+        clearSession();
+        window.location.replace('/login');
+      }
+
+      function canViewModule(moduleName) {
+        var key = MODULE_PERM_MAP[moduleName];
+        if (!key) return false;
+        var perms = authPermissions[key];
+        return Array.isArray(perms) && perms.indexOf('view') >= 0;
+      }
+
+      function applyRoleNav() {
+        document.querySelectorAll('.nav-link[data-module]').forEach(function (a) {
+          var mod = a.getAttribute('data-module');
+          if (canViewModule(mod)) {
+            a.style.display = '';
+            delete a.dataset.gated;
+          } else {
+            a.style.display = 'none';
+            a.dataset.gated = '1';
+          }
+        });
+        document.querySelectorAll('nav section').forEach(function (sec) {
+          var anyVisible = false;
+          sec.querySelectorAll('.nav-link[data-module]').forEach(function (a) {
+            if (a.style.display !== 'none') anyVisible = true;
+          });
+          sec.style.display = anyVisible ? '' : 'none';
+        });
+      }
+
+      function renderAuthHeader() {
+        var nameEl = document.getElementById('authUserName');
+        var roleEl = document.getElementById('authUserRole');
+        if (nameEl) nameEl.textContent = authUser.full_name || authUser.username || 'مستخدم';
+        if (roleEl) {
+          var bits = [authUser.role_name || authUser.role_code || ''];
+          if (authUser.department_name) bits.push(authUser.department_name);
+          roleEl.textContent = bits.filter(Boolean).join(' · ');
+        }
+      }
+
+      function broadcastAuth(iframe) {
+        try {
+          iframe.contentWindow.postMessage({
+            type: 'pm-auth-session',
+            token: authToken,
+            user: authUser,
+            permissions: authPermissions
+          }, '*');
+        } catch (e) {}
+      }
+
+      document.cookie = 'pm_auth_token=' + encodeURIComponent(authToken) +
+        '; Path=/; Max-Age=' + (12 * 60 * 60) + '; SameSite=Lax';
+
+      var logoutBtn = document.getElementById('btnLogout');
+      if (logoutBtn) logoutBtn.addEventListener('click', logout);
+      renderAuthHeader();
+      applyRoleNav();
+
+      fetch(AUTH_BASE + '/api/auth/me', { headers: { 'Authorization': 'Bearer ' + authToken } })
+        .then(function (r) {
+          if (r.status === 401) { clearSession(); window.location.replace('/login'); throw new Error('unauth'); }
+          return r.json();
+        })
+        .then(function (d) {
+          if (d && d.user) {
+            authUser = d.user;
+            authPermissions = d.permissions || authPermissions;
+            try {
+              localStorage.setItem('pm_auth_user', JSON.stringify(authUser));
+              localStorage.setItem('pm_auth_permissions', JSON.stringify(authPermissions));
+            } catch (e) {}
+            renderAuthHeader();
+            applyRoleNav();
+          }
+        })
+        .catch(function () {});
+
       var apiInput = document.getElementById('apiBase');
       var welcome = document.getElementById('welcome');
       var frameWrap = document.getElementById('frameWrap');
@@ -192,6 +334,9 @@
       }
 
       function loadModule(name, base, forceReload) {
+        if (!canViewModule(name)) {
+          return;
+        }
         var baseUrl = (apiInput.value || defaultBase).trim();
         if (baseUrl) localStorage.setItem('pm_api_base', baseUrl);
         var key = cacheKey(name, base, baseUrl);
@@ -219,6 +364,7 @@
             entry.loaded = true;
             if (currentKey === key) {
               hideLoader();
+              broadcastAuth(iframe);
               try {
                 iframe.contentWindow.postMessage({ type: 'pm-module-show', module: name }, '*');
               } catch (err) {}
@@ -228,6 +374,7 @@
         } else {
           entry.iframe.classList.remove('hidden');
           hideLoader();
+          broadcastAuth(entry.iframe);
           try {
             entry.iframe.contentWindow.postMessage({ type: 'pm-module-show', module: name }, '*');
           } catch (err) {}

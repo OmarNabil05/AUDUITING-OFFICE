@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>المشاريع والمهام — نظام تشغيلي المكتب</title>
+    <title>مهامي — نظام تشغيلي المكتب</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260725d" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260802c" />
 </head>
 <body class="module-page glass-scroll">
     <div class="container">
@@ -14,38 +14,70 @@
                 <div class="page-hero-icon">✅</div>
                 <div class="page-hero-body">
                     <div class="page-hero-label">وحدة النظام</div>
-                    <h1>المشاريع والمهام</h1>
-                    <p>عرض وإدارة المهام المتكررة والغير اعتيادية</p>
+                    <h1>مهامي</h1>
+                    <p>لوحة مهام حسب المصدر: ذاتية، مدير، خدمة العملاء، عقود</p>
                 </div>
             </div>
         </header>
 
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('recurring', this)">المهام المتكررة</button>
-            <button class="tab-btn" onclick="switchTab('adhoc', this)">المهام غير الاعتيادية</button>
-            <button class="tab-btn" onclick="switchTab('create', this)">إنشاء مهمة جديدة</button>
+            <button class="tab-btn active" data-tab="self" onclick="switchTab('self', this)">ذاتية / Self</button>
+            <button class="tab-btn" data-tab="manager" id="tabManagerBtn" onclick="switchTab('manager', this)">من المدير</button>
+            <button class="tab-btn" data-tab="cs" onclick="switchTab('cs', this)">من خدمة العملاء</button>
+            <button class="tab-btn" data-tab="contract" onclick="switchTab('contract', this)">مهام العقود</button>
+            <button class="tab-btn" data-tab="completed" onclick="switchTab('completed', this)">مكتملة</button>
+            <button class="tab-btn" data-tab="create" onclick="switchTab('create', this)">إنشاء</button>
         </div>
-        
-        <!-- المهام المتكررة -->
-        <div id="recurring" class="tab-content active">
+
+        <div id="self" class="tab-content active">
             <div class="action-bar">
-                <button class="btn-primary" onclick="loadRecurringTasks()">🔄 تحديث</button>
+                <button class="btn-primary" onclick="loadBoard('self')">🔄 تحديث</button>
             </div>
-            <div id="recurring-list" class="task-list"></div>
+            <div id="board-self" class="task-list"></div>
         </div>
-        
-        <!-- المهام غير الاعتيادية -->
-        <div id="adhoc" class="tab-content">
+
+        <div id="manager" class="tab-content">
             <div class="action-bar">
-                <button class="btn-primary" onclick="loadAdhocTasks()">🔄 تحديث</button>
+                <button class="btn-primary" onclick="loadBoard('manager')">🔄 تحديث</button>
             </div>
-            <div id="adhoc-list" class="task-list"></div>
+            <div id="board-manager" class="task-list"></div>
         </div>
-        
-        <!-- إنشاء مهمة -->
+
+        <div id="cs" class="tab-content">
+            <div class="action-bar">
+                <button class="btn-primary" onclick="loadBoard('cs')">🔄 تحديث</button>
+            </div>
+            <div id="board-cs" class="task-list"></div>
+        </div>
+
+        <div id="contract" class="tab-content">
+            <div class="action-bar">
+                <button class="btn-primary" onclick="loadBoard('contract')">🔄 تحديث</button>
+            </div>
+            <p class="muted small" style="margin-bottom:12px;">خدمات العقود المكلّف بها — تظهر كعنوان حتى انتهاء العقد. اضغط «إنشاء مهمة» لإضافة الخطوات.</p>
+            <div id="board-contract" class="task-list"></div>
+        </div>
+
+        <div id="completed" class="tab-content">
+            <div class="action-bar">
+                <label class="muted small" for="completedSourceFilter" style="margin-inline-end:8px;">المصدر</label>
+                <select id="completedSourceFilter" onchange="loadBoard('completed')">
+                    <option value="all">الكل / All</option>
+                    <option value="SELF">ذاتية / Self</option>
+                    <option value="MANAGER">من المدير / Manager</option>
+                    <option value="CUSTOMER_SERVICE">من خدمة العملاء / CS-Routed</option>
+                    <option value="CONTRACT">عقود / Contract</option>
+                </select>
+                <button class="btn-primary" onclick="loadBoard('completed')">🔄 تحديث</button>
+            </div>
+            <div id="board-completed" class="task-list"></div>
+        </div>
+
         <div id="create" class="tab-content">
             <div class="form-container">
+                <div id="contractServiceBanner" class="muted small" hidden style="margin-bottom:12px;padding:10px 12px;border:1px solid #334155;border-radius:8px;background:#0f172a;"></div>
                 <form onsubmit="createTask(event)">
+                    <input type="hidden" id="contractServiceId" value="">
                     <div class="form-group">
                         <label>نوع المهمة</label>
                         <select id="taskType" onchange="updateTemplateSelect()" required>
@@ -54,7 +86,7 @@
                             <option value="adhoc">غير اعتيادية (مخصصة)</option>
                         </select>
                     </div>
-                    
+
                     <div class="form-group" id="templateGroup" style="display:none;">
                         <label>القالب</label>
                         <select id="templateId" onchange="showTemplatePreview()">
@@ -62,31 +94,32 @@
                         </select>
                         <div id="templatePreview" class="template-preview" hidden></div>
                     </div>
-                    
+
                     <div class="form-group">
                         <label>اسم المهمة</label>
                         <input type="text" id="taskName" required placeholder="اسم المهمة">
                     </div>
-                    
+
                     <div class="form-group">
                         <label>العميل (اختياري)</label>
                         <select id="clientId">
                             <option value="">بدون عميل</option>
                         </select>
                     </div>
-                    
+
                     <div class="form-group">
-                        <label>الموظف المسؤول (اختياري)</label>
+                        <label id="employeeLabel">الموظف المسؤول</label>
                         <select id="employeeId">
                             <option value="">بدون تخصيص</option>
                         </select>
+                        <p class="muted small" id="employeeHint" hidden>للمدير: اختر الموظف ليظهر التكليف في تاب «من المدير» عنده.</p>
                     </div>
-                    
+
                     <div class="form-group">
                         <label>تاريخ الاستحقاق (اختياري)</label>
                         <input type="date" id="dueDate">
                     </div>
-                    
+
                     <div class="form-group">
                         <label>الوصف (اختياري)</label>
                         <textarea id="description" placeholder="تفاصيل المهمة"></textarea>
@@ -94,21 +127,62 @@
 
                     <div id="taskStepsSection" class="steps-add">
                         <strong class="card-section-title">الخطوات والأوزان</strong>
-                        <p class="muted small">أضف خطوات المهمة بحيث يكون مجموع الأوزان 100%. عند اختيار قالب تُملأ الخطوات تلقائياً ويمكن تعديلها.</p>
+                        <p class="muted small">أضف خطوات المهمة بحيث يكون مجموع الأوزان 100%.</p>
                         <div id="taskStepsContainer"></div>
                         <button type="button" class="action-btn stack-top" onclick="addTaskStepForm()">➕ إضافة خطوة</button>
                     </div>
-                    
+
                     <button type="submit" class="btn-primary btn-block stack-top-lg">✅ إنشاء المهمة</button>
                 </form>
             </div>
         </div>
     </div>
-    
+
     <script>
         const API_BASE = '/api/pm';
         let loadedTemplates = [];
         let taskStepsCount = 0;
+        let authToken = '';
+        let authUser = {};
+        let authPermissions = {};
+        let activeBoardTab = 'self';
+        let pendingContractService = null;
+
+        try { authToken = localStorage.getItem('pm_auth_token') || ''; } catch (e) {}
+        try { authUser = JSON.parse(localStorage.getItem('pm_auth_user') || '{}'); } catch (e) {}
+        try { authPermissions = JSON.parse(localStorage.getItem('pm_auth_permissions') || '{}'); } catch (e) {}
+
+        window.addEventListener('message', function (ev) {
+            if (ev.data && ev.data.type === 'pm-auth-session') {
+                if (ev.data.token) authToken = ev.data.token;
+                if (ev.data.user) authUser = ev.data.user;
+                if (ev.data.permissions) authPermissions = ev.data.permissions;
+                applyTabVisibility();
+            }
+            if (ev.data && ev.data.type === 'pm-module-show') refreshPageData();
+        });
+
+        function authHeaders() {
+            var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+            if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+            return h;
+        }
+
+        function sourceLabel(code) {
+            var map = {
+                SELF: 'ذاتية',
+                MANAGER: 'مدير',
+                CUSTOMER_SERVICE: 'خدمة العملاء',
+                CONTRACT: 'عقد'
+            };
+            return map[code] || code || '—';
+        }
+
+        function applyTabVisibility() {
+            // All My Tasks source tabs are for every employee (including mario)
+            var mgrBtn = document.getElementById('tabManagerBtn');
+            if (mgrBtn) mgrBtn.style.display = '';
+        }
 
         function addTaskStepForm(prefill) {
             taskStepsCount += 1;
@@ -156,51 +230,146 @@
             });
             return steps;
         }
-        
-        async function loadRecurringTasks() {
+
+        async function loadBoard(tab) {
+            const container = document.getElementById('board-' + tab);
+            if (!container) return;
+            container.innerHTML = '<div class="empty-state">جاري التحميل...</div>';
             try {
-                const res = await fetch(`${API_BASE}/tasks/recurring/list`);
+                let url = `${API_BASE}/tasks/board?tab=${encodeURIComponent(tab)}`;
+                if (tab === 'completed') {
+                    const src = document.getElementById('completedSourceFilter');
+                    const sourceVal = src && src.value ? src.value : 'all';
+                    url += `&source=${encodeURIComponent(sourceVal)}`;
+                }
+                const res = await fetch(url, {
+                    headers: authHeaders(),
+                    credentials: 'include'
+                });
+                if (res.status === 401) {
+                    container.innerHTML = '<div class="empty-state">مطلوب تسجيل الدخول</div>';
+                    return;
+                }
+                if (res.status === 403) {
+                    container.innerHTML = '<div class="empty-state">ليست لديك صلاحية لهذا التاب</div>';
+                    return;
+                }
                 const data = await res.json();
-                displayTasks(data.tasks, 'recurring-list', 'recurring');
+                if (data.status === 'error') {
+                    container.innerHTML = `<div class="empty-state">${data.message || 'خطأ'}</div>`;
+                    return;
+                }
+                if (tab === 'contract') {
+                    displayContractServices(data.items || data.tasks || []);
+                } else {
+                    displayTasks(data.tasks || [], 'board-' + tab);
+                }
             } catch (e) {
                 console.error(e);
-                document.getElementById('recurring-list').innerHTML = '<div class="empty-state">❌ خطأ في التحميل</div>';
+                container.innerHTML = '<div class="empty-state">❌ خطأ في التحميل</div>';
             }
         }
-        
-        async function loadAdhocTasks() {
-            try {
-                const res = await fetch(`${API_BASE}/tasks/adhoc/list`);
-                const data = await res.json();
-                displayTasks(data.tasks, 'adhoc-list', 'adhoc');
-            } catch (e) {
-                console.error(e);
-                document.getElementById('adhoc-list').innerHTML = '<div class="empty-state">❌ خطأ في التحميل</div>';
-            }
+
+        function escHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
-        
-        function displayTasks(tasks, containerId, type) {
+
+        function displayContractServices(items) {
+            const container = document.getElementById('board-contract');
+            if (!items || items.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📭</div><p>لا توجد خدمات عقود نشطة</p></div>';
+                return;
+            }
+            container.innerHTML = items.map((svc, idx) => `
+                <div class="task-card" style="padding:14px 16px;">
+                    <div class="task-header" style="margin-bottom:8px;">
+                        <div class="task-title">${escHtml(svc.service_name || svc.name || '—')}</div>
+                        <span class="task-badge badge-adhoc">خدمة عقد</span>
+                    </div>
+                    <div class="task-meta" style="margin-bottom:10px;">
+                        <div class="meta-item">
+                            <span class="meta-label">العميل:</span><br>
+                            ${escHtml(svc.client_name || '—')}
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">رقم العقد:</span><br>
+                            ${escHtml(svc.contract_number || '—')}
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">ينتهي:</span><br>
+                            ${svc.end_date ? new Date(svc.end_date).toLocaleDateString('ar') : 'بدون تاريخ'}
+                        </div>
+                    </div>
+                    <div class="task-actions">
+                        <button type="button" class="action-btn btn-primary" data-svc-idx="${idx}">➕ إنشاء مهمة</button>
+                    </div>
+                </div>
+            `).join('');
+            container.querySelectorAll('[data-svc-idx]').forEach(btn => {
+                btn.onclick = function () {
+                    const i = parseInt(btn.getAttribute('data-svc-idx'), 10);
+                    startCreateFromContractService(items[i]);
+                };
+            });
+        }
+
+        async function startCreateFromContractService(svc) {
+            if (!svc) return;
+            pendingContractService = svc;
+            await Promise.all([loadClients(), loadEmployees()]);
+            document.getElementById('contractServiceId').value = svc.id || '';
+            const banner = document.getElementById('contractServiceBanner');
+            if (banner) {
+                banner.hidden = false;
+                banner.innerHTML = 'من خدمة العقد: <strong>' + escHtml(svc.service_name || svc.name || '') + '</strong>'
+                    + (svc.client_name ? (' · ' + escHtml(svc.client_name)) : '')
+                    + ' — أضف الخطوات ثم أنشئ المهمة.';
+            }
+            document.getElementById('taskType').value = 'adhoc';
+            updateTemplateSelect();
+            document.getElementById('taskName').value = svc.service_name || svc.name || '';
+            document.getElementById('clientId').value = svc.client_id || '';
+            const me = authUser.employee_id || '';
+            if (me) document.getElementById('employeeId').value = me;
+            else if (svc.assigned_to_employee) document.getElementById('employeeId').value = svc.assigned_to_employee;
+            const due = (svc.end_date || svc.due_date || '').slice(0, 10);
+            document.getElementById('dueDate').value = due;
+            const notes = svc.notes ? String(svc.notes) : '';
+            document.getElementById('description').value = notes
+                || ('مهمة من خدمة العقد' + (svc.contract_number ? (' #' + svc.contract_number) : ''));
+            resetTaskSteps();
+            applyCreateFormHints();
+            switchTab('create', document.querySelector('.tab-btn[data-tab="create"]'));
+        }
+
+        function clearContractServicePrefill() {
+            pendingContractService = null;
+            const hid = document.getElementById('contractServiceId');
+            if (hid) hid.value = '';
+            const banner = document.getElementById('contractServiceBanner');
+            if (banner) { banner.hidden = true; banner.innerHTML = ''; }
+        }
+
+        function displayTasks(tasks, containerId) {
             const container = document.getElementById(containerId);
-            
             if (!tasks || tasks.length === 0) {
                 container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📭</div><p>لا توجد مهام</p></div>';
                 return;
             }
-            
+
             container.innerHTML = tasks.map(task => `
                 <div class="task-card">
                     <div class="task-header">
-                        <div class="task-title">${task.name}</div>
-                        <span class="task-badge ${type === 'recurring' ? 'badge-recurring' : 'badge-adhoc'}">
-                            ${type === 'recurring' ? '🔄 متكررة' : '📝 غير اعتيادية'}
-                        </span>
+                        <div class="task-title">${escHtml(task.name || '—')}</div>
+                        <span class="task-badge badge-adhoc">${sourceLabel(task.task_source)}</span>
                     </div>
-                    
                     <div class="task-meta">
                         <div class="meta-item">
                             <span class="meta-label">الحالة:</span><br>
-                            <span class="task-badge ${task.status === 'pending' ? 'badge-pending' : 'badge-done'}">
-                                ${task.status === 'pending' ? '⏳ قيد الانتظار' : '✅ مكتملة'}
+                            <span class="task-badge ${String(task.status || '').toLowerCase().includes('complet') || task.status === 'مكتملة' ? 'badge-done' : 'badge-pending'}">
+                                ${escHtml(task.status || '—')}
                             </span>
                         </div>
                         <div class="meta-item">
@@ -208,32 +377,36 @@
                             ${task.due_date ? new Date(task.due_date).toLocaleDateString('ar') : 'بدون موعد'}
                         </div>
                         <div class="meta-item">
+                            <span class="meta-label">المسؤول:</span><br>
+                            ${escHtml(task.assigned_to || '—')}
+                        </div>
+                        <div class="meta-item">
                             <span class="meta-label">العميل:</span><br>
-                            ${task.client_name || 'بدون عميل'}
+                            ${escHtml(task.client_name || 'بدون عميل')}
                         </div>
                     </div>
-                    
                     <div class="task-progress-row">
                         <span>نسبة الإنجاز</span>
-                        <strong>${task.progress}%</strong>
+                        <strong>${task.progress || 0}%</strong>
                     </div>
-                    <div class="progress-bar" role="progressbar" aria-valuenow="${task.progress}" aria-valuemin="0" aria-valuemax="100">
-                        <div class="progress-fill" style="width: ${task.progress}%"></div>
+                    <div class="progress-bar" role="progressbar" aria-valuenow="${task.progress || 0}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-fill" style="width: ${task.progress || 0}%"></div>
                     </div>
-                    
                     <div id="steps-${task.id}" class="steps-container" style="display: none;">
                         <div class="card-section-title">الخطوات:</div>
                         <div id="steps-list-${task.id}"></div>
                     </div>
-                    
                     <div class="task-actions">
                         <button class="action-btn" onclick="toggleSteps('${task.id}')">📋 عرض الخطوات</button>
+                        ${!(String(task.status || '').toLowerCase().includes('complet') || task.status === 'مكتملة')
+                            ? `<button type="button" class="action-btn btn-primary" onclick="markTaskComplete('${task.id}')">✅ Complete</button>`
+                            : ''}
                         <button class="action-btn" onclick="deleteTask('${task.id}')">🗑️ حذف</button>
                     </div>
                 </div>
             `).join('');
         }
-        
+
         async function toggleSteps(taskId) {
             const stepsDiv = document.getElementById(`steps-${taskId}`);
             if (stepsDiv.style.display === 'none') {
@@ -244,10 +417,10 @@
                 stepsDiv.style.display = 'none';
             }
         }
-        
+
         async function loadTaskSteps(taskId) {
             try {
-                const res = await fetch(`${API_BASE}/tasks/${taskId}/steps`);
+                const res = await fetch(`${API_BASE}/tasks/${taskId}/steps`, { headers: authHeaders(), credentials: 'include' });
                 const data = await res.json();
                 const steps = data.steps || [];
                 const container = document.getElementById(`steps-list-${taskId}`);
@@ -267,25 +440,88 @@
                 console.error(e);
             }
         }
-        
+
         async function completeStep(taskId, stepId) {
             try {
-                const res = await fetch(`${API_BASE}/tasks/${taskId}/steps/${stepId}/complete`, {method: 'POST'});
+                const res = await fetch(`${API_BASE}/tasks/${taskId}/steps/${stepId}/complete`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    credentials: 'include'
+                });
                 const data = await res.json();
-                
                 if (data.status === 'success') {
-                    alert(`✅ تم إكمال الخطوة! النسبة الحالية: ${data.task_progress}%`);
-                    await loadRecurringTasks();
-                    await loadAdhocTasks();
+                    if (data.task_completed) {
+                        alert('✅ Task completed — moved to Completed');
+                        switchTab('completed', document.querySelector('.tab-btn[data-tab="completed"]'));
+                    } else {
+                        alert(`✅ Step completed. Progress: ${data.task_progress}%`);
+                        await loadBoard(activeBoardTab || 'self');
+                    }
+                } else {
+                    alert(data.message || 'Error');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Connection error');
+            }
+        }
+
+        async function markTaskComplete(taskId) {
+            if (!confirm('Complete this task? All steps will be marked done and it will move to Completed.')) return;
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${taskId}/mark-complete`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    credentials: 'include'
+                });
+                let data = {};
+                try { data = await res.json(); } catch (e) { data = {}; }
+                if (res.ok && (data.status === 'success' || data.task_completed)) {
+                    alert('✅ Task completed — all steps done. Moved to Completed.');
+                    switchTab('completed', document.querySelector('.tab-btn[data-tab="completed"]'));
+                } else {
+                    alert((data && (data.message || data.detail)) || 'Could not complete task');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Connection error');
+            }
+        }
+
+        async function deleteTask(taskId) {
+            if (!confirm('حذف هذه المهمة؟')) return;
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${taskId}`, {
+                    method: 'DELETE',
+                    headers: authHeaders(),
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    await loadBoard(activeBoardTab || 'self');
+                } else {
+                    alert(data.message || 'تعذر الحذف');
                 }
             } catch (e) {
                 console.error(e);
             }
         }
-        
+
+        function applyCreateFormHints() {
+            const role = String(authUser.role_code || '').toUpperCase();
+            const isManager = role === 'HEAD' || role === 'DEPARTMENT_MANAGER';
+            const label = document.getElementById('employeeLabel');
+            const hint = document.getElementById('employeeHint');
+            const sel = document.getElementById('employeeId');
+            if (label) label.textContent = isManager ? 'الموظف المسؤول *' : 'الموظف المسؤول (اختياري)';
+            if (hint) hint.hidden = !isManager;
+            if (sel && sel.options[0]) {
+                sel.options[0].textContent = isManager ? '— اختر الموظف —' : 'بدون تخصيص';
+            }
+        }
+
         async function createTask(event) {
             event.preventDefault();
-            
             const taskType = document.getElementById('taskType').value;
             const taskName = document.getElementById('taskName').value;
             const clientId = document.getElementById('clientId').value;
@@ -293,11 +529,16 @@
             const dueDate = document.getElementById('dueDate').value;
             const description = document.getElementById('description').value;
             const templateId = taskType === 'recurring' ? document.getElementById('templateId').value : null;
+            const role = String(authUser.role_code || '').toUpperCase();
+            const isManager = role === 'HEAD' || role === 'DEPARTMENT_MANAGER';
+            if (isManager && !employeeId) {
+                alert('❌ اختر الموظف المسؤول — المهمة تظهر له في تاب «من المدير»');
+                return;
+            }
             if (taskType === 'recurring' && !templateId) {
                 alert('❌ اختر القالب أولاً');
                 return;
             }
-
             const steps = collectTaskSteps();
             if (!steps.length) {
                 alert('❌ أضف خطوة واحدة على الأقل (وصف + وزن)');
@@ -305,86 +546,77 @@
             }
             const totalWeight = steps.reduce((sum, s) => sum + s.weight, 0);
             if (Math.abs(totalWeight - 100) > 0.01) {
-                alert(`❌ مجموع الأوزان يجب أن يكون 100% (حالياً: ${totalWeight}%)`);
+                alert('❌ مجموع الأوزان يجب أن يكون 100%');
                 return;
             }
-            
             try {
+                const contractServiceId = (document.getElementById('contractServiceId').value || '').trim();
                 const res = await fetch(`${API_BASE}/tasks/create`, {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: authHeaders(),
+                    credentials: 'include',
                     body: JSON.stringify({
                         task_name: taskName,
                         task_type: taskType,
-                        template_id: templateId,
+                        template_id: templateId || null,
                         client_id: clientId || null,
                         employee_id: employeeId || null,
-                        due_date: dueDate,
-                        description: description,
-                        steps: steps
+                        due_date: dueDate || null,
+                        description: description || null,
+                        steps: steps,
+                        source_reference: contractServiceId || null,
+                        task_source: contractServiceId ? 'CONTRACT' : null
                     })
                 });
-                
                 const data = await res.json();
                 if (data.status === 'success') {
-                    alert('✅ تم إنشاء المهمة بنجاح!');
+                    alert('✅ تم إنشاء المهمة' + (data.task_source ? ' (' + sourceLabel(data.task_source) + ')' : ''));
                     event.target.reset();
-                    updateTemplateSelect();
+                    clearContractServicePrefill();
+                    applyCreateFormHints();
                     resetTaskSteps();
-                    loadRecurringTasks();
-                    loadAdhocTasks();
+                    const go = (data.task_source === 'MANAGER') ? 'manager'
+                        : (data.task_source === 'CONTRACT') ? 'self'
+                        : 'self';
+                    switchTab(go, document.querySelector('.tab-btn[data-tab="' + go + '"]'));
                 } else {
-                    alert(`❌ خطأ: ${data.message}`);
+                    alert('❌ ' + (data.message || 'فشل الإنشاء'));
                 }
             } catch (e) {
-                alert(`❌ خطأ: ${e.message}`);
+                console.error(e);
+                alert('❌ خطأ في الاتصال');
             }
         }
-        
-        async function deleteTask(taskId) {
-            if (!confirm('هل أنت متأكد من حذف هذه المهمة؟')) return;
-            
-            try {
-                const res = await fetch(`${API_BASE}/tasks/${taskId}`, {method: 'DELETE'});
-                const data = await res.json();
-                
-                if (data.status === 'success') {
-                    alert('✅ تم حذف المهمة!');
-                    loadRecurringTasks();
-                    loadAdhocTasks();
-                }
-            } catch (e) {
-                alert(`❌ خطأ: ${e.message}`);
-            }
-        }
-        
+
         async function loadClients() {
             try {
-                const res = await fetch(`${API_BASE}/clients`);
+                const res = await fetch(`${API_BASE}/clients`, { headers: authHeaders(), credentials: 'include' });
                 const data = await res.json();
                 const select = document.getElementById('clientId');
-                select.innerHTML = '<option value="">بدون عميل</option>' + 
-                    data.clients.map(c => `<option value="${c.CardGuide}">${c.ClientName}</option>`).join('');
-            } catch (e) {
-                console.error(e);
-            }
+                select.innerHTML = '<option value="">بدون عميل</option>' +
+                    (data.clients || []).map(c => `<option value="${c.CardGuide}">${c.ClientName}</option>`).join('');
+            } catch (e) { console.error(e); }
         }
-        
+
         async function loadEmployees() {
             try {
-                const res = await fetch(`${API_BASE}/employees`);
+                const res = await fetch(`${API_BASE}/employees`, { headers: authHeaders(), credentials: 'include' });
                 const data = await res.json();
                 const select = document.getElementById('employeeId');
-                select.innerHTML = '<option value="">بدون تخصيص</option>' + 
-                    data.employees.map(e => `<option value="${e.CardGuide}">${e.EmployeeName}</option>`).join('');
-            } catch (e) {
-                console.error(e);
-            }
+                const role = String(authUser.role_code || '').toUpperCase();
+                const isManager = role === 'HEAD' || role === 'DEPARTMENT_MANAGER';
+                select.innerHTML = `<option value="">${isManager ? '— اختر الموظف —' : 'بدون تخصيص'}</option>` +
+                    (data.employees || []).map(e => {
+                        const un = e.UserName ? ` (@${e.UserName})` : '';
+                        return `<option value="${e.CardGuide}">${e.EmployeeName || ''}${un}</option>`;
+                    }).join('');
+                applyCreateFormHints();
+            } catch (e) { console.error(e); }
         }
-        
+
         async function loadTemplates() {
             try {
-                const res = await fetch(`${API_BASE}/task-templates`);
+                const res = await fetch(`${API_BASE}/task-templates`, { headers: authHeaders(), credentials: 'include' });
                 const data = await res.json();
                 const select = document.getElementById('templateId');
                 const current = select.value;
@@ -394,22 +626,18 @@
                     templates.map(t => `<option value="${t.id}">${t.name || t.template_name || 'بدون اسم'}</option>`).join('');
                 if (current && [...select.options].some(o => o.value === current)) select.value = current;
                 showTemplatePreview();
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) { console.error(e); }
         }
 
         function showTemplatePreview() {
             const select = document.getElementById('templateId');
             const preview = document.getElementById('templatePreview');
             const template = loadedTemplates.find(t => String(t.id) === select.value);
-
             if (!template) {
                 preview.hidden = true;
                 preview.innerHTML = '';
                 return;
             }
-
             const steps = template.steps || [];
             preview.hidden = false;
             preview.innerHTML = `
@@ -418,20 +646,18 @@
                     <span>${steps.length} خطوات</span>
                 </div>
                 ${template.description ? `<p>${template.description}</p>` : ''}
-                <div class="muted small">تم نسخ الخطوات أدناه ويمكنك تعديلها قبل الحفظ.</div>
             `;
             resetTaskSteps(steps);
         }
-        
+
         function updateTemplateSelect() {
             const type = document.getElementById('taskType').value;
             const group = document.getElementById('templateGroup');
             const templateSelect = document.getElementById('templateId');
             group.style.display = type === 'recurring' ? 'block' : 'none';
             templateSelect.required = type === 'recurring';
-            if (type === 'recurring') {
-                loadTemplates();
-            } else {
+            if (type === 'recurring') loadTemplates();
+            else {
                 templateSelect.value = '';
                 showTemplatePreview();
                 resetTaskSteps();
@@ -439,30 +665,32 @@
         }
 
         async function refreshPageData() {
-            await Promise.all([loadTemplates(), loadClients(), loadEmployees(), loadRecurringTasks(), loadAdhocTasks()]);
+            applyTabVisibility();
+            const tab = activeBoardTab || 'self';
+            await Promise.all([loadTemplates(), loadClients(), loadEmployees(), loadBoard(tab === 'create' ? 'self' : tab)]);
         }
-        
+
         function switchTab(tab, button) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tab).classList.add('active');
-            button.classList.add('active');
-            
-            if (tab === 'recurring') loadRecurringTasks();
-            if (tab === 'adhoc') loadAdhocTasks();
+            if (button) button.classList.add('active');
             if (tab === 'create') {
                 loadTemplates();
                 if (!document.querySelector('#taskStepsContainer .step-form')) resetTaskSteps();
+            } else {
+                if (tab !== 'create') {
+                    // leaving create without finishing clears prefill only when switching away intentionally
+                }
+                activeBoardTab = tab;
+                loadBoard(tab);
             }
         }
-        
-        // التهيئة
+
         document.addEventListener('DOMContentLoaded', () => {
             resetTaskSteps();
+            applyTabVisibility();
             refreshPageData();
-        });
-        window.addEventListener('message', function(ev) {
-            if (ev.data && ev.data.type === 'pm-module-show') refreshPageData();
         });
     </script>
 </body>

@@ -3,9 +3,56 @@
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>المستندات والأرشيف — نظام تشغيلي المكتب</title>
-  
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260802a" />
+  <style>
+    .detail-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+      margin: 12px 0 14px;
+    }
+    .detail-field {
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .detail-field.span-2 { grid-column: 1 / -1; }
+    .detail-field label {
+      display: block;
+      font-size: .75rem;
+      color: var(--muted, #9aa4b2);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .detail-field .val { font-size: .92rem; font-weight: 600; word-break: break-word; }
+    .detail-body { margin-top: 4px; white-space: pre-wrap; line-height: 1.55; }
+    .archive-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 12px;
+    }
+    .archive-toolbar input[type=search] {
+      flex: 1 1 240px; min-width: 200px; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.12); background: #0e1220; color: #e8ecf3;
+      font-family: inherit; font-size: .95rem;
+    }
+    .archive-toolbar select, .archive-toolbar button {
+      padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1);
+      background: #0e1220; color: #e8ecf3; font-family: inherit;
+    }
+    .archive-meta { color: #9aa4b2; font-size: .82rem; margin-bottom: 8px; }
+    .action-hint {
+      margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.22);
+      font-size: .86rem; color: #c8e7f5; line-height: 1.5;
+    }
+    mark.hit { background: rgba(250,204,21,.35); color: inherit; border-radius: 2px; padding: 0 2px; }
+    @media (max-width: 700px) {
+      .detail-fields { grid-template-columns: 1fr; }
+      .detail-field.span-2 { grid-column: auto; }
+    }
+  </style>
 </head>
 <body class="module-page glass-scroll">
 <div class="page">
@@ -15,22 +62,51 @@
       <div class="page-hero-body">
         <div class="page-hero-label">وحدة النظام</div>
         <h1>المستندات والأرشيف</h1>
-        <p>أرشفة المستندات وروابط التخزين</p>
+        <p>أرشفة المستندات، طلبات الاطلاع، وسجل التداول</p>
       </div>
     </div>
   </header>
 
   <div class="status" id="status">جاري التحميل...</div>
 
-  <div class="info-box">
-    📎 يمكنك رفع ملف مباشرة أو لصق رابط Google Drive. المستند يُربط بالعميل ويظهر في الأرشيف.
+  <div class="tabs">
+    <button class="tab active" data-tab="docs">المستندات</button>
+    <button class="tab" data-tab="requests">الطلبات</button>
+    <button class="tab" data-tab="activity">النشاط</button>
   </div>
 
-  <div class="card">
-    <h2>إضافة مستند / صورة</h2>
-    <div class="grid">
-      <div><label>اسم المستند *</label><input type="text" id="docName" placeholder="إقرار ضريبي 2024 / صورة عقد..." /></div>
-      <div><label>نوع المستند</label><select id="docType">
+  <!-- ─── المستندات ─── -->
+  <div id="panel-docs" class="panel active">
+    <div class="info-box">
+      📎 يمكنك رفع ملف مباشرة أو لصق رابط Google Drive. المستند يُربط بالعميل ويظهر في الأرشيف.
+    </div>
+
+    <div class="card">
+      <h2>إضافة مستند / صورة</h2>
+      <div class="grid">
+        <div><label>اسم المستند *</label><input type="text" id="docName" placeholder="إقرار ضريبي 2024 / صورة عقد..." /></div>
+        <div><label>نوع المستند</label><select id="docType">
+          <option value="إقرار ضريبي">إقرار ضريبي</option>
+          <option value="عقد">عقد</option>
+          <option value="صورة مستند">صورة مستند</option>
+          <option value="تقرير">تقرير</option>
+          <option value="خطاب">خطاب</option>
+          <option value="فاتورة">فاتورة</option>
+          <option value="أخرى">أخرى</option>
+        </select></div>
+        <div><label>العميل</label><select id="clientGuide"><option value="">— اختر —</option></select></div>
+        <div><label>رفع ملف</label><input type="file" id="docFile" accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.ppt,.pptx,.txt" /></div>
+        <div><label>رابط Drive / URL (اختياري)</label><input type="url" id="driveLink" placeholder="https://drive.google.com/..." /></div>
+        <div><label>رُفع بواسطة</label><input type="text" id="uploadedBy" placeholder="اسم الموظف" /></div>
+      </div>
+      <button type="button" class="btn" id="btnSave">حفظ المستند</button>
+    </div>
+
+    <div class="archive-toolbar">
+      <input type="search" id="docSmartSearch" placeholder="بحث فوري: اسم، نوع، عميل، رافع، رابط..." autocomplete="off" />
+      <select id="filterClient"><option value="">كل العملاء</option></select>
+      <select id="filterType">
+        <option value="">كل الأنواع</option>
         <option value="إقرار ضريبي">إقرار ضريبي</option>
         <option value="عقد">عقد</option>
         <option value="صورة مستند">صورة مستند</option>
@@ -38,45 +114,196 @@
         <option value="خطاب">خطاب</option>
         <option value="فاتورة">فاتورة</option>
         <option value="أخرى">أخرى</option>
-      </select></div>
-      <div><label>العميل</label><select id="clientGuide"><option value="">— اختر —</option></select></div>
-      <div><label>رفع ملف</label><input type="file" id="docFile" accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.ppt,.pptx,.txt" /></div>
-      <div><label>رابط Drive / URL (اختياري)</label><input type="url" id="driveLink" placeholder="https://drive.google.com/..." /></div>
-      <div><label>رُفع بواسطة</label><input type="text" id="uploadedBy" placeholder="اسم الموظف" /></div>
+      </select>
+      <select id="filterSort">
+        <option value="date_desc">الأحدث أولاً</option>
+        <option value="date_asc">الأقدم أولاً</option>
+        <option value="name">الاسم أ→ي</option>
+        <option value="type">النوع</option>
+        <option value="client">العميل</option>
+      </select>
+      <button type="button" id="btnRefresh">تحديث</button>
     </div>
-    <button type="button" class="btn" id="btnSave">حفظ المستند</button>
+    <div class="archive-meta" id="archiveMeta"></div>
+
+    <div class="card">
+      <h2>الأرشيف</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>اسم المستند</th><th>النوع</th><th>العميل</th><th>رُفع بواسطة</th><th>التاريخ</th><th>رابط</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+      <div id="empty" class="empty" style="display:none;">لا توجد مستندات.</div>
+    </div>
   </div>
 
-  <div class="toolbar">
-    <select id="filterClient"><option value="">كل العملاء</option></select>
-    <select id="filterType">
-      <option value="">كل الأنواع</option>
-      <option value="إقرار ضريبي">إقرار ضريبي</option>
-      <option value="عقد">عقد</option>
-      <option value="صورة مستند">صورة مستند</option>
-      <option value="تقرير">تقرير</option>
-      <option value="خطاب">خطاب</option>
-      <option value="فاتورة">فاتورة</option>
-    </select>
-    <button type="button" id="btnRefresh">تحديث</button>
+  <!-- ─── الطلبات ─── -->
+  <div id="panel-requests" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>طلبات المستندات</h2>
+        <div class="meta" id="docMgrHint" style="margin-bottom:8px;">يلزم دور مدير مستندات للمراجعة</div>
+        <div class="actions">
+          <select id="docReqFilter" style="max-width:160px;">
+            <option value="pending">قيد الانتظار</option>
+            <option value="">الكل</option>
+            <option value="approved">موافقة</option>
+            <option value="rejected">مرفوض</option>
+          </select>
+          <button class="btn btn-secondary" id="refreshMgrReqs">تحديث</button>
+        </div>
+        <div id="mgrDocReqList"></div>
+      </div>
+      <div class="card">
+        <h2>تفاصيل الطلب</h2>
+        <div id="mgrDocReqDetail"><div class="meta">اختر طلباً من القائمة</div></div>
+      </div>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>الأرشيف</h2>
-    <div class="table-wrap"><table>
-      <thead><tr><th>اسم المستند</th><th>النوع</th><th>العميل</th><th>رُفع بواسطة</th><th>التاريخ</th><th>رابط</th><th></th></tr></thead>
-      <tbody id="tbody"></tbody>
-    </table></div>
-    <div id="empty" class="empty" style="display:none;">لا توجد مستندات.</div>
+  <!-- ─── النشاط ─── -->
+  <div id="panel-activity" class="panel">
+    <div class="info-box">
+      سجل حركة تداول المستندات (وارد / صادر) المرتبط بطلبات الاطلاع والنسخ.
+    </div>
+    <div class="tabs" id="circSubTabs" style="margin-bottom:12px;">
+      <button type="button" class="tab active" data-circ="IN">وارد</button>
+      <button type="button" class="tab" data-circ="OUT">صادر</button>
+      <button type="button" class="tab" data-circ="ALL">السجل الكامل</button>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2 id="circListTitle">وارد التداول</h2>
+        <div class="actions">
+          <button class="btn btn-secondary" id="refreshCirc">تحديث</button>
+        </div>
+        <div id="circList"></div>
+      </div>
+      <div class="card">
+        <h2>التفاصيل</h2>
+        <div id="circDetail"><div class="meta">اختر سجلاً</div></div>
+      </div>
+    </div>
   </div>
 
   <script>
   (function(){
     var API = (new URLSearchParams(location.search)).get('api_base') || location.origin || 'http://127.0.0.1:3333';
-    function msg(t,ok){var el=document.getElementById('status');el.textContent=t;el.style.borderColor=ok?'#34d399':'#f87171';}
+    var authToken = '';
+    var authUser = {};
+    try { authToken = localStorage.getItem('pm_auth_token') || ''; } catch (e) {}
+    try { authUser = JSON.parse(localStorage.getItem('pm_auth_user') || '{}'); } catch (e) {}
 
+    var DOC_MGR_ROLES = {
+      MANAGER: 1, ADMIN: 1, PARTNER: 1, DIRECTOR: 1, HEAD: 1, DOCUMENT_MANAGER: 1
+    };
+    var selectedDocReqId = null;
+    var circDirection = 'IN';
+    var allArchiveDocs = [];
+    var searchTimer = null;
+
+    window.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.type === 'pm-auth-session') {
+        if (ev.data.token) authToken = ev.data.token;
+        if (ev.data.user) authUser = ev.data.user;
+      }
+    });
+
+    function headers(json) {
+      var h = { 'Accept': 'application/json' };
+      if (json) h['Content-Type'] = 'application/json';
+      if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+      return h;
+    }
+
+    function msg(t, ok) {
+      var el = document.getElementById('status');
+      el.textContent = t;
+      el.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
+    }
+
+    function badge(v) {
+      return '<span class="badge ' + (v || '') + '">' + (v || '') + '</span>';
+    }
+
+    function statusLabelAr(s) {
+      return ({ pending: 'قيد الانتظار', approved: 'موافقة', rejected: 'مرفوض' })[s] || s || '—';
+    }
+
+    function currentUser() {
+      if (!authUser || !authUser.user_id) return null;
+      return authUser;
+    }
+
+    function isDocManager(u) {
+      if (!u) return false;
+      return !!DOC_MGR_ROLES[(u.role_code || '').toUpperCase()];
+    }
+
+    function sourceLabel(s) {
+      return ({
+        document_request: 'طلب مستند',
+        document_decision: 'قرار على طلب',
+        manual: 'يدوي',
+        portal: 'بورتال',
+        internal: 'داخلي'
+      })[s] || s || '—';
+    }
+
+    function norm(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[\u064B-\u065F]/g, '')
+        .trim();
+    }
+
+    function smartMatch(haystack, query) {
+      var q = norm(query);
+      if (!q) return true;
+      var h = norm(haystack);
+      return q.split(/\s+/).filter(Boolean).every(function (t) { return h.indexOf(t) >= 0; });
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function highlight(text, query) {
+      var raw = String(text == null ? '' : text);
+      var q = norm(query);
+      if (!q || !raw) return escapeHtml(raw);
+      var tokens = q.split(/\s+/).filter(Boolean);
+      var out = escapeHtml(raw);
+      tokens.forEach(function (t) {
+        if (!t) return;
+        try {
+          var re = new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+          out = out.replace(re, '<mark class="hit">$1</mark>');
+        } catch (e) {}
+      });
+      return out;
+    }
+
+    /* ── Tabs ── */
+    document.querySelectorAll('.page > .tabs > .tab').forEach(function (tab) {
+      tab.onclick = function () {
+        document.querySelectorAll('.page > .tabs > .tab').forEach(function (t) { t.classList.remove('active'); });
+        document.querySelectorAll('.page > .panel').forEach(function (p) { p.classList.remove('active'); });
+        tab.classList.add('active');
+        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'docs') renderArchive();
+        if (tab.dataset.tab === 'requests') loadMgrDocRequests();
+        if (tab.dataset.tab === 'activity') loadCirculation();
+      };
+    });
+
+    /* ── Documents (archive) ── */
     function loadClients(){
-      fetch(API+'/api/pm/clients').then(r=>r.json()).then(d=>{
+      fetch(API+'/api/pm/clients', { headers: headers(), credentials: 'include' }).then(r=>r.json()).then(d=>{
         var list=d.clients||[];
         ['clientGuide','filterClient'].forEach(function(id){
           var sel=document.getElementById(id);
@@ -89,30 +316,69 @@
     }
 
     function loadList(){
-      var cl=document.getElementById('filterClient').value;
-      var url=API+'/api/pm/documents'+(cl?'?client_id='+encodeURIComponent(cl):'');
-      fetch(url).then(r=>r.json()).then(d=>{
-        var list=d.documents||[];
-        var ft=document.getElementById('filterType').value;
-        if(ft) list=list.filter(x=>x.DocumentType===ft);
-        var tb=document.getElementById('tbody');
-        tb.innerHTML='';
-        list.forEach(doc=>{
-          var link=doc.DriveWebLink?'<a class="btn-link" href="'+doc.DriveWebLink+'" target="_blank">فتح</a>':'—';
-          tb.innerHTML+='<tr>'+
-            '<td>'+doc.DocumentName+'</td>'+
-            '<td><span class="doc-type">'+(doc.DocumentType||'—')+'</span></td>'+
-            '<td>'+(doc.ClientName||'—')+'</td>'+
-            '<td>'+(doc.UploadedBy||'—')+'</td>'+
-            '<td>'+(doc.UploadedAt?doc.UploadedAt.slice(0,10):'—')+'</td>'+
-            '<td>'+link+'</td>'+
-            '<td><button class="btn-del" data-id="'+doc.CardGuide+'">حذف</button></td>'+
-          '</tr>';
+      fetch(API+'/api/pm/documents', { headers: headers(), credentials: 'include' }).then(r=>r.json()).then(d=>{
+        allArchiveDocs = d.documents || [];
+        // enrich type filter with dynamic types found in data
+        var typeSel = document.getElementById('filterType');
+        var known = {};
+        Array.from(typeSel.options).forEach(function (o) { if (o.value) known[o.value] = 1; });
+        allArchiveDocs.forEach(function (doc) {
+          if (doc.DocumentType && !known[doc.DocumentType]) {
+            known[doc.DocumentType] = 1;
+            typeSel.innerHTML += '<option value="' + escapeHtml(doc.DocumentType) + '">' + escapeHtml(doc.DocumentType) + '</option>';
+          }
         });
-        document.getElementById('empty').style.display=list.length?'none':'block';
-        msg('تم تحميل '+list.length+' مستند',true);
+        renderArchive();
+        msg('تم تحميل '+allArchiveDocs.length+' مستند',true);
       }).catch(e=>msg('خطأ: '+e.message,false));
     }
+
+    function renderArchive(){
+      var q = document.getElementById('docSmartSearch').value;
+      var cl = document.getElementById('filterClient').value;
+      var ft = document.getElementById('filterType').value;
+      var sort = document.getElementById('filterSort').value;
+      var list = allArchiveDocs.filter(function (doc) {
+        if (cl && doc.ClientGuide !== cl) return false;
+        if (ft && doc.DocumentType !== ft) return false;
+        var hay = [doc.DocumentName, doc.DocumentType, doc.ClientName, doc.UploadedBy, doc.DriveWebLink, doc.CardGuide].join(' ');
+        return smartMatch(hay, q);
+      });
+      list = list.slice().sort(function (a, b) {
+        if (sort === 'name') return String(a.DocumentName||'').localeCompare(String(b.DocumentName||''), 'ar');
+        if (sort === 'type') return String(a.DocumentType||'').localeCompare(String(b.DocumentType||''), 'ar');
+        if (sort === 'client') return String(a.ClientName||'').localeCompare(String(b.ClientName||''), 'ar');
+        var da = a.UploadedAt || '';
+        var db = b.UploadedAt || '';
+        return sort === 'date_asc' ? (da < db ? -1 : da > db ? 1 : 0) : (da > db ? -1 : da < db ? 1 : 0);
+      });
+      document.getElementById('archiveMeta').textContent =
+        'عرض ' + list.length + ' من ' + allArchiveDocs.length +
+        (q ? (' — بحث: «' + q + '»') : '');
+      var tb=document.getElementById('tbody');
+      tb.innerHTML='';
+      list.forEach(doc=>{
+        var link=doc.DriveWebLink?'<a class="btn-link" href="'+doc.DriveWebLink+'" target="_blank">فتح</a>':'—';
+        tb.innerHTML+='<tr>'+
+          '<td>'+highlight(doc.DocumentName, q)+'</td>'+
+          '<td><span class="doc-type">'+highlight(doc.DocumentType||'—', q)+'</span></td>'+
+          '<td>'+highlight(doc.ClientName||'—', q)+'</td>'+
+          '<td>'+highlight(doc.UploadedBy||'—', q)+'</td>'+
+          '<td>'+(doc.UploadedAt?doc.UploadedAt.slice(0,10):'—')+'</td>'+
+          '<td>'+link+'</td>'+
+          '<td><button class="btn-del" data-id="'+doc.CardGuide+'">حذف</button></td>'+
+        '</tr>';
+      });
+      document.getElementById('empty').style.display=list.length?'none':'block';
+    }
+
+    document.getElementById('docSmartSearch').addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(renderArchive, 60);
+    });
+    document.getElementById('filterClient').onchange = renderArchive;
+    document.getElementById('filterType').onchange = renderArchive;
+    document.getElementById('filterSort').onchange = renderArchive;
 
     document.getElementById('btnSave').onclick=function(){
       var name=document.getElementById('docName').value.trim();
@@ -137,7 +403,9 @@
         fd.append('ClientGuide', document.getElementById('clientGuide').value||'');
         fd.append('UploadedBy', document.getElementById('uploadedBy').value.trim()||'');
         if(drive) fd.append('DriveWebLink', drive);
-        fetch(API+'/api/pm/documents/upload',{method:'POST',body:fd})
+        var h = {};
+        if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+        fetch(API+'/api/pm/documents/upload',{method:'POST', headers: h, credentials: 'include', body:fd})
           .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
           .then(()=>{msg('تم حفظ المستند مع الملف',true);clearForm();loadList();})
           .catch(e=>msg('خطأ: '+e.message,false));
@@ -151,7 +419,7 @@
         DriveWebLink:drive||null,
         UploadedBy:document.getElementById('uploadedBy').value.trim()||null
       };
-      fetch(API+'/api/pm/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      fetch(API+'/api/pm/documents',{method:'POST',headers:headers(true),credentials:'include',body:JSON.stringify(body)})
         .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
         .then(()=>{msg('تم حفظ المستند',true);clearForm();loadList();})
         .catch(e=>msg('خطأ: '+e.message,false));
@@ -160,14 +428,217 @@
     document.getElementById('tbody').addEventListener('click',function(e){
       if(e.target.classList.contains('btn-del')){
         if(!confirm('حذف هذا المستند من الأرشيف؟'))return;
-        fetch(API+'/api/pm/documents/'+e.target.dataset.id,{method:'DELETE'})
+        fetch(API+'/api/pm/documents/'+e.target.dataset.id,{method:'DELETE',headers:headers(),credentials:'include'})
           .then(r=>r.json()).then(()=>loadList()).catch(e=>msg('خطأ: '+e.message,false));
       }
     });
 
     document.getElementById('btnRefresh').onclick=loadList;
-    document.getElementById('filterClient').onchange=loadList;
-    document.getElementById('filterType').onchange=loadList;
+
+    /* ── Requests (manager) ── */
+    function loadMgrDocRequests() {
+      var u = currentUser();
+      if (!u) {
+        document.getElementById('mgrDocReqList').innerHTML = '<div class="meta">سجّل الدخول أولاً</div>';
+        document.getElementById('docMgrHint').textContent = 'مطلوب تسجيل الدخول';
+        msg('مطلوب تسجيل الدخول', false);
+        return;
+      }
+      var mgr = isDocManager(u);
+      document.getElementById('docMgrHint').textContent = mgr
+        ? ('مراجعة باسم: ' + (u.full_name || u.username || u.user_id))
+        : 'غير مصرح — يلزم دور مدير مستندات (MANAGER / ADMIN / …)';
+      if (!mgr) {
+        document.getElementById('mgrDocReqList').innerHTML = '<div class="meta">ليس لديك صلاحية مراجعة طلبات المستندات</div>';
+        return;
+      }
+      var st = document.getElementById('docReqFilter').value;
+      var url = API + '/api/pm/document-workflow/requests?for_manager=true&manager_user_id=' + encodeURIComponent(u.user_id);
+      if (st) url += '&status=' + encodeURIComponent(st);
+      msg('جاري تحميل الطلبات...', true);
+      fetch(url, { headers: headers(), credentials: 'include' })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.detail || 'فشل التحميل');
+          var items = res.j.items || [];
+          var box = document.getElementById('mgrDocReqList');
+          if (!items.length) {
+            box.innerHTML = '<div class="meta">لا توجد طلبات</div>';
+            msg('لا توجد طلبات', true);
+            return;
+          }
+          box.innerHTML = items.map(function (it) {
+            return '<div class="list-item" data-id="' + it.CardGuide + '">' +
+              '<div><strong>' + (it.DocumentName || 'مستند') + '</strong> ' + badge(statusLabelAr(it.Status)) + '</div>' +
+              '<div class="meta">' + (it.RequesterName || '') + ' · ' + (it.RequestTypeLabel || '') + '</div>' +
+              '<div class="meta">' + (it.CreatedAt || '') + '</div></div>';
+          }).join('');
+          box.querySelectorAll('.list-item').forEach(function (el) {
+            el.onclick = function () { openMgrDocReq(el.dataset.id); };
+          });
+          msg('تم تحميل ' + items.length + ' طلب', true);
+        })
+        .catch(function (e) { msg(e.message, false); });
+    }
+
+    function openMgrDocReq(id) {
+      selectedDocReqId = id;
+      fetch(API + '/api/pm/document-workflow/requests/' + id, {
+        headers: headers(),
+        credentials: 'include'
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var it = d.request || {};
+          var html = '<div class="detail-fields">';
+          html += '<div class="detail-field"><label>المستند</label><div class="val">' + (it.DocumentName || '—') + '</div></div>';
+          html += '<div class="detail-field"><label>النوع</label><div class="val">' + (it.DocumentType || '—') + '</div></div>';
+          html += '<div class="detail-field"><label>نوع الطلب</label><div class="val">' + (it.RequestTypeLabel || it.RequestType || '—') + '</div></div>';
+          html += '<div class="detail-field"><label>الحالة</label><div class="val">' + statusLabelAr(it.Status) + '</div></div>';
+          html += '<div class="detail-field"><label>الطالب</label><div class="val">' + (it.RequesterName || it.RequesterUserName || '—') + '</div></div>';
+          html += '<div class="detail-field"><label>التاريخ</label><div class="val">' + (it.CreatedAt || '—') + '</div></div>';
+          if (it.SuggestedDepartment) {
+            html += '<div class="detail-field span-2"><label>الإدارة المقترحة</label><div class="val">' + it.SuggestedDepartment + '</div></div>';
+          }
+          html += '<div class="detail-field span-2"><label>سبب الطلب</label><div class="val detail-body">' + (it.Reason || '—') + '</div></div>';
+          if (it.DriveWebLink) {
+            html += '<div class="detail-field span-2"><label>رابط المستند</label><div class="val"><a href="' + it.DriveWebLink + '" target="_blank" rel="noopener">فتح</a></div></div>';
+          }
+          if (it.RequestTypeMeta && it.RequestTypeMeta.manager_action) {
+            html += '<div class="action-hint"><strong>إجراء هذا النوع:</strong><br>' +
+              it.RequestTypeMeta.manager_action +
+              (it.RequestTypeMeta.fulfillment ? ('<br>الاستجابة: ' + it.RequestTypeMeta.fulfillment) : '') +
+              '</div>';
+          }
+          html += '</div>';
+          if (it.Status === 'pending') {
+            html += '<label>ملاحظة المدير (اختياري)</label>';
+            html += '<textarea id="mgrNote" rows="2" placeholder="ملاحظة للطالب"></textarea>';
+            if (it.RequestType === 'electronic_copy') {
+              html += '<label style="margin-top:8px;display:block;">رابط النسخة الإلكترونية *</label>';
+              html += '<input type="url" id="mgrResponseLink" placeholder="https://..." value="' +
+                (it.DriveWebLink || '') + '" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0e1220;color:#e8ecf3;" />';
+              html += '<div class="meta">للموافقة على نسخة إلكترونية يجب إرسال الرابط للطالب</div>';
+            } else if (it.RequestType === 'view_only') {
+              html += '<div class="meta" style="margin-top:8px;">اطلاع: بعد الموافقة يأتي الطالب للاطلاع — لا حاجة لرابط نسخة.</div>';
+            }
+            html += '<div class="actions" style="margin-top:10px;">';
+            html += '<button class="btn btn-success" id="btnApproveDoc">موافقة</button> ';
+            html += '<button class="btn btn-secondary" id="btnRejectDoc">رفض</button>';
+            html += '</div>';
+          } else {
+            html += '<div class="meta">راجع بواسطة: ' + (it.ReviewerName || '—') + '</div>';
+            if (it.ManagerNote) html += '<div class="meta">ملاحظة: ' + it.ManagerNote + '</div>';
+            if (it.ResponseLink) {
+              html += '<div class="meta">رابط الاستجابة: <a href="' + it.ResponseLink + '" target="_blank" rel="noopener">فتح</a></div>';
+            }
+          }
+          document.getElementById('mgrDocReqDetail').innerHTML = html;
+          var ba = document.getElementById('btnApproveDoc');
+          var br = document.getElementById('btnRejectDoc');
+          if (ba) ba.onclick = function () { decideDocReq('approved'); };
+          if (br) br.onclick = function () { decideDocReq('rejected'); };
+        })
+        .catch(function (e) { msg(e.message, false); });
+    }
+
+    function decideDocReq(decision) {
+      var u = currentUser();
+      if (!u || !selectedDocReqId) return;
+      var noteEl = document.getElementById('mgrNote');
+      var linkEl = document.getElementById('mgrResponseLink');
+      fetch(API + '/api/pm/document-workflow/requests/' + selectedDocReqId + '/decide', {
+        method: 'POST',
+        headers: headers(true),
+        credentials: 'include',
+        body: JSON.stringify({
+          Decision: decision,
+          ManagerNote: noteEl ? noteEl.value.trim() : null,
+          ReviewedByUserGuide: u.user_id,
+          ResponseLink: linkEl ? (linkEl.value.trim() || null) : null
+        })
+      })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.detail || 'فشل تسجيل القرار');
+          msg(res.j.message || 'تم', true);
+          loadMgrDocRequests();
+          openMgrDocReq(selectedDocReqId);
+        })
+        .catch(function (e) { msg(e.message, false); });
+    }
+
+    document.getElementById('refreshMgrReqs').onclick = loadMgrDocRequests;
+    document.getElementById('docReqFilter').onchange = loadMgrDocRequests;
+
+    /* ── Activity (circulation) ── */
+    document.querySelectorAll('#circSubTabs .tab').forEach(function (tab) {
+      tab.onclick = function () {
+        document.querySelectorAll('#circSubTabs .tab').forEach(function (t) { t.classList.remove('active'); });
+        tab.classList.add('active');
+        circDirection = tab.dataset.circ;
+        var titles = { IN: 'وارد التداول', OUT: 'صادر التداول', ALL: 'سجل تداول المستندات' };
+        document.getElementById('circListTitle').textContent = titles[circDirection] || 'التداول';
+        document.getElementById('circDetail').innerHTML = '<div class="meta">اختر سجلاً</div>';
+        loadCirculation();
+      };
+    });
+
+    function renderCircDetail(it) {
+      var html = '<div class="detail-fields">';
+      html += '<div class="detail-field"><label>الاتجاه</label><div class="val">' + (it.Direction === 'IN' ? 'وارد' : 'صادر') + '</div></div>';
+      html += '<div class="detail-field"><label>الحالة</label><div class="val">' + badge(it.Status) + '</div></div>';
+      html += '<div class="detail-field"><label>المستند</label><div class="val">' + (it.DocumentName || '—') + '</div></div>';
+      html += '<div class="detail-field"><label>نوع المستند</label><div class="val">' + (it.DocumentType || '—') + '</div></div>';
+      html += '<div class="detail-field"><label>من</label><div class="val">' + (it.FromParty || '—') + '</div></div>';
+      html += '<div class="detail-field"><label>إلى</label><div class="val">' + (it.ToParty || '—') + '</div></div>';
+      html += '<div class="detail-field"><label>المصدر</label><div class="val">' + sourceLabel(it.SourceType) + '</div></div>';
+      html += '<div class="detail-field"><label>التاريخ</label><div class="val">' + (it.CreatedAt || '—') + '</div></div>';
+      html += '<div class="detail-field span-2"><label>الموضوع</label><div class="val">' + (it.Subject || '—') + '</div></div>';
+      html += '<div class="detail-field span-2"><label>التفاصيل</label><div class="val detail-body">' + (it.Body || '—') + '</div></div>';
+      if (it.Notes) html += '<div class="detail-field span-2"><label>ملاحظات</label><div class="val">' + it.Notes + '</div></div>';
+      if (it.RelatedRequestGuide) {
+        html += '<div class="detail-field span-2"><label>طلب مرتبط</label><div class="val"><code>' + it.RelatedRequestGuide + '</code></div></div>';
+      }
+      html += '</div>';
+      document.getElementById('circDetail').innerHTML = html;
+    }
+
+    function loadCirculation() {
+      msg('جاري تحميل النشاط...', true);
+      var url = API + '/api/pm/document-workflow/circulation';
+      if (circDirection === 'IN' || circDirection === 'OUT') {
+        url += '?direction=' + encodeURIComponent(circDirection);
+      }
+      fetch(url, { headers: headers(), credentials: 'include' })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.detail || 'فشل التحميل');
+          var items = res.j.items || [];
+          var box = document.getElementById('circList');
+          if (!items.length) {
+            box.innerHTML = '<div class="meta">لا توجد سجلات</div>';
+            msg('فارغ', true);
+            return;
+          }
+          box.innerHTML = items.map(function (it) {
+            return '<div class="list-item" data-id="' + it.CardGuide + '">' +
+              '<div><strong>[' + it.Direction + '] ' + (it.Subject || it.DocumentName || '—') + '</strong> ' + badge(it.Status) + '</div>' +
+              '<div class="meta">' + sourceLabel(it.SourceType) + ' · ' + (it.CreatedAt || '') + '</div></div>';
+          }).join('');
+          box.querySelectorAll('.list-item').forEach(function (el) {
+            el.onclick = function () {
+              var found = items.filter(function (x) { return x.CardGuide === el.dataset.id; })[0];
+              if (found) renderCircDetail(found);
+            };
+          });
+          msg('تم تحميل ' + items.length + ' سجل', true);
+        })
+        .catch(function (e) { msg(e.message, false); });
+    }
+
+    document.getElementById('refreshCirc').onclick = loadCirculation;
+
     loadClients();
     loadList();
   })();

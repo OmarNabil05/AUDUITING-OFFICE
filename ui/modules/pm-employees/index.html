@@ -1,130 +1,28 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>الموظفون — نظام تشغيلي المكتب</title>
-  
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>الموظفون</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260802a" />
 </head>
 <body class="module-page glass-scroll">
-<div class="page">
-  <header class="page-hero">
-    <div class="page-hero-inner">
-      <div class="page-hero-icon">👥</div>
-      <div class="page-hero-body">
-        <div class="page-hero-label">وحدة النظام</div>
-        <h1>الموظفون</h1>
-        <p>سجل الموظفين وربطهم بمراكز التكلفة</p>
+  <div class="container">
+    <header class="page-hero">
+      <div class="page-hero-inner">
+        <div class="page-hero-icon">👥</div>
+        <div class="page-hero-body">
+          <div class="page-hero-label">نُقلت الإدارة</div>
+          <h1>الموظفون</h1>
+          <p>تم دمج إدارة الموظفين مع حسابات الدخول في صفحة واحدة.</p>
+        </div>
       </div>
+    </header>
+    <div class="card">
+      <p>استخدم الآن: <strong>الموظفون والمستخدمون</strong> من القائمة الجانبية لإضافة الموظف واسم المستخدم وكلمة المرور والقسم والدور معاً.</p>
+      <p style="color:#9aa4b2;font-size:.9rem;">هذه الصفحة لم تعد مسار الإنشاء المنفصل (Phase 2).</p>
     </div>
-  </header>
-
-  <div class="status" id="status">جاري التحميل...</div>
-
-  <div class="card">
-    <h2>موظف جديد</h2>
-    <div class="grid">
-      <div><label>اسم الموظف *</label><input type="text" id="empName" placeholder="" /></div>
-      <div><label>المسمى الوظيفي</label><input type="text" id="empRole" placeholder="محاسب / مراجع / مساعد..." /></div>
-      <div><label>القسم (مركز التكلفة)</label><select id="costCenterGuide"><option value="">— اختر —</option></select></div>
-      <div><label>الهاتف</label><input type="tel" id="empPhone" placeholder="" /></div>
-      <div><label>البريد الإلكتروني</label><input type="email" id="empEmail" placeholder="" /></div>
-    </div>
-    <button type="button" class="btn" id="btnSave">حفظ</button>
   </div>
-
-  <div class="toolbar">
-    <button type="button" id="btnRefresh">تحديث</button>
-  </div>
-
-  <div class="card">
-    <h2>قائمة الموظفين</h2>
-    <div class="table-wrap"><table>
-      <thead><tr><th>الاسم</th><th>المسمى</th><th>القسم</th><th>الهاتف</th><th>الحالة</th><th></th></tr></thead>
-      <tbody id="tbody"></tbody>
-    </table></div>
-    <div id="empty" class="empty" style="display:none;">لا يوجد موظفون.</div>
-  </div>
-
-  <script>
-  (function(){
-    var API = (new URLSearchParams(location.search)).get('api_base') || location.origin || 'http://127.0.0.1:3333';
-    function msg(t,ok){var el=document.getElementById('status');el.textContent=t;el.style.borderColor=ok?'#34d399':'#f87171';}
-
-    function loadCostCenters(){
-      var sel=document.getElementById('costCenterGuide');
-      var current=sel.value;
-      fetch(API+'/api/pm/cost-centers').then(r=>r.json()).then(d=>{
-        sel.innerHTML='<option value="">— اختر —</option>';
-        (d.cost_centers||[]).forEach(c=>{
-          sel.innerHTML+='<option value="'+c.CardGuide+'">'+(c.CostCenterName||c.CostCenterCode||'')+'</option>';
-        });
-        if(current && [...sel.options].some(o=>o.value===current)) sel.value=current;
-      }).catch(()=>{});
-    }
-
-    function loadList(){
-      fetch(API+'/api/pm/employees').then(r=>r.json()).then(d=>{
-        var list=d.employees||[];
-        var tb=document.getElementById('tbody');
-        tb.innerHTML='';
-        list.forEach(e=>{
-          var badge=e.IsActive?'<span class="badge-active">نشط</span>':'<span class="badge-inactive">غير نشط</span>';
-          tb.innerHTML+='<tr>'+
-            '<td>'+e.EmployeeName+'</td>'+
-            '<td>'+(e.Role||'—')+'</td>'+
-            '<td>'+(e.CostCenterName||'—')+'</td>'+
-            '<td>'+(e.Phone||'—')+'</td>'+
-            '<td>'+badge+'</td>'+
-            '<td><button class="btn-del" data-id="'+e.CardGuide+'">تعطيل</button></td>'+
-          '</tr>';
-        });
-        document.getElementById('empty').style.display=list.length?'none':'block';
-        msg('تم تحميل '+list.length+' موظف',true);
-      }).catch(e=>msg('خطأ: '+e.message,false));
-    }
-
-    function refreshPageData(){
-      loadCostCenters();
-      loadList();
-    }
-
-    document.getElementById('btnSave').onclick=function(){
-      var name=document.getElementById('empName').value.trim();
-      if(!name){msg('اسم الموظف مطلوب',false);return;}
-      msg('جاري الحفظ...',true);
-      var body={
-        EmployeeName:name,
-        Role:document.getElementById('empRole').value.trim()||null,
-        CostCenterGuide:document.getElementById('costCenterGuide').value||null,
-        Phone:document.getElementById('empPhone').value.trim()||null,
-        Email:document.getElementById('empEmail').value.trim()||null,
-        IsActive:true
-      };
-      fetch(API+'/api/pm/employees',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-        .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
-        .then(()=>{msg('تم الحفظ',true);loadList();['empName','empRole','empPhone','empEmail'].forEach(id=>document.getElementById(id).value='');document.getElementById('costCenterGuide').value='';})
-        .catch(e=>msg('خطأ: '+e.message,false));
-    };
-
-    document.getElementById('tbody').addEventListener('click',function(e){
-      if(e.target.classList.contains('btn-del')){
-        if(!confirm('تعطيل هذا الموظف؟'))return;
-        fetch(API+'/api/pm/employees/'+e.target.dataset.id,{
-          method:'PATCH',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({EmployeeName:'',IsActive:false})
-        }).then(()=>loadList()).catch(e=>msg('خطأ: '+e.message,false));
-      }
-    });
-
-    document.getElementById('btnRefresh').onclick=refreshPageData;
-    document.getElementById('costCenterGuide').addEventListener('focus', loadCostCenters);
-    window.addEventListener('message', function(ev){
-      if(ev.data && ev.data.type==='pm-module-show') refreshPageData();
-    });
-    refreshPageData();
-  })();
-  </script>
 </body>
 </html>

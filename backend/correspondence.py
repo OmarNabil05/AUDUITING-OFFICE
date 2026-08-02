@@ -13,7 +13,9 @@ router = APIRouter(prefix="/api/pm/correspondence", tags=["Correspondence"])
 _get_connection = None
 
 # 1A + 1B: desk access by role OR Customer Service cost center
-CS_ROLE_CODES = {"ADMIN", "PARTNER", "MANAGER", "DIRECTOR", "CS"}
+CS_ROLE_CODES = {
+    "ADMIN", "PARTNER", "MANAGER", "DIRECTOR", "CS", "HEAD", "CUSTOMER_SERVICE",
+}
 CS_COST_CENTER_CODE = "CC-CS"
 
 
@@ -38,6 +40,19 @@ def _cs_cost_center_id(cur):
     )
     row = cur.fetchone()
     return str(row[0]) if row else None
+
+
+def _guid_or_none(value):
+    """ClosedBy/CreatedBy columns are UNIQUEIDENTIFIER — reject display names like 'CS'."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return str(uuid.UUID(text))
+    except (ValueError, AttributeError, TypeError):
+        return None
 
 
 def can_access_cs_desk(cur, role_code: Optional[str] = None, employee_id: Optional[str] = None, user_id: Optional[str] = None) -> bool:
@@ -98,6 +113,7 @@ def _notify_cs_desk(cur, title: str, body: str, correspondence_guide: str = None
 
 def _close_inbound_with_outbound(cur, corr_id: str, reply_notes: str, subject: str = None, closed_by: str = None, notify_client_user_id: int = None):
     """Shared auto/manual صادر + close logic. Caller commits."""
+    closed_by_guid = _guid_or_none(closed_by)
     cur.execute(
         """
         SELECT CardGuide, Subject, PortalRequestId, PortalClientId, Status
@@ -129,7 +145,7 @@ def _close_inbound_with_outbound(cur, corr_id: str, reply_notes: str, subject: s
             out_subject,
             reply_notes,
             corr_id,
-            closed_by,
+            closed_by_guid,
             reply_notes,
         ),
     )
@@ -139,7 +155,7 @@ def _close_inbound_with_outbound(cur, corr_id: str, reply_notes: str, subject: s
         SET Status = 'closed', ClosedBy = ?, ReplyNotes = ?, ClosedAt = GETDATE(), UpdatedAt = GETDATE()
         WHERE CardGuide = ?
         """,
-        (closed_by, reply_notes, corr_id),
+        (closed_by_guid, reply_notes, corr_id),
     )
     if corr[2]:
         cur.execute(
@@ -559,12 +575,14 @@ def route_correspondence(
 
         for assign_id, emp, seq, task_id, task_title in created:
             assign_status = status_map[assign_id]
+            created_by_emp = _guid_or_none(employee_id) or _guid_or_none(body.CreatedBy)
             cur.execute(
                 """
                 INSERT INTO PM_Tasks
                 (CardGuide, TaskTitle, TaskName, TaskType, Status, Priority, AssignedToEmployee,
-                 Description, Notes, ProgressPercentage, CreatedAt, UpdatedAt)
-                VALUES (?, ?, ?, 'routing', ?, 2, ?, ?, ?, 0, GETDATE(), GETDATE())
+                 Description, Notes, ProgressPercentage, TaskSource, SourceReference, CreatedByEmployee,
+                 CreatedAt, UpdatedAt)
+                VALUES (?, ?, ?, 'routing', ?, 2, ?, ?, ?, 0, N'CUSTOMER_SERVICE', ?, ?, GETDATE(), GETDATE())
                 """,
                 (
                     task_id,
@@ -574,6 +592,8 @@ def route_correspondence(
                     emp.EmployeeGuide,
                     body.Notes,
                     f"مراسلة:{corr_id}|حزمة:{pkg_id}|تخصيص:{assign_id}",
+                    assign_id,
+                    created_by_emp,
                 ),
             )
             cur.execute("SELECT EmployeeName FROM PM_Employees WHERE CardGuide = ?", (emp.EmployeeGuide,))
@@ -817,12 +837,14 @@ def send_outbound(
     try:
         cur = conn.cursor()
         _require_cs_access(cur, role_code or "CS", employee_id, user_id)
+        # UI often sends ClosedBy as a display name; prefer a real user GUID when available
+        closed_by = _guid_or_none(body.ClosedBy) or _guid_or_none(user_id)
         result = _close_inbound_with_outbound(
             cur,
             corr_id=corr_id,
             reply_notes=body.ReplyNotes,
             subject=body.Subject,
-            closed_by=body.ClosedBy,
+            closed_by=closed_by,
             notify_client_user_id=body.NotifyClientUserId,
         )
         # Override source type for manual replies

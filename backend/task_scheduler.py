@@ -31,19 +31,29 @@ def create_recurring_tasks():
     
     try:
         cur = conn.cursor()
-        
-        # احصل على جميع القوالس النشطة
+        # Ensure ownership column exists
+        try:
+            cur.execute("""
+IF COL_LENGTH('PM_TaskTemplates', 'OwnerEmployeeGuide') IS NULL
+    ALTER TABLE PM_TaskTemplates ADD OwnerEmployeeGuide UNIQUEIDENTIFIER NULL;
+""")
+            conn.commit()
+        except Exception:
+            pass
+
+        # Active templates that belong to a specific employee
         cur.execute("""
-        SELECT CardGuide, TemplateName, RecurrenceType, RecurrenceDay
+        SELECT CardGuide, TemplateName, RecurrenceType, RecurrenceDay,
+               CAST(OwnerEmployeeGuide AS NVARCHAR(36))
         FROM PM_TaskTemplates
-        WHERE IsActive = 1
+        WHERE IsActive = 1 AND OwnerEmployeeGuide IS NOT NULL
         """)
         
         templates = cur.fetchall()
         count = 0
         
         for template in templates:
-            template_id, template_name, recurrence_type, recurrence_day = template
+            template_id, template_name, recurrence_type, recurrence_day, owner_emp = template
             
             # احسب الموعد المستقبلي
             due_date = calculate_next_date(recurrence_type, recurrence_day)
@@ -55,17 +65,27 @@ def create_recurring_tasks():
             """, (template_id,))
             
             if cur.fetchone()[0] == 0:
-                # أنشئ مهمة جديدة
+                # أنشئ مهمة جديدة للمالك فقط
                 task_id = str(uuid.uuid4())
+                assignee_name = None
+                if owner_emp:
+                    cur.execute("SELECT EmployeeName FROM PM_Employees WHERE CardGuide = ?", (owner_emp,))
+                    erow = cur.fetchone()
+                    if erow:
+                        assignee_name = erow[0]
                 
                 cur.execute("""
                 INSERT INTO PM_Tasks
                 (CardGuide, TaskName, TaskTitle, TaskType, TemplateGuide, Status, 
-                 ProgressPercentage, DueDate, Description, AssignedTo)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ProgressPercentage, DueDate, Description, AssignedTo, AssignedToEmployee,
+                 TaskSource, CreatedByEmployee)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, N'SELF', ?)
                 """, (task_id, template_name, template_name, 'recurring', template_id,
                       'pending', 0, due_date,
-                      f'مهمة متكررة من قالس: {template_name}', 'scheduler'))
+                      f'مهمة متكررة من قالس: {template_name}',
+                      assignee_name or 'scheduler',
+                      owner_emp,
+                      owner_emp))
                 
                 # انسخ خطوات القالب
                 cur.execute("""
@@ -85,7 +105,7 @@ def create_recurring_tasks():
                     """, (step_id, task_id, step[0], step[1], step[2]))
                 
                 count += 1
-                print(f"✅ تم إنشاء مهمة: {template_name}")
+                print(f"✅ تم إنشاء مهمة: {template_name} → {assignee_name or owner_emp}")
         
         conn.commit()
         print(f"\n📊 تم إنشاء {count} مهام متكررة جديدة")

@@ -3,201 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>تداول المستندات — نظام تشغيلي المكتب</title>
+  <title>تداول المستندات</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
-  <style>
-    .detail-fields {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px 14px;
-      margin: 12px 0;
-    }
-    .detail-field {
-      background: rgba(0,0,0,.18);
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .detail-field.span-2 { grid-column: 1 / -1; }
-    .detail-field label {
-      display: block;
-      font-size: .75rem;
-      color: var(--muted, #9aa4b2);
-      margin-bottom: 4px;
-      font-weight: 600;
-    }
-    .detail-field .val { font-size: .92rem; font-weight: 600; word-break: break-word; }
-    @media (max-width: 700px) {
-      .detail-fields { grid-template-columns: 1fr; }
-      .detail-field.span-2 { grid-column: auto; }
-    }
-  </style>
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260802a" />
 </head>
 <body class="module-page glass-scroll">
-  <div class="page">
+  <div class="container">
     <header class="page-hero">
       <div class="page-hero-inner">
         <div class="page-hero-icon">📄</div>
         <div class="page-hero-body">
-          <div class="page-hero-label">وحدة النظام</div>
+          <div class="page-hero-label">نُقلت الخدمة</div>
           <h1>تداول المستندات</h1>
-          <p>وارد وصادر حركة المستندات وربطها بطلبات الاطلاع والنسخ</p>
+          <p>نُقلت إلى: المستندات ← النشاط</p>
         </div>
       </div>
     </header>
-
-    <div class="status" id="status">جاهز</div>
-
-    <div class="info-box">
-      الموظفون لا يصلون للمستندات مباشرة — يطلبون عبر <strong>المراسلات والتوجيه ← طلب مستند</strong>، ثم تُراجع الإدارة الطلب ويظهر القرار في الإشعارات. هنا سجل حركة التداول (وارد / صادر).
-    </div>
-
-    <div class="tabs">
-      <button class="tab active" data-tab="in">وارد</button>
-      <button class="tab" data-tab="out">صادر</button>
-      <button class="tab" data-tab="all">السجل الكامل</button>
-    </div>
-
-    <div id="panel-in" class="panel active">
-      <div class="grid-2">
-        <div class="card">
-          <h2>وارد التداول</h2>
-          <div class="actions">
-            <button class="btn btn-secondary" id="refreshIn">تحديث</button>
-          </div>
-          <div id="listIn"></div>
-        </div>
-        <div class="card">
-          <h2>التفاصيل</h2>
-          <div id="detailIn"><div class="meta">اختر سجلاً</div></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="panel-out" class="panel">
-      <div class="grid-2">
-        <div class="card">
-          <h2>صادر التداول</h2>
-          <div class="actions">
-            <button class="btn btn-secondary" id="refreshOut">تحديث</button>
-          </div>
-          <div id="listOut"></div>
-        </div>
-        <div class="card">
-          <h2>التفاصيل</h2>
-          <div id="detailOut"><div class="meta">اختر سجلاً</div></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="panel-all" class="panel">
-      <div class="card">
-        <h2>سجل تداول المستندات</h2>
-        <div class="actions">
-          <button class="btn btn-secondary" id="refreshAll">تحديث</button>
-        </div>
-        <div id="listAll"></div>
-      </div>
+    <div class="card">
+      <p>استخدم الآن: <strong>المستندات ← النشاط</strong> لعرض وارد/صادر تداول المستندات.</p>
+      <p style="color:#9aa4b2;font-size:.9rem;">هذه الصفحة لم تعد مسار التداول المنفصل.</p>
     </div>
   </div>
-
-  <script>
-    (function () {
-      var API = (new URLSearchParams(location.search)).get('api_base') || location.origin;
-
-      function msg(t, ok) {
-        var s = document.getElementById('status');
-        s.textContent = t;
-        s.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
-      }
-
-      function badge(v) {
-        return '<span class="badge ' + (v || '') + '">' + (v || '') + '</span>';
-      }
-
-      function sourceLabel(s) {
-        return ({
-          document_request: 'طلب مستند',
-          document_decision: 'قرار على طلب',
-          manual: 'يدوي',
-          portal: 'بورتال',
-          internal: 'داخلي'
-        })[s] || s || '—';
-      }
-
-      document.querySelectorAll('.tab').forEach(function (tab) {
-        tab.onclick = function () {
-          document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
-          document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
-          tab.classList.add('active');
-          document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
-          if (tab.dataset.tab === 'in') loadList('IN', 'listIn', 'detailIn');
-          if (tab.dataset.tab === 'out') loadList('OUT', 'listOut', 'detailOut');
-          if (tab.dataset.tab === 'all') loadList(null, 'listAll', null);
-        };
-      });
-
-      function renderDetail(boxId, it) {
-        if (!boxId) return;
-        var html = '<div class="detail-fields">';
-        html += '<div class="detail-field"><label>الاتجاه</label><div class="val">' + (it.Direction === 'IN' ? 'وارد' : 'صادر') + '</div></div>';
-        html += '<div class="detail-field"><label>الحالة</label><div class="val">' + badge(it.Status) + '</div></div>';
-        html += '<div class="detail-field"><label>المستند</label><div class="val">' + (it.DocumentName || '—') + '</div></div>';
-        html += '<div class="detail-field"><label>نوع المستند</label><div class="val">' + (it.DocumentType || '—') + '</div></div>';
-        html += '<div class="detail-field"><label>من</label><div class="val">' + (it.FromParty || '—') + '</div></div>';
-        html += '<div class="detail-field"><label>إلى</label><div class="val">' + (it.ToParty || '—') + '</div></div>';
-        html += '<div class="detail-field"><label>المصدر</label><div class="val">' + sourceLabel(it.SourceType) + '</div></div>';
-        html += '<div class="detail-field"><label>التاريخ</label><div class="val">' + (it.CreatedAt || '—') + '</div></div>';
-        html += '<div class="detail-field span-2"><label>الموضوع</label><div class="val">' + (it.Subject || '—') + '</div></div>';
-        html += '<div class="detail-field span-2"><label>التفاصيل</label><div class="val" style="white-space:pre-wrap;">' + (it.Body || '—') + '</div></div>';
-        if (it.Notes) html += '<div class="detail-field span-2"><label>ملاحظات</label><div class="val">' + it.Notes + '</div></div>';
-        if (it.RelatedRequestGuide) {
-          html += '<div class="detail-field span-2"><label>طلب مرتبط</label><div class="val"><code>' + it.RelatedRequestGuide + '</code></div></div>';
-        }
-        html += '</div>';
-        document.getElementById(boxId).innerHTML = html;
-      }
-
-      function loadList(direction, listId, detailId) {
-        msg('جاري التحميل...', true);
-        var url = API + '/api/pm/document-workflow/circulation';
-        if (direction) url += '?direction=' + encodeURIComponent(direction);
-        fetch(url)
-          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-          .then(function (res) {
-            if (!res.ok) throw new Error(res.j.detail || 'فشل التحميل');
-            var items = res.j.items || [];
-            var box = document.getElementById(listId);
-            if (!items.length) {
-              box.innerHTML = '<div class="meta">لا توجد سجلات</div>';
-              msg('فارغ', true);
-              return;
-            }
-            box.innerHTML = items.map(function (it) {
-              return '<div class="list-item" data-id="' + it.CardGuide + '">' +
-                '<div><strong>[' + it.Direction + '] ' + (it.Subject || it.DocumentName || '—') + '</strong> ' + badge(it.Status) + '</div>' +
-                '<div class="meta">' + sourceLabel(it.SourceType) + ' · ' + (it.CreatedAt || '') + '</div></div>';
-            }).join('');
-            if (detailId) {
-              box.querySelectorAll('.list-item').forEach(function (el) {
-                el.onclick = function () {
-                  var found = items.filter(function (x) { return x.CardGuide === el.dataset.id; })[0];
-                  if (found) renderDetail(detailId, found);
-                };
-              });
-            }
-            msg('تم تحميل ' + items.length + ' سجل', true);
-          })
-          .catch(function (e) { msg(e.message, false); });
-      }
-
-      document.getElementById('refreshIn').onclick = function () { loadList('IN', 'listIn', 'detailIn'); };
-      document.getElementById('refreshOut').onclick = function () { loadList('OUT', 'listOut', 'detailOut'); };
-      document.getElementById('refreshAll').onclick = function () { loadList(null, 'listAll', null); };
-
-      loadList('IN', 'listIn', 'detailIn');
-    })();
-  </script>
 </body>
 </html>

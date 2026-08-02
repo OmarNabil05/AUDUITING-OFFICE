@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>إدارة فريقي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260802a" />
+</head>
+<body class="module-page glass-scroll">
+  <div class="container">
+    <header class="page-hero">
+      <div class="page-hero-inner">
+        <div class="page-hero-icon">👥</div>
+        <div class="page-hero-body">
+          <div class="page-hero-label">إدارة القسم</div>
+          <h1>إدارة فريقي</h1>
+          <p id="deptLabel">أعضاء القسم التابع لك — التعيين خارج القسم غير مسموح.</p>
+        </div>
+      </div>
+    </header>
+    <div class="status" id="status">جاري التحميل...</div>
+    <div class="card">
+      <h2>أعضاء الفريق</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الموظف</th>
+              <th>اسم الدخول</th>
+              <th>الدور</th>
+              <th>القسم</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty" style="display:none;">لا يوجد أعضاء في القسم.</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var API_BASE = (new URLSearchParams(window.location.search)).get('api_base')
+        || window.location.origin || 'http://127.0.0.1:3333';
+      var authToken = '';
+      try { authToken = localStorage.getItem('pm_auth_token') || ''; } catch (e) {}
+
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'pm-auth-session' && ev.data.token) {
+          authToken = ev.data.token;
+          load();
+        }
+      });
+
+      function headers() {
+        var h = { 'Accept': 'application/json' };
+        if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+        return h;
+      }
+
+      function msg(t, ok) {
+        var el = document.getElementById('status');
+        el.textContent = t;
+        el.className = 'status ' + (ok ? 'ok' : 'err');
+      }
+
+      function load() {
+        fetch(API_BASE + '/api/pm/management/team', { headers: headers(), credentials: 'include' })
+          .then(function (r) {
+            if (r.status === 401) throw new Error('مطلوب تسجيل الدخول');
+            if (r.status === 403) throw new Error('ليست لديك صلاحية إدارة الفريق');
+            return r.json();
+          })
+          .then(function (d) {
+            var label = document.getElementById('deptLabel');
+            if (d.department_name) {
+              label.textContent = 'قسم: ' + d.department_name + ' — التعيين مقصور على أعضاء هذا القسم.';
+            }
+            var list = d.members || [];
+            var tbody = document.getElementById('tbody');
+            tbody.innerHTML = '';
+            list.forEach(function (m) {
+              tbody.innerHTML += '<tr>'
+                + '<td>' + (m.EmployeeName || '—') + '</td>'
+                + '<td>' + (m.UserName || '— بدون دخول —') + '</td>'
+                + '<td>' + (m.RoleName || m.RoleCode || '—') + '</td>'
+                + '<td>' + (m.CostCenterName || '—') + '</td>'
+                + '</tr>';
+            });
+            document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+            msg('تم تحميل ' + list.length + ' عضو', true);
+          })
+          .catch(function (e) { msg(e.message || String(e), false); });
+      }
+
+      load();
+    })();
+  </script>
+</body>
+</html>

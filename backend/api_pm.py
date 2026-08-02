@@ -1,13 +1,16 @@
 """
 APIs Practice Management — العملاء، المهام، المأموريات، المستندات، GPS، المستخدمون والصلاحيات
 """
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Request, Query
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import uuid
 import hashlib
 from pathlib import Path
+
+from auth import normalize_role_code
 
 router = APIRouter(prefix="/api/pm", tags=["Practice Management"])
 
@@ -34,6 +37,56 @@ def parse_sql_datetime(value: Optional[str], field_name: str = "date"):
     except ValueError:
         raise HTTPException(status_code=400, detail=f"Invalid {field_name} format: {value}")
 
+
+def _sql_error_en(exc: Exception) -> str:
+    """Map ODBC/SQL Server errors to short English messages."""
+    raw = str(exc)
+    low = raw.lower()
+    if "8115" in raw or "desbordamiento" in low or "arithmetic overflow" in low or "overflow" in low:
+        return "Numeric overflow: a value is too large for its database field (often Amount). Use a smaller number with up to 2 decimals."
+    if "2627" in raw or "unique" in low or "duplicate" in low:
+        return "A record with this value already exists."
+    if "547" in raw or "conflicted with the foreign key" in low or "reference constraint" in low:
+        return "Invalid reference: related client, employee, or contract was not found."
+    if "515" in raw or "cannot insert the value null" in low:
+        return "A required field is missing."
+    if "241" in raw or "converting date" in low or "conversion failed" in low and "date" in low:
+        return "Invalid date format."
+    if "208" in raw or "invalid object name" in low:
+        return "Database table is missing. Restart the server to run migrations."
+    if "207" in raw or "nombre de columna" in low or "invalid column name" in low:
+        return "Database schema is outdated. Restart the server and try again."
+    # Strip noisy ODBC wrapper; keep a short English fallback
+    if "sql server" in low or "odbc" in low or "sqlExecDirect" in low.lower():
+        return "Database error while saving. Please check your input and try again."
+    return raw
+
+
+def _to_money(value, field_name: str = "Amount") -> Optional[Decimal]:
+    """Bind money safely into DECIMAL(18,2)."""
+    if value is None or value == "":
+        return None
+    try:
+        d = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError):
+        raise HTTPException(status_code=400, detail=f"Invalid {field_name}")
+    # DECIMAL(18,2) allows at most 16 digits before the decimal point
+    if d.copy_abs() >= Decimal("10000000000000000"):
+        raise HTTPException(status_code=400, detail=f"{field_name} is too large (max 16 digits before decimals)")
+    return d
+
+
+def _to_progress(value) -> Decimal:
+    """Clamp progress into DECIMAL(5,2) range (0–100)."""
+    try:
+        d = Decimal(str(value if value is not None else 0))
+    except (InvalidOperation, ValueError):
+        d = Decimal("0")
+    if d < 0:
+        d = Decimal("0")
+    if d > Decimal("100"):
+        d = Decimal("100")
+    return d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 # === Models ===
 class ClientCreate(BaseModel):
     ClientName: str
@@ -395,8 +448,8 @@ def create_task(t: TaskCreate):
         cur = conn.cursor()
         g = str(uuid.uuid4())
         cur.execute("""
-            INSERT INTO PM_Tasks (CardGuide, ClientGuide, TaskTitle, TaskType, Status, Priority, AssignedTo, DueDate, Notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO PM_Tasks (CardGuide, ClientGuide, TaskTitle, TaskType, Status, Priority, AssignedTo, DueDate, Notes, TaskSource)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, N'SELF')
         """, (g, t.ClientGuide if t.ClientGuide else None, t.TaskTitle, t.TaskType, t.Status, t.Priority, t.AssignedTo, t.DueDate[:10] if t.DueDate else None, t.Notes))
         conn.commit()
         return {"CardGuide": g, "TaskTitle": t.TaskTitle}
@@ -898,22 +951,25 @@ def get_contracts(client_id: Optional[str] = None):
 def create_contract(c: ContractCreate):
     conn = _get_connection()
     if not conn:
-        raise HTTPException(500, "فشل الاتصال")
+        raise HTTPException(500, "Database connection failed")
     try:
         cur = conn.cursor()
         g = str(uuid.uuid4())
+        amount = _to_money(c.Amount, "Amount")
         cur.execute("""
             INSERT INTO PM_Contracts (CardGuide, ClientGuide, ContractNumber, StartDate, EndDate, ServiceType, Amount, CurrencyCode, Notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, CAST(? AS DECIMAL(18,2)), ?, ?)
         """, (g, c.ClientGuide, c.ContractNumber,
                c.StartDate[:10] if c.StartDate else None,
                c.EndDate[:10] if c.EndDate else None,
-               c.ServiceType, c.Amount, c.CurrencyCode, c.Notes))
+               c.ServiceType, amount, c.CurrencyCode, c.Notes))
         conn.commit()
         return {"CardGuide": g, "ContractNumber": c.ContractNumber}
+    except HTTPException:
+        raise
     except Exception as e:
         conn.rollback()
-        raise HTTPException(500, str(e))
+        raise HTTPException(500, _sql_error_en(e))
     finally:
         conn.close()
 
@@ -927,6 +983,191 @@ def delete_contract(contract_id: str):
         cur.execute("DELETE FROM PM_Contracts WHERE CardGuide = ?", (contract_id,))
         conn.commit()
         return {"ok": True}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(500, str(e))
+    finally:
+        conn.close()
+
+# === خدمات العقود (PM_ContractServices) ===
+class ContractServiceCreate(BaseModel):
+    ServiceName: str
+    CostCenterGuide: Optional[str] = None
+    AssigneeEmployeeGuide: Optional[str] = None
+    Notes: Optional[str] = None
+
+
+def _ensure_contract_services_table(conn):
+    try:
+        from pm_schema import ensure_contract_services
+        ensure_contract_services(conn)
+    except Exception:
+        pass
+
+
+def _iso_dt(v):
+    if v is None:
+        return None
+    if hasattr(v, "isoformat"):
+        return v.isoformat()
+    return str(v)
+
+
+@router.get("/contracts/{contract_id}/services")
+def get_contract_services(contract_id: str):
+    conn = _get_connection()
+    if not conn:
+        raise HTTPException(500, "فشل الاتصال")
+    try:
+        _ensure_contract_services_table(conn)
+        cur = conn.cursor()
+        cur.execute("SELECT 1 FROM PM_Contracts WHERE CardGuide = ?", (contract_id,))
+        if not cur.fetchone():
+            raise HTTPException(404, "العقد غير موجود")
+        cur.execute("""
+            SELECT s.CardGuide, s.ContractGuide, s.ServiceName, s.CostCenterGuide,
+                   s.AssigneeEmployeeGuide, s.Status, s.TaskGuide, s.Notes,
+                   s.CreatedAt, s.UpdatedAt, s.CompletedAt,
+                   cc.CostCenterName, e.EmployeeName
+            FROM PM_ContractServices s
+            LEFT JOIN PM_CostCenters cc ON cc.CardGuide = s.CostCenterGuide
+            LEFT JOIN PM_Employees e ON e.CardGuide = s.AssigneeEmployeeGuide
+            WHERE s.ContractGuide = ?
+            ORDER BY s.CreatedAt DESC
+        """, (contract_id,))
+        rows = cur.fetchall()
+        return {"services": [{
+            "CardGuide": str(r[0]),
+            "ContractGuide": str(r[1]),
+            "ServiceName": r[2],
+            "CostCenterGuide": str(r[3]) if r[3] else None,
+            "AssigneeEmployeeGuide": str(r[4]) if r[4] else None,
+            "Status": r[5] or "open",
+            "TaskGuide": str(r[6]) if r[6] else None,
+            "Notes": r[7],
+            "CreatedAt": _iso_dt(r[8]),
+            "UpdatedAt": _iso_dt(r[9]),
+            "CompletedAt": _iso_dt(r[10]),
+            "CostCenterName": r[11] or "",
+            "AssigneeEmployeeName": r[12] or "",
+        } for r in rows]}
+    except HTTPException:
+        raise
+    except Exception as e:
+        return {"services": [], "error": str(e)}
+    finally:
+        conn.close()
+
+
+@router.post("/contracts/{contract_id}/services")
+def create_contract_service(contract_id: str, body: ContractServiceCreate, request: Request):
+    conn = _get_connection()
+    if not conn:
+        raise HTTPException(500, "Database connection failed")
+    try:
+        _ensure_contract_services_table(conn)
+        cur = conn.cursor()
+        name = (body.ServiceName or "").strip()
+        if not name:
+            raise HTTPException(400, "Service name is required")
+
+        cur.execute("SELECT ClientGuide, EndDate FROM PM_Contracts WHERE CardGuide = ?", (contract_id,))
+        crow = cur.fetchone()
+        if not crow:
+            raise HTTPException(404, "Contract not found")
+        client_guide = crow[0]
+        end_date = crow[1]
+
+        service_id = str(uuid.uuid4())
+        assignee = body.AssigneeEmployeeGuide or None
+        user = _request_user(request)
+
+        assignee_name = None
+        cc = body.CostCenterGuide or None
+        if assignee:
+            cur.execute(
+                "SELECT EmployeeName, CostCenterGuide FROM PM_Employees WHERE CardGuide = ?",
+                (assignee,),
+            )
+            erow = cur.fetchone()
+            if erow:
+                assignee_name = erow[0]
+                if not cc and erow[1]:
+                    cc = erow[1]
+
+        # Legacy installs still have EmployeeGuide — keep both columns in sync
+        cur.execute("SELECT COL_LENGTH('PM_ContractServices', 'EmployeeGuide')")
+        has_legacy_emp = cur.fetchone()[0] is not None
+
+        # Service only — employee creates the real task later via «إنشاء مهمة»
+        if has_legacy_emp:
+            cur.execute("""
+                INSERT INTO PM_ContractServices
+                (CardGuide, ContractGuide, ServiceName, CostCenterGuide, AssigneeEmployeeGuide,
+                 EmployeeGuide, Status, TaskGuide, Notes, CreatedAt, UpdatedAt)
+                VALUES (?, ?, ?, ?, ?, ?, N'open', NULL, ?, GETDATE(), GETDATE())
+            """, (service_id, contract_id, name, cc, assignee, assignee, body.Notes))
+        else:
+            cur.execute("""
+                INSERT INTO PM_ContractServices
+                (CardGuide, ContractGuide, ServiceName, CostCenterGuide, AssigneeEmployeeGuide,
+                 Status, TaskGuide, Notes, CreatedAt, UpdatedAt)
+                VALUES (?, ?, ?, ?, ?, N'open', NULL, ?, GETDATE(), GETDATE())
+            """, (service_id, contract_id, name, cc, assignee, body.Notes))
+
+        conn.commit()
+        return {
+            "CardGuide": service_id,
+            "TaskGuide": None,
+            "ServiceName": name,
+            "Status": "open",
+            "AssigneeEmployeeName": assignee_name,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(500, _sql_error_en(e))
+    finally:
+        conn.close()
+
+
+@router.post("/contracts/services/{service_id}/complete")
+def complete_contract_service(service_id: str):
+    conn = _get_connection()
+    if not conn:
+        raise HTTPException(500, "فشل الاتصال")
+    try:
+        _ensure_contract_services_table(conn)
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT CardGuide, Status, TaskGuide FROM PM_ContractServices WHERE CardGuide = ?
+        """, (service_id,))
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(404, "الخدمة غير موجودة")
+        if (row[1] or "").strip().lower() == "completed":
+            return {"ok": True, "Status": "completed", "already": True}
+
+        task_guide = row[2]
+        cur.execute("""
+            UPDATE PM_ContractServices
+            SET Status = N'completed', CompletedAt = GETDATE(), UpdatedAt = GETDATE()
+            WHERE CardGuide = ?
+        """, (service_id,))
+
+        if task_guide:
+            cur.execute("""
+                UPDATE PM_Tasks
+                SET Status = N'مكتملة', ProgressPercentage = 100,
+                    CompletedAt = GETDATE(), CompletedDate = GETDATE(), UpdatedAt = GETDATE()
+                WHERE CardGuide = ?
+            """, (str(task_guide),))
+
+        conn.commit()
+        return {"ok": True, "Status": "completed", "TaskGuide": str(task_guide) if task_guide else None}
+    except HTTPException:
+        raise
     except Exception as e:
         conn.rollback()
         raise HTTPException(500, str(e))
@@ -951,9 +1192,10 @@ def get_employees(active_only: bool = True):
         cur = conn.cursor()
         sql = """
             SELECT e.CardGuide, e.EmployeeName, e.Role, e.CostCenterGuide, e.Phone, e.Email, e.IsActive, e.CreatedAt,
-                   cc.CostCenterName
+                   cc.CostCenterName, u.UserName
             FROM PM_Employees e
             LEFT JOIN PM_CostCenters cc ON cc.CardGuide = e.CostCenterGuide
+            LEFT JOIN PM_Users u ON u.EmployeeGuide = e.CardGuide
             WHERE 1=1
         """
         if active_only:
@@ -964,7 +1206,7 @@ def get_employees(active_only: bool = True):
         return {"employees": [{"CardGuide": str(r[0]), "EmployeeName": r[1], "Role": r[2],
             "CostCenterGuide": str(r[3]) if r[3] else None, "Phone": r[4], "Email": r[5],
             "IsActive": r[6], "CreatedAt": r[7].isoformat() if r[7] else None,
-            "CostCenterName": r[8] or ""} for r in rows]}
+            "CostCenterName": r[8] or "", "UserName": r[9] or ""} for r in rows]}
     except Exception as e:
         return {"employees": [], "error": str(e)}
     finally:
@@ -1490,42 +1732,85 @@ def get_client_health(client_id: str):
 # Task Management v2 APIs (نظام المهام المحسّن)
 # ========================================================
 
+def _ensure_templates_owner_col(conn):
+    try:
+        from pm_schema import ensure_task_templates_owner
+        ensure_task_templates_owner(conn)
+    except Exception:
+        try:
+            cur = conn.cursor()
+            cur.execute("""
+IF COL_LENGTH('PM_TaskTemplates', 'OwnerEmployeeGuide') IS NULL
+    ALTER TABLE PM_TaskTemplates ADD OwnerEmployeeGuide UNIQUEIDENTIFIER NULL;
+""")
+            conn.commit()
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+
+
+def _template_owned_by(cur, template_id: str, employee_id: Optional[str]) -> bool:
+    if not employee_id:
+        return False
+    cur.execute(
+        "SELECT OwnerEmployeeGuide FROM PM_TaskTemplates WHERE CardGuide = ?",
+        (template_id,),
+    )
+    row = cur.fetchone()
+    if not row:
+        return False
+    owner = str(row[0]).lower() if row[0] else ""
+    return owner == str(employee_id).lower()
+
+
 @router.get("/task-templates")
-def get_task_templates():
-    """احصل على جميع قوالس المهام المتكررة"""
+def get_task_templates(request: Request):
+    """قوالب المهام الخاصة بالموظف الحالي فقط."""
+    user = _request_user(request)
+    if not user:
+        raise HTTPException(401, "Login required")
+    me = user.get("employee_id")
+    if not me:
+        return {"status": "success", "templates": [], "count": 0,
+                "message": "No employee linked to this user"}
+
     conn = _get_connection()
     if not conn:
-        raise HTTPException(500, "فشل الاتصال")
+        raise HTTPException(500, "Database connection failed")
     try:
+        _ensure_templates_owner_col(conn)
         cur = conn.cursor()
         cur.execute("""
-        SELECT 
-            CardGuide, TemplateName, Description, RecurrenceType, RecurrenceDay, IsActive, CreatedAt
+        SELECT
+            CardGuide, TemplateName, Description, RecurrenceType, RecurrenceDay, IsActive, CreatedAt,
+            CAST(OwnerEmployeeGuide AS NVARCHAR(36))
         FROM PM_TaskTemplates
+        WHERE OwnerEmployeeGuide = ?
         ORDER BY TemplateName
-        """)
-        
+        """, (me,))
+
         templates = []
         for row in cur.fetchall():
             template_id = str(row[0])
-            # احصل على خطوات القالب
             cur.execute("""
-            SELECT 
+            SELECT
                 StepNumber, StepDescription, WeightPercentage
             FROM PM_TaskTemplateSteps
             WHERE TemplateGuide = ?
             ORDER BY StepNumber
             """, (template_id,))
-            
+
             steps = [
                 {
                     "step_number": s[0],
                     "description": s[1],
-                    "weight": s[2]
+                    "weight": float(s[2] or 0),
                 }
                 for s in cur.fetchall()
             ]
-            
+
             templates.append({
                 "id": template_id,
                 "name": row[1],
@@ -1534,12 +1819,13 @@ def get_task_templates():
                 "recurrence_day": row[4],
                 "is_active": row[5],
                 "created_at": row[6].isoformat() if row[6] else None,
-                "steps": steps
+                "owner_employee_id": row[7],
+                "steps": steps,
             })
-        
+
         return {"status": "success", "templates": templates, "count": len(templates)}
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": _sql_error_en(e)}
     finally:
         conn.close()
 
@@ -1683,46 +1969,107 @@ def get_task_steps(task_id: str):
 
 @router.post("/tasks/{task_id}/steps/{step_id}/complete")
 def complete_task_step(task_id: str, step_id: str):
-    """اكمل خطوة من خطوات المهمة"""
+    """Mark a task step complete; auto-complete the task at 100%."""
     conn = _get_connection()
     if not conn:
-        raise HTTPException(500, "فشل الاتصال")
+        raise HTTPException(500, "Database connection failed")
     try:
         cur = conn.cursor()
-        
-        # حدّث الخطوة
+
         cur.execute("""
         UPDATE PM_TaskSteps
         SET IsCompleted = 1, CompletedAt = GETDATE(), CompletedBy = 'system'
         WHERE CardGuide = ? AND TaskGuide = ?
         """, (step_id, task_id))
-        
-        # احسب النسبة المئوية الجديدة
+
         cur.execute("""
         SELECT ISNULL(SUM(CASE WHEN IsCompleted = 1 THEN WeightPercentage ELSE 0 END), 0)
         FROM PM_TaskSteps
         WHERE TaskGuide = ?
         """, (task_id,))
-        
-        total_progress = cur.fetchone()[0]
-        
-        # حدّث المهمة
-        cur.execute("""
-        UPDATE PM_Tasks
-        SET ProgressPercentage = ?, UpdatedAt = GETDATE()
-        WHERE CardGuide = ?
-        """, (total_progress, task_id))
-        
+        total_progress = _to_progress(cur.fetchone()[0])
+        task_completed = total_progress >= Decimal("100")
+
+        if task_completed:
+            cur.execute("""
+            UPDATE PM_Tasks
+            SET ProgressPercentage = CAST(? AS DECIMAL(5,2)),
+                Status = N'مكتملة',
+                CompletedAt = GETDATE(),
+                CompletedDate = GETDATE(),
+                UpdatedAt = GETDATE()
+            WHERE CardGuide = ?
+            """, (Decimal("100.00"), task_id))
+            # If this task came from a contract service, mark the service done too
+            cur.execute("""
+            UPDATE PM_ContractServices
+            SET Status = N'completed', CompletedAt = GETDATE(), UpdatedAt = GETDATE()
+            WHERE TaskGuide = ? AND (Status IS NULL OR LOWER(Status) <> N'completed')
+            """, (task_id,))
+        else:
+            cur.execute("""
+            UPDATE PM_Tasks
+            SET ProgressPercentage = CAST(? AS DECIMAL(5,2)), UpdatedAt = GETDATE()
+            WHERE CardGuide = ?
+            """, (total_progress, task_id))
+
         conn.commit()
-        
+
         return {
             "status": "success",
-            "message": "تم إكمال الخطوة",
-            "task_progress": total_progress
+            "message": "Task completed" if task_completed else "Step completed",
+            "task_progress": float(Decimal("100.00") if task_completed else total_progress),
+            "task_completed": task_completed,
         }
     except Exception as e:
         conn.rollback()
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": _sql_error_en(e)}
+    finally:
+        conn.close()
+
+
+@router.post("/tasks/{task_id}/mark-complete")
+def mark_task_complete(task_id: str, request: Request):
+    """Mark an entire task as completed (moves it to Completed tab)."""
+    conn = _get_connection()
+    if not conn:
+        raise HTTPException(500, "Database connection failed")
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT CardGuide, Status FROM PM_Tasks WHERE CardGuide = ?", (task_id,))
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(404, "Task not found")
+
+        cur.execute("""
+        UPDATE PM_TaskSteps
+        SET IsCompleted = 1, CompletedAt = ISNULL(CompletedAt, GETDATE()), CompletedBy = ISNULL(CompletedBy, 'system')
+        WHERE TaskGuide = ? AND ISNULL(IsCompleted, 0) = 0
+        """, (task_id,))
+
+        cur.execute("""
+        UPDATE PM_Tasks
+        SET Status = N'مكتملة',
+            ProgressPercentage = CAST(100 AS DECIMAL(5,2)),
+            CompletedAt = GETDATE(),
+            CompletedDate = GETDATE(),
+            UpdatedAt = GETDATE()
+        WHERE CardGuide = ?
+        """, (task_id,))
+
+        cur.execute("""
+        UPDATE PM_ContractServices
+        SET Status = N'completed', CompletedAt = GETDATE(), UpdatedAt = GETDATE()
+        WHERE TaskGuide = ? AND (Status IS NULL OR LOWER(Status) <> N'completed')
+        """, (task_id,))
+
+        conn.commit()
+        return {"status": "success", "message": "Task completed", "task_completed": True, "task_progress": 100}
+    except HTTPException:
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(500, _sql_error_en(e))
     finally:
         conn.close()
 
@@ -1803,11 +2150,245 @@ def get_adhoc_tasks():
         conn.close()
 
 
+COMPLETED_STATUSES = {"مكتملة", "completed", "done", "closed"}
+
+
+def _request_user(request: Request) -> dict:
+    return getattr(request.state, "user", None) or {}
+
+
+def _is_completed_status(status: Optional[str]) -> bool:
+    s = (status or "").strip().lower()
+    return s in {x.lower() for x in COMPLETED_STATUSES} or s == "مكتملة"
+
+
+def _resolve_task_source(role_code: Optional[str], caller_emp: Optional[str], assignee: Optional[str]) -> str:
+    role = normalize_role_code(role_code)
+    if caller_emp and assignee and str(caller_emp).lower() != str(assignee).lower():
+        if role in ("HEAD", "DEPARTMENT_MANAGER"):
+            return "MANAGER"
+    return "SELF"
+
+
+_COMPLETED_SOURCE_MAP = {
+    "self": "SELF",
+    "manager": "MANAGER",
+    "cs": "CUSTOMER_SERVICE",
+    "cs-routed": "CUSTOMER_SERVICE",
+    "customer_service": "CUSTOMER_SERVICE",
+    "contract": "CONTRACT",
+    "all": None,
+}
+
+
+@router.get("/tasks/board")
+def get_tasks_board(
+    request: Request,
+    tab: str = Query("self", description="self|my|manager|cs|contract|completed"),
+    source: str = Query("all", description="completed filter: all|SELF|MANAGER|CUSTOMER_SERVICE|CONTRACT"),
+):
+    """Unified task board filtered by TaskSource + identity (Phase 3)."""
+    user = _request_user(request)
+    if not user:
+        raise HTTPException(401, "مطلوب تسجيل الدخول")
+
+    tab = (tab or "self").strip().lower()
+    if tab not in ("self", "my", "manager", "cs", "contract", "completed"):
+        raise HTTPException(400, "تاب غير صالح")
+
+    me = user.get("employee_id")
+    role = normalize_role_code(user.get("role_code"))
+    dept = user.get("department_id")
+
+    # My Tasks tabs are personal for every role (including employees).
+    # "من المدير" = tasks assigned TO me with TaskSource=MANAGER — not a manager-only screen.
+
+    source_key = (source or "all").strip()
+    source_norm = source_key.lower().replace(" ", "_")
+    completed_source = None
+    if tab == "completed":
+        if source_norm in _COMPLETED_SOURCE_MAP:
+            completed_source = _COMPLETED_SOURCE_MAP[source_norm]
+        elif source_key.upper() in ("SELF", "MANAGER", "CUSTOMER_SERVICE", "CONTRACT"):
+            completed_source = source_key.upper()
+        elif source_norm not in ("", "all"):
+            raise HTTPException(400, "مصدر غير صالح")
+
+    conn = _get_connection()
+    if not conn:
+        raise HTTPException(500, "فشل الاتصال")
+    try:
+        cur = conn.cursor()
+        base_select = """
+        SELECT
+            t.CardGuide,
+            ISNULL(t.TaskName, t.TaskTitle),
+            t.Status,
+            t.DueDate,
+            ISNULL(t.ProgressPercentage, 0),
+            ISNULL(c.ClientName, N'بدون عميل'),
+            ISNULL(e.EmployeeName, N'غير مخصص'),
+            t.TaskSource,
+            t.TaskType,
+            t.SourceReference,
+            CAST(t.AssignedToEmployee AS NVARCHAR(36)),
+            CAST(t.CreatedByEmployee AS NVARCHAR(36))
+        FROM PM_Tasks t
+        LEFT JOIN PM_Clients c ON t.ClientGuide = c.CardGuide
+        LEFT JOIN PM_Employees e ON t.AssignedToEmployee = e.CardGuide
+        WHERE 1=1
+        """
+        params: list = []
+
+        not_completed_clause = """
+              AND (t.Status IS NULL OR (
+                    LOWER(t.Status) NOT IN ('completed','done','closed')
+                    AND t.Status <> N'مكتملة'
+              ))
+            """
+
+        if tab == "self":
+            # Assigned to me + SELF (or CONTRACT work items that already have steps)
+            if not me:
+                return {"status": "success", "tab": tab, "tasks": [], "count": 0}
+            base_select += " AND t.AssignedToEmployee = ?"
+            params.append(me)
+            base_select += """
+              AND (
+                    t.TaskSource = N'SELF'
+                 OR (
+                        t.TaskSource = N'CONTRACT'
+                    AND EXISTS (SELECT 1 FROM PM_TaskSteps st WHERE st.TaskGuide = t.CardGuide)
+                 )
+              )
+            """
+            base_select += not_completed_clause
+        elif tab == "my":
+            # Optional alias: all assigned to me, non-completed (any source)
+            if not me:
+                return {"status": "success", "tab": tab, "tasks": [], "count": 0}
+            base_select += " AND t.AssignedToEmployee = ?"
+            params.append(me)
+            base_select += not_completed_clause
+        elif tab == "manager":
+            # Tasks the manager assigned TO me
+            if not me:
+                return {"status": "success", "tab": tab, "tasks": [], "count": 0}
+            base_select += " AND t.AssignedToEmployee = ?"
+            params.append(me)
+            base_select += " AND t.TaskSource = N'MANAGER'"
+            base_select += not_completed_clause
+        elif tab == "cs":
+            if not me:
+                return {"status": "success", "tab": tab, "tasks": [], "count": 0}
+            base_select += " AND t.AssignedToEmployee = ?"
+            params.append(me)
+            base_select += " AND t.TaskSource = N'CUSTOMER_SERVICE'"
+            base_select += not_completed_clause
+        elif tab == "contract":
+            # Contract tab lists خدمات (not full task cards). Hidden after EndDate.
+            if not me:
+                return {"status": "success", "tab": tab, "tasks": [], "count": 0, "items": []}
+            _ensure_contract_services_table(conn)
+            cur.execute("""
+                SELECT
+                    CAST(s.CardGuide AS NVARCHAR(36)),
+                    s.ServiceName,
+                    CAST(ct.CardGuide AS NVARCHAR(36)),
+                    ct.ContractNumber,
+                    CAST(ct.ClientGuide AS NVARCHAR(36)),
+                    ISNULL(cl.ClientName, N'بدون عميل'),
+                    ct.EndDate,
+                    ct.StartDate,
+                    s.Notes,
+                    CAST(s.AssigneeEmployeeGuide AS NVARCHAR(36)),
+                    CAST(s.TaskGuide AS NVARCHAR(36))
+                FROM PM_ContractServices s
+                INNER JOIN PM_Contracts ct ON ct.CardGuide = s.ContractGuide
+                LEFT JOIN PM_Clients cl ON cl.CardGuide = ct.ClientGuide
+                WHERE s.AssigneeEmployeeGuide = ?
+                  AND (ct.EndDate IS NULL OR ct.EndDate >= CAST(GETDATE() AS DATE))
+                ORDER BY ct.EndDate, s.CreatedAt DESC
+            """, (me,))
+            items = []
+            for row in cur.fetchall():
+                end_d = row[6]
+                start_d = row[7]
+                items.append({
+                    "id": row[0],
+                    "name": row[1],
+                    "service_name": row[1],
+                    "contract_id": row[2],
+                    "contract_number": row[3] or "",
+                    "client_id": row[4],
+                    "client_name": row[5] or "",
+                    "due_date": end_d.isoformat() if end_d else None,
+                    "end_date": end_d.isoformat() if end_d else None,
+                    "start_date": start_d.isoformat() if start_d else None,
+                    "notes": row[8] or "",
+                    "assigned_to_employee": row[9],
+                    "task_guide": row[10],
+                    "task_source": "CONTRACT",
+                    "item_kind": "contract_service",
+                })
+            return {
+                "status": "success",
+                "tab": tab,
+                "tasks": items,
+                "items": items,
+                "count": len(items),
+            }
+        elif tab == "completed":
+            base_select += """
+              AND (
+                    LOWER(ISNULL(t.Status,'')) IN ('completed','done','closed')
+                 OR t.Status = N'مكتملة'
+              )
+            """
+            if completed_source:
+                base_select += " AND t.TaskSource = ?"
+                params.append(completed_source)
+            if not me:
+                return {"status": "success", "tab": tab, "source": completed_source or "all",
+                        "tasks": [], "count": 0}
+            base_select += " AND t.AssignedToEmployee = ?"
+            params.append(me)
+
+        base_select += " ORDER BY t.DueDate, t.CreatedAt DESC"
+        cur.execute(base_select, tuple(params))
+        tasks = []
+        for row in cur.fetchall():
+            tasks.append({
+                "id": str(row[0]),
+                "name": row[1],
+                "status": row[2],
+                "due_date": row[3].isoformat() if row[3] else None,
+                "progress": float(row[4] or 0),
+                "client_name": row[5],
+                "assigned_to": row[6],
+                "task_source": row[7],
+                "task_type": row[8],
+                "source_reference": row[9],
+                "assigned_to_employee": row[10],
+                "created_by_employee": row[11],
+            })
+        payload = {"status": "success", "tab": tab, "tasks": tasks, "count": len(tasks)}
+        if tab == "completed":
+            payload["source"] = completed_source or "all"
+        return payload
+    except HTTPException:
+        raise
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+    finally:
+        conn.close()
+
+
 # ========================================================
 # Create/Update/Delete Endpoints for Tasks v2
 # ========================================================
 
-class TaskCreate(BaseModel):
+class TaskCreateV2(BaseModel):
     task_name: str
     task_type: str = "adhoc"  # 'recurring' or 'adhoc'
     template_id: Optional[str] = None
@@ -1816,10 +2397,12 @@ class TaskCreate(BaseModel):
     due_date: Optional[str] = None
     description: Optional[str] = None
     steps: Optional[list] = None  # [{description, weight}, ...]
+    source_reference: Optional[str] = None  # e.g. PM_ContractServices.CardGuide
+    task_source: Optional[str] = None  # SELF|MANAGER|CONTRACT|CUSTOMER_SERVICE
 
 
 @router.post("/tasks/create")
-def create_new_task(req: TaskCreate):
+def create_new_task(req: TaskCreateV2, request: Request):
     """إنشاء مهمة جديدة"""
     conn = _get_connection()
     if not conn:
@@ -1829,6 +2412,37 @@ def create_new_task(req: TaskCreate):
         task_id = str(uuid.uuid4())
         template_id = req.template_id if req.template_id else None
         custom_steps = req.steps or []
+        user = _request_user(request)
+        caller_emp = user.get("employee_id")
+        role = normalize_role_code(user.get("role_code"))
+        assignee = req.employee_id if req.employee_id else None
+        source_ref = (req.source_reference or "").strip() or None
+        forced_source = (req.task_source or "").strip().upper() or None
+        if forced_source and forced_source not in ("SELF", "MANAGER", "CONTRACT", "CUSTOMER_SERVICE"):
+            return {"status": "error", "message": "Invalid task_source"}
+
+        # Managers assigning work must pick the employee — otherwise the task never
+        # appears under the employee's «من المدير» tab.
+        if role in ("HEAD", "DEPARTMENT_MANAGER") and not assignee and forced_source != "CONTRACT":
+            return {
+                "status": "error",
+                "message": "اختر الموظف المسؤول لتعيين المهمة (تظهر له في تاب من المدير)",
+            }
+
+        # Employees creating their own task: default assignee = self
+        if not assignee and caller_emp and role not in ("HEAD", "DEPARTMENT_MANAGER"):
+            assignee = caller_emp
+        if not assignee and caller_emp and forced_source == "CONTRACT":
+            assignee = caller_emp
+
+        if forced_source:
+            task_source = forced_source
+        else:
+            task_source = _resolve_task_source(
+                user.get("role_code"),
+                caller_emp,
+                assignee,
+            )
 
         if req.task_type == "recurring" and not template_id:
             return {"status": "error", "message": "اختر قالب المهمة المتكررة"}
@@ -1837,32 +2451,44 @@ def create_new_task(req: TaskCreate):
             total_weight = sum(float(s.get("weight") or 0) for s in custom_steps)
             if abs(total_weight - 100) > 0.01:
                 return {"status": "error", "message": f"مجموع أوزان الخطوات يجب أن يكون 100% (حالياً: {total_weight}%)"}
+
+        assignee_name = None
+        if assignee:
+            cur.execute("SELECT EmployeeName FROM PM_Employees WHERE CardGuide = ?", (assignee,))
+            erow = cur.fetchone()
+            if erow:
+                assignee_name = erow[0]
         
         cur.execute("""
         INSERT INTO PM_Tasks
         (CardGuide, TaskName, TaskTitle, TaskType, TemplateGuide, ClientGuide, 
-         AssignedToEmployee, Status, ProgressPercentage, DueDate, Description, AssignedTo)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         AssignedToEmployee, Status, ProgressPercentage, DueDate, Description, AssignedTo,
+         TaskSource, SourceReference, CreatedByEmployee)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS DECIMAL(5,2)), ?, ?, ?, ?, ?, ?)
         """, (task_id, req.task_name, req.task_name, req.task_type,
               template_id,
               req.client_id if req.client_id else None,
-              req.employee_id if req.employee_id else None,
-              'pending', 0,
+              assignee,
+              'pending', Decimal("0.00"),
               parse_sql_datetime(req.due_date, "due_date"),
               req.description or '',
-              'system'))
+              assignee_name or 'system',
+              task_source,
+              source_ref,
+              caller_emp))
 
         # Prefer explicit steps from the form; otherwise copy from template
         if custom_steps:
             for idx, step in enumerate(custom_steps, 1):
                 step_id = str(uuid.uuid4())
+                weight = _to_progress(step.get("weight") or 0)
                 cur.execute("""
                 INSERT INTO PM_TaskSteps
                 (CardGuide, TaskGuide, StepNumber, StepDescription, WeightPercentage, IsCompleted)
-                VALUES (?, ?, ?, ?, ?, 0)
+                VALUES (?, ?, ?, ?, CAST(? AS DECIMAL(5,2)), 0)
                 """, (step_id, task_id, idx,
                       step.get("description", f"خطوة {idx}"),
-                      float(step.get("weight") or 0)))
+                      weight))
         elif template_id:
             cur.execute("""
             SELECT StepNumber, StepDescription, WeightPercentage
@@ -1876,11 +2502,28 @@ def create_new_task(req: TaskCreate):
                 cur.execute("""
                 INSERT INTO PM_TaskSteps
                 (CardGuide, TaskGuide, StepNumber, StepDescription, WeightPercentage, IsCompleted)
-                VALUES (?, ?, ?, ?, ?, 0)
-                """, (step_id, task_id, step[0], step[1], step[2]))
+                VALUES (?, ?, ?, ?, CAST(? AS DECIMAL(5,2)), 0)
+                """, (step_id, task_id, step[0], step[1], _to_progress(step[2])))
+
+        # Link back to contract service when created from «مهام العقود»
+        if source_ref and task_source == "CONTRACT":
+            try:
+                _ensure_contract_services_table(conn)
+                cur.execute("""
+                    UPDATE PM_ContractServices
+                    SET TaskGuide = ?, UpdatedAt = GETDATE()
+                    WHERE CardGuide = ?
+                """, (task_id, source_ref))
+            except Exception:
+                pass
         
         conn.commit()
-        return {"status": "success", "id": task_id, "message": "تم إنشاء المهمة بنجاح"}
+        return {
+            "status": "success",
+            "id": task_id,
+            "task_source": task_source,
+            "message": "تم إنشاء المهمة بنجاح",
+        }
     except Exception as e:
         conn.rollback()
         return {"status": "error", "message": str(e)}
@@ -1889,7 +2532,7 @@ def create_new_task(req: TaskCreate):
 
 
 @router.patch("/tasks/{task_id}/update")
-def update_task(task_id: str, req: TaskCreate):
+def update_task(task_id: str, req: TaskCreateV2):
     """تحديث مهمة"""
     conn = _get_connection()
     if not conn:
@@ -1952,99 +2595,130 @@ class TemplateCreate(BaseModel):
 
 
 @router.post("/task-templates/create")
-def create_template(req: TemplateCreate):
-    """إنشاء قالس مهمة جديد"""
+def create_template(req: TemplateCreate, request: Request):
+    """إنشاء قالب مهمة خاص بالموظف الحالي"""
+    user = _request_user(request)
+    if not user:
+        raise HTTPException(401, "Login required")
+    me = user.get("employee_id")
+    if not me:
+        return {"status": "error", "message": "Your user is not linked to an employee profile"}
+
     conn = _get_connection()
     if not conn:
-        raise HTTPException(500, "فشل الاتصال")
+        raise HTTPException(500, "Database connection failed")
     try:
+        _ensure_templates_owner_col(conn)
         cur = conn.cursor()
         template_id = str(uuid.uuid4())
-        
+        created_by = user.get("username") or user.get("full_name") or "user"
+
         cur.execute("""
         INSERT INTO PM_TaskTemplates
-        (CardGuide, TemplateName, Description, RecurrenceType, RecurrenceDay, IsActive, CreatedBy)
-        VALUES (?, ?, ?, ?, ?, 1, ?)
-        """, (template_id, req.template_name, req.description or '', 
-              req.recurrence_type, req.recurrence_day, 'system'))
-        
-        # أضف الخطوات إن وجدت
+        (CardGuide, TemplateName, Description, RecurrenceType, RecurrenceDay, IsActive, CreatedBy, OwnerEmployeeGuide)
+        VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+        """, (template_id, req.template_name, req.description or '',
+              req.recurrence_type, req.recurrence_day, created_by, me))
+
         if req.steps:
             for idx, step in enumerate(req.steps, 1):
                 step_id = str(uuid.uuid4())
+                weight = _to_progress(step.get('weight', 100 // max(len(req.steps), 1)))
                 cur.execute("""
                 INSERT INTO PM_TaskTemplateSteps
                 (CardGuide, TemplateGuide, StepNumber, StepDescription, WeightPercentage)
-                VALUES (?, ?, ?, ?, ?)
-                """, (step_id, template_id, idx, 
+                VALUES (?, ?, ?, ?, CAST(? AS DECIMAL(5,2)))
+                """, (step_id, template_id, idx,
                       step.get('description', f'خطوة {idx}'),
-                      step.get('weight', 100 // len(req.steps))))
-        
+                      weight))
+
         conn.commit()
-        return {"status": "success", "id": template_id, "message": "تم إنشاء القالس بنجاح"}
+        return {"status": "success", "id": template_id, "message": "Template created"}
     except Exception as e:
         conn.rollback()
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": _sql_error_en(e)}
     finally:
         conn.close()
 
 
 @router.patch("/task-templates/{template_id}/update")
-def update_template(template_id: str, req: TemplateCreate):
-    """تحديث قالس مهمة"""
+def update_template(template_id: str, req: TemplateCreate, request: Request):
+    """تحديث قالب — للمالك فقط"""
+    user = _request_user(request)
+    if not user:
+        raise HTTPException(401, "Login required")
+    me = user.get("employee_id")
+
     conn = _get_connection()
     if not conn:
-        raise HTTPException(500, "فشل الاتصال")
+        raise HTTPException(500, "Database connection failed")
     try:
+        _ensure_templates_owner_col(conn)
         cur = conn.cursor()
-        
+        if not _template_owned_by(cur, template_id, me):
+            raise HTTPException(403, "You can only edit your own templates")
+
         cur.execute("""
         UPDATE PM_TaskTemplates
-        SET TemplateName = ?, Description = ?, RecurrenceType = ?, RecurrenceDay = ?
-        WHERE CardGuide = ?
+        SET TemplateName = ?, Description = ?, RecurrenceType = ?, RecurrenceDay = ?, UpdatedAt = GETDATE()
+        WHERE CardGuide = ? AND OwnerEmployeeGuide = ?
         """, (req.template_name, req.description or '',
-              req.recurrence_type, req.recurrence_day, template_id))
+              req.recurrence_type, req.recurrence_day, template_id, me))
 
         if req.steps is not None:
             cur.execute("DELETE FROM PM_TaskTemplateSteps WHERE TemplateGuide = ?", (template_id,))
             for idx, step in enumerate(req.steps, 1):
                 step_id = str(uuid.uuid4())
+                weight = _to_progress(step.get('weight', 100 // max(len(req.steps), 1)))
                 cur.execute("""
                 INSERT INTO PM_TaskTemplateSteps
                 (CardGuide, TemplateGuide, StepNumber, StepDescription, WeightPercentage)
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, CAST(? AS DECIMAL(5,2)))
                 """, (step_id, template_id, idx,
                       step.get('description', f'خطوة {idx}'),
-                      step.get('weight', 100 // len(req.steps))))
-        
+                      weight))
+
         conn.commit()
-        return {"status": "success", "message": "تم تحديث القالس بنجاح"}
+        return {"status": "success", "message": "Template updated"}
+    except HTTPException:
+        raise
     except Exception as e:
         conn.rollback()
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": _sql_error_en(e)}
     finally:
         conn.close()
 
 
 @router.delete("/task-templates/{template_id}")
-def delete_template(template_id: str):
-    """حذف قالس مهمة"""
+def delete_template(template_id: str, request: Request):
+    """حذف قالب — للمالك فقط"""
+    user = _request_user(request)
+    if not user:
+        raise HTTPException(401, "Login required")
+    me = user.get("employee_id")
+
     conn = _get_connection()
     if not conn:
-        raise HTTPException(500, "فشل الاتصال")
+        raise HTTPException(500, "Database connection failed")
     try:
+        _ensure_templates_owner_col(conn)
         cur = conn.cursor()
-        
-        # حذف الخطوات أولاً
+        if not _template_owned_by(cur, template_id, me):
+            raise HTTPException(403, "You can only delete your own templates")
+
         cur.execute("DELETE FROM PM_TaskTemplateSteps WHERE TemplateGuide = ?", (template_id,))
-        # ثم حذف القالس
-        cur.execute("DELETE FROM PM_TaskTemplates WHERE CardGuide = ?", (template_id,))
-        
+        cur.execute(
+            "DELETE FROM PM_TaskTemplates WHERE CardGuide = ? AND OwnerEmployeeGuide = ?",
+            (template_id, me),
+        )
+
         conn.commit()
-        return {"status": "success", "message": "تم حذف القالس بنجاح"}
+        return {"status": "success", "message": "Template deleted"}
+    except HTTPException:
+        raise
     except Exception as e:
         conn.rollback()
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": _sql_error_en(e)}
     finally:
         conn.close()
 

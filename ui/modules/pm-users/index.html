@@ -3,265 +3,343 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>المستخدمون والصلاحيات — نظام تشغيلي المكتب</title>
+  <title>الموظفون والمستخدمون</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260802a" />
+  <style>
+    .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+    .tab-btn { padding:8px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:transparent; color:#9aa4b2; cursor:pointer; font-family:inherit; }
+    .tab-btn.active { background:rgba(124,77,255,.18); color:#c4b5fd; border-color:rgba(124,77,255,.35); font-weight:700; }
+    .panel { display:none; } .panel.active { display:block; }
+    .grid-form { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+    .grid-form label { display:block; font-size:.8rem; color:#9aa4b2; margin-bottom:4px; }
+    .grid-form input, .grid-form select { width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.1); background:#0e1220; color:#e8ecf3; font-family:inherit; }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; }
+    th, td { padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.08); text-align:right; }
+    th { color:#9aa4b2; font-weight:600; font-size:.8rem; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.72rem; background:rgba(124,77,255,.15); color:#c4b5fd; }
+    .badge-off { background:rgba(239,83,80,.15); color:#ef5350; }
+    .role-card { border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:14px; margin-bottom:12px; background:rgba(0,0,0,.18); }
+    .role-card h3 { margin:0 0 6px; font-size:1rem; }
+    .role-card p { margin:0 0 10px; color:#9aa4b2; font-size:.88rem; }
+    .chip { display:inline-block; margin:0 0 6px 6px; padding:4px 8px; border-radius:8px; background:rgba(255,255,255,.06); font-size:.75rem; }
+    .status { min-height:1.2em; margin-bottom:10px; color:#9aa4b2; }
+    .status.ok { color:#34c77b; } .status.err { color:#ef5350; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .btn { padding:8px 14px; border:none; border-radius:8px; cursor:pointer; font-family:inherit; font-weight:600; }
+    .btn-primary { background:#7c4dff; color:#fff; }
+    .btn-sec { background:#30363d; color:#e6edf3; }
+    .btn-danger { background:#7f1d1d; color:#fecaca; }
+    .role-pages { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; margin:10px 0 12px; }
+    .role-pages label { display:flex; align-items:flex-start; gap:8px; font-size:.85rem; color:#c8d0dc; cursor:pointer; padding:6px 8px; border-radius:8px; background:rgba(255,255,255,.03); }
+    .role-pages input { margin-top:3px; }
+    .hint { color:#9aa4b2; font-size:.85rem; margin-bottom:12px; }
+  </style>
 </head>
 <body class="module-page glass-scroll">
-  <div class="page">
-  <header class="page-hero">
-    <div class="page-hero-inner">
-      <div class="page-hero-icon">👤</div>
-      <div class="page-hero-body">
-        <div class="page-hero-label">وحدة النظام</div>
-        <h1>المستخدمون والصلاحيات</h1>
-        <p>إدارة الحسابات والأدوار والصلاحيات</p>
+  <div class="container">
+    <header class="page-hero">
+      <div class="page-hero-inner">
+        <div class="page-hero-icon">👤</div>
+        <div class="page-hero-body">
+          <div class="page-hero-label">إدارة الهوية</div>
+          <h1>الموظفون والمستخدمون</h1>
+          <p>هوية واحدة لكل شخص: موظف + حساب دخول + قسم + دور</p>
+        </div>
       </div>
-    </div>
-  </header>
+    </header>
 
-    <div class="status" id="status">جاري التحميل...</div>
+    <div class="status" id="status"></div>
 
     <div class="tabs">
-      <div class="tab active" data-tab="users">👤 المستخدمون</div>
-      <div class="tab" data-tab="roles">🎭 الأدوار</div>
-      <div class="tab" data-tab="permissions">🔐 الصلاحيات (TBL013)</div>
+      <button class="tab-btn active" data-tab="people">الموظفون</button>
+      <button class="tab-btn" data-tab="roles">الأدوار</button>
     </div>
 
-    <!-- تبويب المستخدمون -->
-    <div id="panel-users" class="tab-content active">
-      <div class="card">
-        <h2>إنشاء مستخدم جديد</h2>
-        <div class="grid">
-          <div><label>اسم المستخدم *</label><input type="text" id="userName" placeholder="admin" /></div>
-          <div><label>كلمة المرور</label><input type="password" id="userPassword" placeholder="للمستخدمين الجدد" /></div>
-          <div><label>الاسم الكامل</label><input type="text" id="userFullName" placeholder="" /></div>
-          <div><label>البريد</label><input type="email" id="userEmail" placeholder="" /></div>
-          <div><label>الهاتف</label><input type="text" id="userPhone" placeholder="" /></div>
-          <div><label>الدور</label><select id="userRole"><option value="">— اختر —</option></select></div>
-        </div>
-        <button type="button" class="btn" id="btnCreateUser">إنشاء المستخدم</button>
-      </div>
-      <div class="card">
-        <h2>قائمة المستخدمين</h2>
-        <div class="toolbar">
-          <button type="button" class="btn btn-sec" id="btnRefreshUsers">تحديث</button>
-        </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th>اسم المستخدم</th><th>الاسم الكامل</th><th>الدور</th><th>آخر دخول</th><th>حالة</th></tr></thead>
-          <tbody id="usersBody"></tbody>
-        </table></div>
-        <div id="usersEmpty" class="empty" style="display:none;">لا يوجد مستخدمون. نفّذ سكربت 13_pm_users_roles.sql ثم 14_seed_roles.sql</div>
-      </div>
-    </div>
-
-    <!-- تبويب الأدوار -->
-    <div id="panel-roles" class="tab-content">
-      <div class="card">
-        <h2>إنشاء دور جديد</h2>
-        <div class="grid">
-          <div><label>كود الدور</label><input type="text" id="roleCode" placeholder="AUDITOR" /></div>
-          <div><label>اسم الدور</label><input type="text" id="roleName" placeholder="مدقق" /></div>
-        </div>
-        <button type="button" class="btn" id="btnCreateRole">إنشاء الدور</button>
-      </div>
-      <div class="card">
-        <h2>قائمة الأدوار</h2>
-        <div class="table-wrap"><table>
-          <thead><tr><th>كود</th><th>الاسم</th></tr></thead>
-          <tbody id="rolesBody"></tbody>
-        </table></div>
-      </div>
-    </div>
-
-    <!-- تبويب الصلاحيات -->
-    <div id="panel-permissions" class="tab-content">
-      <div class="card">
-        <h2>تعيين صلاحية لدور</h2>
-        <p style="color:var(--muted); margin-bottom:12px;">مرجع TBL013 — مجموعات المستخدمين في إكسترا</p>
-        <div class="grid">
-          <div><label>الدور</label><select id="permRole"><option value="">— اختر —</option></select></div>
-          <div><label>كود الصلاحية</label><input type="text" id="permCode" placeholder="PM_CLIENTS" list="permCodes" /></div>
-          <div><label>الاسم (اختياري)</label><input type="text" id="permName" placeholder="العملاء" /></div>
-          <div class="perm-row" style="grid-column:1/-1; display:flex; flex-wrap:wrap; gap:16px; padding:12px 0;">
-            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permView" checked class="perm-chk" /> عرض</label>
-            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permCreate" class="perm-chk" /> إنشاء</label>
-            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permEdit" class="perm-chk" /> تعديل</label>
-            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permDelete" class="perm-chk" /> حذف</label>
-            <label style="display:inline-flex; align-items:center;"><input type="checkbox" id="permApprove" class="perm-chk" /> موافقة</label>
+    <div id="panel-people" class="panel active">
+      <div class="card" style="margin-bottom:14px;">
+        <h2 style="margin-top:0;font-size:1rem;">إضافة / تعديل موظف</h2>
+        <p class="hint">إنشاء الموظف ينشئ حساب الدخول معه. المسمى الوظيفي اختياري وليس دور الصلاحيات.</p>
+        <input type="hidden" id="editEmployeeId" />
+        <div class="grid-form">
+          <div><label>اسم الموظف *</label><input id="empName" /></div>
+          <div><label>اسم المستخدم *</label><input id="userName" autocomplete="off" /></div>
+          <div><label>كلمة المرور</label><input id="password" type="password" autocomplete="new-password" placeholder="مطلوبة عند الإنشاء" /></div>
+          <div><label>القسم</label><select id="department"><option value="">— بدون —</option></select></div>
+          <div><label>الدور *</label><select id="roleCode"></select></div>
+          <div><label>المسمى الوظيفي (اختياري)</label><input id="jobTitle" placeholder="ليس دور صلاحيات" /></div>
+          <div><label>الهاتف</label><input id="phone" /></div>
+          <div><label>البريد</label><input id="email" /></div>
+          <div><label>الحالة</label>
+            <select id="isActive"><option value="1">نشط</option><option value="0">معطّل</option></select>
           </div>
         </div>
-        <button type="button" class="btn" id="btnAssignPerm">تعيين الصلاحية</button>
-      </div>
-      <datalist id="permCodes">
-        <option value="PM_CLIENTS">
-        <option value="PM_TASKS">
-        <option value="PM_MISSIONS">
-        <option value="PM_COST_CENTERS">
-        <option value="PM_APPROVALS">
-        <option value="PM_USERS">
-        <option value="PM_PERMISSIONS">
-        <option value="PM_SETTINGS">
-        <option value="PM_REPORTS">
-      </datalist>
-      <div class="card">
-        <h2>صلاحيات حسب الدور</h2>
-        <div class="toolbar">
-          <label>عرض: </label>
-          <select id="filterPermRole"><option value="">كل الأدوار</option></select>
-          <button type="button" class="btn btn-sec" id="btnRefreshPerms">تحديث</button>
+        <div class="actions">
+          <button class="btn btn-primary" id="btnSave" type="button">حفظ</button>
+          <button class="btn btn-sec" id="btnReset" type="button">جديد</button>
         </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th>الدور</th><th>الصلاحية</th><th>عرض</th><th>إنشاء</th><th>تعديل</th><th>حذف</th><th>موافقة</th></tr></thead>
-          <tbody id="permsBody"></tbody>
-        </table></div>
       </div>
+
+      <div class="card">
+        <div class="actions" style="margin-top:0;margin-bottom:10px;">
+          <button class="btn btn-sec" id="btnRefresh" type="button">تحديث القائمة</button>
+          <label style="display:flex;align-items:center;gap:6px;font-size:.85rem;color:#9aa4b2;">
+            <input type="checkbox" id="showInactive" /> عرض المعطّلين
+          </label>
+        </div>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الموظف</th><th>المستخدم</th><th>القسم</th><th>الدور</th><th>الحالة</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="peopleBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-roles" class="panel">
+      <p class="hint">حدد الصفحات المسموحة لكل دور (بما في ذلك رئيس / مدير عام). القسم منفصل عن الدور.</p>
+      <div id="rolesList"></div>
     </div>
   </div>
 
   <script>
-    (function(){
-      var API_BASE = (new URLSearchParams(window.location.search)).get('api_base') || (document.referrer ? document.referrer.split('/').slice(0,3).join('/') : '') || window.location.origin || 'http://127.0.0.1:3333';
-      var roles = [];
+    (function () {
+      var API = (new URLSearchParams(location.search)).get('api_base') || location.origin;
+      var authToken = localStorage.getItem('pm_auth_token') || '';
+      var editingId = null;
 
-      function msg(t, ok){ var s = document.getElementById('status'); s.textContent = t; s.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'err' : ''); }
-
-      function loadRoles(cb){
-        fetch(API_BASE + '/api/pm/roles').then(function(r){ return r.json(); })
-          .then(function(d){ roles = d.roles || []; cb && cb(); return roles; })
-          .catch(function(e){ msg('خطأ تحميل الأدوار: ' + e.message, false); return []; });
+      function authHeaders(json) {
+        var h = { 'Authorization': 'Bearer ' + authToken };
+        if (json) h['Content-Type'] = 'application/json';
+        return h;
       }
 
-      function fillRoleSelects(){
-        var opts = roles.map(function(r){ return '<option value="' + r.CardGuide + '">' + (r.RoleName || r.RoleCode) + '</option>'; }).join('');
-        ['userRole','permRole','filterPermRole'].forEach(function(id){
-          var el = document.getElementById(id);
-          var first = el.id === 'filterPermRole' ? '<option value="">كل الأدوار</option>' : '<option value="">— اختر —</option>';
-          el.innerHTML = first + opts;
-        });
+      function msg(t, ok) {
+        var s = document.getElementById('status');
+        s.textContent = t || '';
+        s.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
       }
 
-      // تبويبات
-      document.querySelectorAll('.tab').forEach(function(tab){
-        tab.addEventListener('click', function(){
-          document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
-          document.querySelectorAll('.tab-content').forEach(function(p){ p.classList.remove('active'); });
-          tab.classList.add('active');
-          var pid = 'panel-' + tab.getAttribute('data-tab');
-          document.getElementById(pid).classList.add('active');
-        });
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.onclick = function () {
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+          document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+          btn.classList.add('active');
+          document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+          if (btn.dataset.tab === 'roles') loadRoles();
+        };
       });
 
-      // المستخدمون
-      function loadUsers(){
-        fetch(API_BASE + '/api/pm/users?active_only=false').then(function(r){ return r.json(); })
-          .then(function(d){
-            var list = d.users || [];
-            var tbody = document.getElementById('usersBody');
-            tbody.innerHTML = list.map(function(u){
-              var role = roles.find(function(r){ return r.CardGuide === u.RoleGuide; });
-              var roleName = role ? (role.RoleName || role.RoleCode) : '—';
-              var badge = u.IsActive ? '<span class="badge badge-active">نشط</span>' : '<span class="badge badge-inactive">معطّل</span>';
-              var last = u.LastLoginAt ? new Date(u.LastLoginAt).toLocaleString('ar-EG') : '—';
-              return '<tr><td>' + (u.UserName || '—') + '</td><td>' + (u.FullName || '—') + '</td><td><span class="badge badge-role">' + roleName + '</span></td><td>' + last + '</td><td>' + badge + '</td></tr>';
+      function loadDepartments() {
+        return fetch(API + '/api/pm/cost-centers', { headers: authHeaders() })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var items = d.cost_centers || d.items || d.centers || [];
+            if (!items.length) {
+              for (var k in d) if (Array.isArray(d[k])) { items = d[k]; break; }
+            }
+            var sel = document.getElementById('department');
+            sel.innerHTML = '<option value="">— بدون —</option>' + items.map(function (c) {
+              return '<option value="' + c.CardGuide + '">' + (c.CostCenterName || c.CostCenterCode || c.CardGuide) + '</option>';
             }).join('');
-            document.getElementById('usersEmpty').style.display = list.length ? 'none' : 'block';
-            msg('تم تحميل ' + list.length + ' مستخدم', true);
+          });
+      }
+
+      function loadRoleOptions() {
+        var roles = [
+          { code: 'HEAD', name: 'رئيس / مدير عام' },
+          { code: 'DEPARTMENT_MANAGER', name: 'مدير قسم' },
+          { code: 'EMPLOYEE', name: 'موظف' },
+          { code: 'CUSTOMER_SERVICE', name: 'خدمة العملاء' },
+          { code: 'DOCUMENT_MANAGER', name: 'مسؤول المستندات' }
+        ];
+        document.getElementById('roleCode').innerHTML = roles.map(function (r) {
+          return '<option value="' + r.code + '">' + r.name + '</option>';
+        }).join('');
+      }
+
+      function resetForm() {
+        editingId = null;
+        document.getElementById('editEmployeeId').value = '';
+        document.getElementById('empName').value = '';
+        document.getElementById('userName').value = '';
+        document.getElementById('userName').disabled = false;
+        document.getElementById('password').value = '';
+        document.getElementById('password').placeholder = 'مطلوبة عند الإنشاء';
+        document.getElementById('department').value = '';
+        document.getElementById('roleCode').value = 'EMPLOYEE';
+        document.getElementById('jobTitle').value = '';
+        document.getElementById('phone').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('isActive').value = '1';
+      }
+
+      function loadPeople() {
+        var activeOnly = !document.getElementById('showInactive').checked;
+        return fetch(API + '/api/pm/people?active_only=' + activeOnly, { headers: authHeaders() })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.j.detail || 'فشل التحميل');
+            var people = res.j.people || [];
+            document.getElementById('peopleBody').innerHTML = people.map(function (p) {
+              var st = p.IsActive ? '<span class="badge">نشط</span>' : '<span class="badge badge-off">معطّل</span>';
+              var login = p.HasLogin ? (p.UserName || '—') : '<span class="badge badge-off">بدون دخول</span>';
+              return '<tr>' +
+                '<td>' + (p.EmployeeName || '—') + (p.JobTitle ? '<div style="color:#9aa4b2;font-size:.75rem;">' + p.JobTitle + '</div>' : '') + '</td>' +
+                '<td>' + login + '</td>' +
+                '<td>' + (p.DepartmentName || '—') + '</td>' +
+                '<td>' + (p.RoleName || p.RoleCode || '—') + '</td>' +
+                '<td>' + st + '</td>' +
+                '<td><button class="btn btn-sec edit-btn" data-id="' + p.EmployeeGuide + '">تعديل</button> ' +
+                (p.IsActive ? '<button class="btn btn-danger off-btn" data-id="' + p.EmployeeGuide + '">تعطيل</button>' : '') +
+                '</td></tr>';
+            }).join('') || '<tr><td colspan="6">لا يوجد موظفون</td></tr>';
+
+            document.querySelectorAll('.edit-btn').forEach(function (btn) {
+              btn.onclick = function () {
+                var p = people.find(function (x) { return x.EmployeeGuide === btn.dataset.id; });
+                if (!p) return;
+                editingId = p.EmployeeGuide;
+                document.getElementById('editEmployeeId').value = p.EmployeeGuide;
+                document.getElementById('empName').value = p.EmployeeName || '';
+                document.getElementById('userName').value = p.UserName || '';
+                document.getElementById('userName').disabled = !!p.HasLogin;
+                document.getElementById('password').value = '';
+                document.getElementById('password').placeholder = 'اتركها فارغة للإبقاء';
+                document.getElementById('department').value = p.CostCenterGuide || '';
+                document.getElementById('roleCode').value = p.RoleCode || 'EMPLOYEE';
+                document.getElementById('jobTitle').value = p.JobTitle || '';
+                document.getElementById('phone').value = p.Phone || '';
+                document.getElementById('email').value = p.Email || '';
+                document.getElementById('isActive').value = p.IsActive ? '1' : '0';
+                msg('تعديل: ' + (p.EmployeeName || ''), true);
+              };
+            });
+            document.querySelectorAll('.off-btn').forEach(function (btn) {
+              btn.onclick = function () {
+                if (!confirm('تعطيل هذا الموظف وحساب الدخول؟')) return;
+                fetch(API + '/api/pm/people/' + btn.dataset.id + '/deactivate', {
+                  method: 'POST', headers: authHeaders()
+                }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                  .then(function (res) {
+                    if (!res.ok) throw new Error(res.j.detail || 'فشل');
+                    msg(res.j.message || 'تم التعطيل', true);
+                    loadPeople();
+                  }).catch(function (e) { msg(e.message, false); });
+              };
+            });
+          });
+      }
+
+      document.getElementById('btnSave').onclick = function () {
+        var name = document.getElementById('empName').value.trim();
+        var username = document.getElementById('userName').value.trim();
+        var password = document.getElementById('password').value;
+        var role = document.getElementById('roleCode').value;
+        if (!name) { msg('اسم الموظف مطلوب', false); return; }
+        if (!editingId && !username) { msg('اسم المستخدم مطلوب', false); return; }
+        if (!editingId && !password) { msg('كلمة المرور مطلوبة عند الإنشاء', false); return; }
+
+        if (!editingId) {
+          fetch(API + '/api/pm/people', {
+            method: 'POST',
+            headers: authHeaders(true),
+            body: JSON.stringify({
+              EmployeeName: name,
+              UserName: username,
+              Password: password,
+              RoleCode: role,
+              CostCenterGuide: document.getElementById('department').value || null,
+              Phone: document.getElementById('phone').value.trim() || null,
+              Email: document.getElementById('email').value.trim() || null,
+              JobTitle: document.getElementById('jobTitle').value.trim() || null,
+              IsActive: document.getElementById('isActive').value === '1'
+            })
+          }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+              if (!res.ok) throw new Error(res.j.detail || 'فشل الحفظ');
+              msg('تم إنشاء الموظف والحساب', true);
+              resetForm();
+              loadPeople();
+            }).catch(function (e) { msg(e.message, false); });
+        } else {
+          var body = {
+            EmployeeName: name,
+            RoleCode: role,
+            CostCenterGuide: document.getElementById('department').value || null,
+            Phone: document.getElementById('phone').value.trim() || null,
+            Email: document.getElementById('email').value.trim() || null,
+            JobTitle: document.getElementById('jobTitle').value.trim() || null,
+            IsActive: document.getElementById('isActive').value === '1'
+          };
+          if (password) body.Password = password;
+          fetch(API + '/api/pm/people/' + editingId, {
+            method: 'PATCH',
+            headers: authHeaders(true),
+            body: JSON.stringify(body)
+          }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+              if (!res.ok) throw new Error(res.j.detail || 'فشل التحديث');
+              msg('تم التحديث', true);
+              resetForm();
+              loadPeople();
+            }).catch(function (e) { msg(e.message, false); });
+        }
+      };
+
+      document.getElementById('btnReset').onclick = resetForm;
+      document.getElementById('btnRefresh').onclick = function () { loadPeople().catch(function (e) { msg(e.message, false); }); };
+      document.getElementById('showInactive').onchange = function () { loadPeople(); };
+
+      function loadRoles() {
+        fetch(API + '/api/auth/roles-catalog', { headers: authHeaders() })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.j.detail || 'فشل تحميل الأدوار');
+            var roles = res.j.roles || [];
+            document.getElementById('rolesList').innerHTML = roles.map(function (r) {
+              var checks = (r.pages || []).map(function (p) {
+                return '<label><input type="checkbox" data-role="' + r.code + '" data-page="' + p.code + '"' +
+                  (p.allowed ? ' checked' : '') + ' /> <span>' + p.name + '</span></label>';
+              }).join('');
+              return '<div class="role-card" data-role-code="' + r.code + '">' +
+                '<h3>' + r.name + ' <span class="badge">' + r.code + '</span></h3>' +
+                '<p>' + (r.description || '') + '</p>' +
+                '<div class="role-pages">' + checks + '</div>' +
+                '<button type="button" class="btn btn-primary btn-save-role" data-role="' + r.code + '">حفظ صفحات الدور</button>' +
+                '</div>';
+            }).join('');
+            document.querySelectorAll('.btn-save-role').forEach(function (btn) {
+              btn.onclick = function () { saveRolePages(btn.getAttribute('data-role')); };
+            });
           })
-          .catch(function(e){ msg('خطأ: ' + e.message, false); document.getElementById('usersEmpty').style.display = 'block'; });
+          .catch(function (e) { msg(e.message, false); });
       }
 
-      document.getElementById('btnCreateUser').onclick = function(){
-        var userName = document.getElementById('userName').value.trim();
-        if (!userName){ msg('اسم المستخدم مطلوب', false); return; }
-        msg('جاري الإنشاء...', true);
-        var body = {
-          UserName: userName,
-          Password: document.getElementById('userPassword').value || null,
-          FullName: document.getElementById('userFullName').value.trim() || null,
-          Email: document.getElementById('userEmail').value.trim() || null,
-          Phone: document.getElementById('userPhone').value.trim() || null,
-          RoleGuide: document.getElementById('userRole').value || null,
-          IsActive: true
-        };
-        fetch(API_BASE + '/api/pm/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail || r.status); }); return r.json(); })
-          .then(function(){ msg('تم إنشاء المستخدم بنجاح', true); document.getElementById('userName').value = ''; document.getElementById('userPassword').value = ''; loadUsers(); })
-          .catch(function(e){ msg('خطأ: ' + e.message, false); });
-      };
-
-      document.getElementById('btnRefreshUsers').onclick = loadUsers;
-
-      // الأدوار
-      function loadRolesList(){
-        fetch(API_BASE + '/api/pm/roles').then(function(r){ return r.json(); })
-          .then(function(d){
-            var list = d.roles || [];
-            document.getElementById('rolesBody').innerHTML = list.map(function(r){
-              return '<tr><td>' + (r.RoleCode || '—') + '</td><td>' + (r.RoleName || '—') + '</td></tr>';
-            }).join('');
-          });
+      function saveRolePages(roleCode) {
+        var pages = [];
+        document.querySelectorAll('input[type=checkbox][data-role="' + roleCode + '"]:checked').forEach(function (cb) {
+          pages.push(cb.getAttribute('data-page'));
+        });
+        fetch(API + '/api/auth/role-pages/' + encodeURIComponent(roleCode), {
+          method: 'PUT',
+          headers: authHeaders(true),
+          body: JSON.stringify({ pages: pages })
+        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.j.detail || 'فشل الحفظ');
+            msg('تم حفظ صفحات دور ' + roleCode + ' (' + pages.length + ' صفحة)', true);
+          })
+          .catch(function (e) { msg(e.message, false); });
       }
 
-      document.getElementById('btnCreateRole').onclick = function(){
-        var code = document.getElementById('roleCode').value.trim();
-        var name = document.getElementById('roleName').value.trim();
-        if (!code || !name){ msg('كود واسم الدور مطلوبان', false); return; }
-        msg('جاري الإنشاء...', true);
-        fetch(API_BASE + '/api/pm/roles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ RoleCode: code, RoleName: name }) })
-          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail || r.status); }); return r.json(); })
-          .then(function(){ msg('تم إنشاء الدور', true); loadRoles(function(){ fillRoleSelects(); loadRolesList(); }); })
-          .catch(function(e){ msg('خطأ: ' + e.message, false); });
-      };
-
-      // الصلاحيات
-      function loadPerms(){
-        var role = document.getElementById('filterPermRole').value;
-        var url = API_BASE + '/api/pm/permissions' + (role ? '?role_guide=' + encodeURIComponent(role) : '');
-        fetch(url).then(function(r){ return r.json(); })
-          .then(function(d){
-            var list = d.permissions || [];
-            var tbody = document.getElementById('permsBody');
-            tbody.innerHTML = list.map(function(p){
-              var role = roles.find(function(r){ return r.CardGuide === p.RoleGuide; });
-              var roleName = p.RoleName || (role ? role.RoleName : '—');
-              var v = p.CanView ? '✓' : '—'; var c = p.CanCreate ? '✓' : '—'; var e = p.CanEdit ? '✓' : '—'; var d = p.CanDelete ? '✓' : '—'; var a = p.CanApprove ? '✓' : '—';
-              return '<tr><td>' + roleName + '</td><td>' + (p.PermissionCode || '—') + '</td><td>' + v + '</td><td>' + c + '</td><td>' + e + '</td><td>' + d + '</td><td>' + a + '</td></tr>';
-            }).join('');
-          });
-      }
-
-      document.getElementById('btnAssignPerm').onclick = function(){
-        var roleGuide = document.getElementById('permRole').value;
-        var code = document.getElementById('permCode').value.trim();
-        if (!roleGuide || !code){ msg('الدور وكود الصلاحية مطلوبان', false); return; }
-        msg('جاري التعيين...', true);
-        var body = {
-          RoleGuide: roleGuide,
-          PermissionCode: code,
-          PermissionName: document.getElementById('permName').value.trim() || null,
-          CanView: document.getElementById('permView').checked,
-          CanCreate: document.getElementById('permCreate').checked,
-          CanEdit: document.getElementById('permEdit').checked,
-          CanDelete: document.getElementById('permDelete').checked,
-          CanApprove: document.getElementById('permApprove').checked
-        };
-        fetch(API_BASE + '/api/pm/permissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-          .then(function(r){ if (!r.ok) return r.json().then(function(d){ throw new Error(d.detail || r.status); }); return r.json(); })
-          .then(function(){ msg('تم تعيين الصلاحية', true); document.getElementById('permCode').value = ''; loadPerms(); })
-          .catch(function(e){ msg('خطأ: ' + e.message, false); });
-      };
-
-      document.getElementById('btnRefreshPerms').onclick = loadPerms;
-      document.getElementById('filterPermRole').addEventListener('change', loadPerms);
-
-      // تهيئة
-      loadRoles(function(){
-        fillRoleSelects();
-        loadUsers();
-        loadRolesList();
-        loadPerms();
-      });
+      Promise.all([loadDepartments(), Promise.resolve(loadRoleOptions()), loadPeople()])
+        .then(function () { msg('جاهز', true); })
+        .catch(function (e) { msg(e.message, false); });
     })();
   </script>
 </body>

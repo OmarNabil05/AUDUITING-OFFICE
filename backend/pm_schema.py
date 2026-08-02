@@ -86,6 +86,9 @@ CREATE TABLE PM_Tasks (
     ApprovedBy NVARCHAR(200) NULL,
     ApprovedAt DATETIME NULL,
     RejectionNote NVARCHAR(500) NULL,
+    TaskSource NVARCHAR(30) NULL,
+    SourceReference NVARCHAR(100) NULL,
+    CreatedByEmployee UNIQUEIDENTIFIER NULL,
     CreatedAt DATETIME DEFAULT GETDATE(),
     UpdatedAt DATETIME DEFAULT GETDATE()
 )
@@ -104,6 +107,22 @@ CREATE TABLE PM_Contracts (
     Notes NVARCHAR(MAX) NULL,
     IsActive BIT DEFAULT 1,
     CreatedAt DATETIME DEFAULT GETDATE()
+)
+"""),
+    ("PM_ContractServices", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_ContractServices')
+CREATE TABLE PM_ContractServices (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ContractGuide UNIQUEIDENTIFIER NOT NULL,
+    ServiceName NVARCHAR(300) NOT NULL,
+    CostCenterGuide UNIQUEIDENTIFIER NULL,
+    AssigneeEmployeeGuide UNIQUEIDENTIFIER NULL,
+    Status NVARCHAR(50) DEFAULT N'open',
+    TaskGuide UNIQUEIDENTIFIER NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE(),
+    CompletedAt DATETIME NULL
 )
 """),
     ("PM_Missions", """
@@ -315,7 +334,8 @@ CREATE TABLE PM_TaskTemplates (
     IsActive BIT DEFAULT 1,
     CreatedAt DATETIME DEFAULT GETDATE(),
     UpdatedAt DATETIME DEFAULT GETDATE(),
-    CreatedBy NVARCHAR(255) NULL
+    CreatedBy NVARCHAR(255) NULL,
+    OwnerEmployeeGuide UNIQUEIDENTIFIER NULL
 )
 """),
     ("PM_TaskTemplateSteps", """
@@ -741,6 +761,21 @@ IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
 AND COL_LENGTH('PM_Tasks', 'RejectionNote') IS NULL
 ALTER TABLE PM_Tasks ADD RejectionNote NVARCHAR(500) NULL
 """),
+    ("PM_Tasks.TaskSource", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'TaskSource') IS NULL
+ALTER TABLE PM_Tasks ADD TaskSource NVARCHAR(30) NULL
+"""),
+    ("PM_Tasks.SourceReference", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'SourceReference') IS NULL
+ALTER TABLE PM_Tasks ADD SourceReference NVARCHAR(100) NULL
+"""),
+    ("PM_Tasks.CreatedByEmployee", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Tasks')
+AND COL_LENGTH('PM_Tasks', 'CreatedByEmployee') IS NULL
+ALTER TABLE PM_Tasks ADD CreatedByEmployee UNIQUEIDENTIFIER NULL
+"""),
     ("PM_Roles.RoleLevel", """
 IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Roles')
 AND COL_LENGTH('PM_Roles', 'RoleLevel') IS NULL
@@ -762,6 +797,95 @@ AND COL_LENGTH('client_users', 'pm_client_guide') IS NULL
 ALTER TABLE client_users ADD pm_client_guide NVARCHAR(50) NULL
 """),
 ]
+
+
+def ensure_task_templates_owner(conn) -> None:
+    """Add per-employee ownership column on PM_TaskTemplates."""
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+IF COL_LENGTH('PM_TaskTemplates', 'OwnerEmployeeGuide') IS NULL
+    ALTER TABLE PM_TaskTemplates ADD OwnerEmployeeGuide UNIQUEIDENTIFIER NULL;
+""")
+        conn.commit()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+
+
+def ensure_contract_services(conn) -> None:
+    """Idempotent create + migrate for PM_ContractServices (safe on startup / first API hit)."""
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_ContractServices')
+CREATE TABLE PM_ContractServices (
+    CardGuide UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    ContractGuide UNIQUEIDENTIFIER NOT NULL,
+    ServiceName NVARCHAR(300) NOT NULL,
+    CostCenterGuide UNIQUEIDENTIFIER NULL,
+    AssigneeEmployeeGuide UNIQUEIDENTIFIER NULL,
+    Status NVARCHAR(50) DEFAULT N'open',
+    TaskGuide UNIQUEIDENTIFIER NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE(),
+    CompletedAt DATETIME NULL
+)
+""")
+        # Migrate older minimal schema (EmployeeGuide-only) → full columns
+        cur.execute("""
+IF COL_LENGTH('PM_ContractServices', 'CostCenterGuide') IS NULL
+    ALTER TABLE PM_ContractServices ADD CostCenterGuide UNIQUEIDENTIFIER NULL;
+IF COL_LENGTH('PM_ContractServices', 'AssigneeEmployeeGuide') IS NULL
+    ALTER TABLE PM_ContractServices ADD AssigneeEmployeeGuide UNIQUEIDENTIFIER NULL;
+IF COL_LENGTH('PM_ContractServices', 'Status') IS NULL
+    ALTER TABLE PM_ContractServices ADD Status NVARCHAR(50) NULL;
+IF COL_LENGTH('PM_ContractServices', 'TaskGuide') IS NULL
+    ALTER TABLE PM_ContractServices ADD TaskGuide UNIQUEIDENTIFIER NULL;
+IF COL_LENGTH('PM_ContractServices', 'Notes') IS NULL
+    ALTER TABLE PM_ContractServices ADD Notes NVARCHAR(MAX) NULL;
+IF COL_LENGTH('PM_ContractServices', 'UpdatedAt') IS NULL
+    ALTER TABLE PM_ContractServices ADD UpdatedAt DATETIME NULL;
+IF COL_LENGTH('PM_ContractServices', 'CompletedAt') IS NULL
+    ALTER TABLE PM_ContractServices ADD CompletedAt DATETIME NULL;
+""")
+        cur.execute("""
+IF COL_LENGTH('PM_ContractServices', 'EmployeeGuide') IS NOT NULL
+AND COL_LENGTH('PM_ContractServices', 'AssigneeEmployeeGuide') IS NOT NULL
+BEGIN
+    UPDATE PM_ContractServices
+    SET AssigneeEmployeeGuide = EmployeeGuide
+    WHERE AssigneeEmployeeGuide IS NULL AND EmployeeGuide IS NOT NULL;
+END
+""")
+        # Relax legacy NOT NULL on EmployeeGuide so new inserts can omit it
+        try:
+            cur.execute("""
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'PM_ContractServices')
+      AND name = N'EmployeeGuide' AND is_nullable = 0
+)
+    ALTER TABLE PM_ContractServices ALTER COLUMN EmployeeGuide UNIQUEIDENTIFIER NULL;
+""")
+        except Exception:
+            pass
+        cur.execute("""
+IF COL_LENGTH('PM_ContractServices', 'Status') IS NOT NULL
+    UPDATE PM_ContractServices SET Status = N'open' WHERE Status IS NULL;
+IF COL_LENGTH('PM_ContractServices', 'UpdatedAt') IS NOT NULL
+    UPDATE PM_ContractServices SET UpdatedAt = ISNULL(UpdatedAt, GETDATE()) WHERE UpdatedAt IS NULL;
+""")
+        conn.commit()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+
 
 SEED_ROLES = """
 IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Roles')

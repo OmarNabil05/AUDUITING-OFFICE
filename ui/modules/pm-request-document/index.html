@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>طلب مستند — نظام تشغيلي المكتب</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260802f" />
+  <style>
+    .combo { position: relative; }
+    .combo input[type=search], .combo input[type=text] {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.12); background: #0e1220; color: #e8ecf3;
+      font-family: inherit; font-size: .92rem;
+    }
+    .combo-drop {
+      position: absolute; z-index: 40; inset-inline: 0; top: calc(100% + 4px);
+      max-height: 260px; overflow: auto; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.12); background: #121826;
+      box-shadow: 0 12px 28px rgba(0,0,0,.45); display: none;
+    }
+    .combo-drop.open { display: block; }
+    .combo-item {
+      padding: 10px 12px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,.05);
+      font-size: .88rem;
+    }
+    .combo-item:hover, .combo-item.active { background: rgba(124,77,255,.18); }
+    .combo-item .sub { color: #9aa4b2; font-size: .75rem; margin-top: 2px; }
+    .combo-empty { padding: 12px; color: #9aa4b2; font-size: .85rem; }
+    .action-box {
+      margin-top: 10px; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid rgba(56,189,248,.25); background: rgba(56,189,248,.08);
+      font-size: .88rem; line-height: 1.55; color: #c8e7f5;
+    }
+    .action-box strong { color: #7dd3fc; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .filters input, .filters select {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1);
+      background: #0e1220; color: #e8ecf3; font-family: inherit; min-width: 140px;
+    }
+    .filters input[type=search] { flex: 1; min-width: 180px; }
+    .list-item .resp-link { margin-top: 6px; }
+    .list-item .resp-link a { color: #38bdf8; font-weight: 600; }
+    .meta-count { color: #9aa4b2; font-size: .8rem; margin-bottom: 8px; }
+  </style>
+</head>
+<body class="module-page glass-scroll">
+  <div class="page">
+    <header class="page-hero">
+      <div class="page-hero-inner">
+        <div class="page-hero-icon">📎</div>
+        <div class="page-hero-body">
+          <div class="page-hero-label">وحدة النظام</div>
+          <h1>طلب مستند</h1>
+          <p>ابحث عن المستند، اختر نوع الطلب، واستلم الاستجابة المناسبة بعد الموافقة</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="status" id="status">جاري التحميل...</div>
+
+    <div class="card">
+      <h2>طلب جديد</h2>
+      <div class="grid-2">
+        <div>
+          <label>المستند * (بحث ذكي)</label>
+          <div class="combo" id="docCombo">
+            <input type="search" id="docSearch" placeholder="اكتب اسم المستند أو النوع أو العميل..." autocomplete="off" />
+            <input type="hidden" id="docReqDocument" />
+            <div class="combo-drop" id="docDrop"></div>
+          </div>
+          <div class="meta" id="docSelectedHint" style="margin-top:6px;">لم يُختر مستند بعد</div>
+        </div>
+        <div>
+          <label>نوع الطلب *</label>
+          <select id="docReqType"></select>
+          <div class="action-box" id="typeActionBox">اختر نوع الطلب لمعرفة ماذا يحدث بعد الموافقة.</div>
+        </div>
+        <div id="docReqDeptWrap" style="display:none;">
+          <label>الإدارة المقترحة *</label>
+          <input type="text" id="docReqDept" placeholder="مثال: الإدارة المالية" />
+        </div>
+        <div class="field-span" style="grid-column:1/-1;">
+          <label>سبب الطلب *</label>
+          <textarea id="docReqReason" rows="3" placeholder="اذكر سبب الحاجة للمستند"></textarea>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:12px;">
+        <button class="btn btn-primary" id="submitDocReq">إرسال الطلب</button>
+        <button class="btn btn-secondary" id="refreshDocList">تحديث</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>طلباتي السابقة</h2>
+      <div class="filters">
+        <input type="search" id="myReqSearch" placeholder="بحث في الطلبات (مستند، نوع، ملاحظة...)" />
+        <select id="myReqStatus">
+          <option value="">كل الحالات</option>
+          <option value="pending">قيد الانتظار</option>
+          <option value="approved">موافقة</option>
+          <option value="rejected">مرفوض</option>
+        </select>
+        <select id="myReqType">
+          <option value="">كل الأنواع</option>
+        </select>
+      </div>
+      <div class="meta-count" id="myReqCount"></div>
+      <div id="myDocReqList"><div class="meta">جاري التحميل...</div></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var API = (new URLSearchParams(location.search)).get('api_base') || location.origin || 'http://127.0.0.1:3333';
+    var authToken = '';
+    var authUser = {};
+    var allDocs = [];
+    var requestTypes = [];
+    var myRequests = [];
+    var comboOpen = false;
+    var comboIndex = -1;
+
+    try { authToken = localStorage.getItem('pm_auth_token') || ''; } catch (e) {}
+    try { authUser = JSON.parse(localStorage.getItem('pm_auth_user') || '{}'); } catch (e) {}
+
+    window.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.type === 'pm-auth-session') {
+        if (ev.data.token) authToken = ev.data.token;
+        if (ev.data.user) authUser = ev.data.user;
+        loadMyDocRequests();
+      }
+    });
+
+    function headers(json) {
+      var h = { 'Accept': 'application/json' };
+      if (json) h['Content-Type'] = 'application/json';
+      if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+      return h;
+    }
+
+    function msg(t, ok) {
+      var el = document.getElementById('status');
+      el.textContent = t;
+      el.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
+    }
+
+    function badge(v) {
+      return '<span class="badge ' + (v || '') + '">' + (v || '') + '</span>';
+    }
+
+    function statusLabelAr(s) {
+      return ({ pending: 'قيد الانتظار', approved: 'موافقة', rejected: 'مرفوض' })[s] || s || '—';
+    }
+
+    function currentUser() {
+      if (!authUser || !authUser.user_id) return null;
+      return authUser;
+    }
+
+    function norm(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[\u064B-\u065F]/g, '')
+        .trim();
+    }
+
+    function smartMatch(haystack, query) {
+      var q = norm(query);
+      if (!q) return true;
+      var h = norm(haystack);
+      var tokens = q.split(/\s+/).filter(Boolean);
+      return tokens.every(function (t) { return h.indexOf(t) >= 0; });
+    }
+
+    function docLabel(doc) {
+      return (doc.DocumentName || 'بدون اسم') +
+        (doc.DocumentType ? (' · ' + doc.DocumentType) : '') +
+        (doc.ClientName ? (' · ' + doc.ClientName) : '');
+    }
+
+    function docHay(doc) {
+      return [doc.DocumentName, doc.DocumentType, doc.ClientName, doc.UploadedBy, doc.DriveWebLink].join(' ');
+    }
+
+    function setSelectedDoc(doc) {
+      var idEl = document.getElementById('docReqDocument');
+      var hint = document.getElementById('docSelectedHint');
+      var search = document.getElementById('docSearch');
+      if (!doc) {
+        idEl.value = '';
+        hint.textContent = 'لم يُختر مستند بعد';
+        return;
+      }
+      idEl.value = doc.CardGuide;
+      search.value = docLabel(doc);
+      hint.innerHTML = 'المحدد: <strong>' + (doc.DocumentName || '') + '</strong>' +
+        (doc.DocumentType ? (' · ' + doc.DocumentType) : '') +
+        (doc.ClientName ? (' · ' + doc.ClientName) : '');
+      closeCombo();
+    }
+
+    function renderCombo(list) {
+      var drop = document.getElementById('docDrop');
+      if (!list.length) {
+        drop.innerHTML = '<div class="combo-empty">لا نتائج — جرّب كلمات أخرى</div>';
+        drop.classList.add('open');
+        comboIndex = -1;
+        return;
+      }
+      drop.innerHTML = list.slice(0, 40).map(function (doc, i) {
+        return '<div class="combo-item" data-i="' + i + '" data-id="' + doc.CardGuide + '">' +
+          '<div>' + (doc.DocumentName || 'بدون اسم') + '</div>' +
+          '<div class="sub">' +
+            (doc.DocumentType || 'بدون نوع') +
+            (doc.ClientName ? (' · ' + doc.ClientName) : '') +
+            (doc.UploadedAt ? (' · ' + String(doc.UploadedAt).slice(0, 10)) : '') +
+          '</div></div>';
+      }).join('');
+      drop.classList.add('open');
+      comboOpen = true;
+      comboIndex = -1;
+      drop.querySelectorAll('.combo-item').forEach(function (el) {
+        el.onmousedown = function (e) {
+          e.preventDefault();
+          var id = el.getAttribute('data-id');
+          var found = allDocs.filter(function (d) { return d.CardGuide === id; })[0];
+          setSelectedDoc(found);
+        };
+      });
+    }
+
+    function openComboFromQuery() {
+      var q = document.getElementById('docSearch').value;
+      var filtered = allDocs.filter(function (d) { return smartMatch(docHay(d), q); });
+      renderCombo(filtered);
+    }
+
+    function closeCombo() {
+      document.getElementById('docDrop').classList.remove('open');
+      comboOpen = false;
+      comboIndex = -1;
+    }
+
+    function toggleDeptField() {
+      var show = document.getElementById('docReqType').value === 'redirect_dept';
+      document.getElementById('docReqDeptWrap').style.display = show ? '' : 'none';
+    }
+
+    function updateTypeAction() {
+      var code = document.getElementById('docReqType').value;
+      var meta = requestTypes.filter(function (t) { return t.code === code; })[0];
+      var box = document.getElementById('typeActionBox');
+      if (!meta) {
+        box.textContent = 'اختر نوع الطلب لمعرفة ماذا يحدث بعد الموافقة.';
+        return;
+      }
+      box.innerHTML = '<strong>' + (meta.label || code) + '</strong><br>' +
+        (meta.requester_action || '') +
+        (meta.fulfillment ? ('<br><span class="meta">الاستجابة المتوقعة: ' + meta.fulfillment + '</span>') : '');
+      toggleDeptField();
+    }
+
+    function loadRequestTypes() {
+      return fetch(API + '/api/pm/document-workflow/request-types', {
+        headers: headers(), credentials: 'include'
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          requestTypes = d.items || [];
+          var sel = document.getElementById('docReqType');
+          var filterSel = document.getElementById('myReqType');
+          sel.innerHTML = requestTypes.map(function (it) {
+            return '<option value="' + it.code + '">' + it.label + '</option>';
+          }).join('');
+          filterSel.innerHTML = '<option value="">كل الأنواع</option>' + requestTypes.map(function (it) {
+            return '<option value="' + it.code + '">' + it.label + '</option>';
+          }).join('');
+          updateTypeAction();
+        })
+        .catch(function () {
+          requestTypes = [
+            { code: 'view_only', label: 'اطلاع / قراءة فقط', requester_action: 'بعد الموافقة: تحضر للاطلاع على المستند.' },
+            { code: 'electronic_copy', label: 'طلب نسخة إلكترونية', requester_action: 'بعد الموافقة: تصلك النسخة الإلكترونية.' },
+            { code: 'paper_copy', label: 'طلب نسخة ورقية', requester_action: 'بعد الموافقة: تستلم نسخة ورقية.' },
+            { code: 'print', label: 'طباعة', requester_action: 'بعد الموافقة: تستلم نسخة مطبوعة.' },
+            { code: 'original', label: 'طلب أصل المستند', requester_action: 'بعد الموافقة: تستلم الأصل وفق إجراءات الأرشيف.' },
+            { code: 'redirect_dept', label: 'اقتراح توجيه المستند لإدارة أخرى', requester_action: 'بعد الموافقة: يُنظر في التوجيه.' }
+          ];
+          document.getElementById('docReqType').innerHTML = requestTypes.map(function (it) {
+            return '<option value="' + it.code + '">' + it.label + '</option>';
+          }).join('');
+          updateTypeAction();
+        });
+    }
+
+    function loadDocumentsForReq() {
+      return fetch(API + '/api/pm/documents', { headers: headers(), credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          allDocs = d.documents || d.items || [];
+          if (!allDocs.length) {
+            for (var k in d) if (Array.isArray(d[k])) { allDocs = d[k]; break; }
+          }
+          msg('جاهز — ' + allDocs.length + ' مستند للبحث', true);
+        })
+        .catch(function (e) { msg(e.message, false); });
+    }
+
+    function renderMyRequests() {
+      var q = document.getElementById('myReqSearch').value;
+      var st = document.getElementById('myReqStatus').value;
+      var tp = document.getElementById('myReqType').value;
+      var items = myRequests.filter(function (it) {
+        if (st && it.Status !== st) return false;
+        if (tp && it.RequestType !== tp) return false;
+        var hay = [it.DocumentName, it.RequestTypeLabel, it.RequestType, it.Reason, it.ManagerNote, it.Status, it.ResponseLink].join(' ');
+        return smartMatch(hay, q);
+      });
+      document.getElementById('myReqCount').textContent = 'عرض ' + items.length + ' من ' + myRequests.length;
+      document.getElementById('myDocReqList').innerHTML = items.map(function (it) {
+        var resp = '';
+        if (it.Status === 'approved' && it.RequestType === 'electronic_copy' && it.ResponseLink) {
+          resp = '<div class="resp-link">النسخة الإلكترونية: <a href="' + it.ResponseLink + '" target="_blank" rel="noopener">فتح الرابط</a></div>';
+        } else if (it.Status === 'approved' && it.RequestTypeMeta && it.RequestTypeMeta.fulfillment) {
+          resp = '<div class="meta">التنفيذ: ' + it.RequestTypeMeta.fulfillment +
+            (it.RequestType === 'view_only' ? ' — راجع الأرشيف / مسؤول المستندات للاطلاع' : '') +
+            '</div>';
+        }
+        return '<div class="list-item">' +
+          '<div><strong>' + (it.DocumentName || 'مستند') + '</strong> ' + badge(statusLabelAr(it.Status)) + '</div>' +
+          '<div class="meta">' + (it.RequestTypeLabel || it.RequestType) + ' · ' + (it.CreatedAt || '') + '</div>' +
+          (it.ManagerNote ? '<div class="meta">ملاحظة: ' + it.ManagerNote + '</div>' : '') +
+          resp +
+          '</div>';
+      }).join('') || '<div class="meta">لا نتائج مطابقة للفلتر</div>';
+    }
+
+    function loadMyDocRequests() {
+      var u = currentUser();
+      if (!u) {
+        document.getElementById('myDocReqList').innerHTML = '<div class="meta">سجّل الدخول أولاً لعرض طلباتك</div>';
+        msg('مطلوب تسجيل الدخول', false);
+        return;
+      }
+      fetch(API + '/api/pm/document-workflow/requests?requester_user_id=' + encodeURIComponent(u.user_id), {
+        headers: headers(), credentials: 'include'
+      })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.detail || 'فشل تحميل الطلبات');
+          myRequests = res.j.items || [];
+          renderMyRequests();
+          msg('تم تحميل ' + myRequests.length + ' طلب', true);
+        })
+        .catch(function (e) { msg(e.message, false); });
+    }
+
+    var searchInput = document.getElementById('docSearch');
+    searchInput.addEventListener('focus', openComboFromQuery);
+    searchInput.addEventListener('input', function () {
+      document.getElementById('docReqDocument').value = '';
+      document.getElementById('docSelectedHint').textContent = 'اكتب للبحث ثم اختر من القائمة';
+      openComboFromQuery();
+    });
+    searchInput.addEventListener('keydown', function (e) {
+      var items = document.querySelectorAll('#docDrop .combo-item');
+      if (e.key === 'ArrowDown' && items.length) {
+        e.preventDefault();
+        comboIndex = Math.min(comboIndex + 1, items.length - 1);
+        items.forEach(function (el, i) { el.classList.toggle('active', i === comboIndex); });
+      } else if (e.key === 'ArrowUp' && items.length) {
+        e.preventDefault();
+        comboIndex = Math.max(comboIndex - 1, 0);
+        items.forEach(function (el, i) { el.classList.toggle('active', i === comboIndex); });
+      } else if (e.key === 'Enter' && comboIndex >= 0 && items[comboIndex]) {
+        e.preventDefault();
+        items[comboIndex].dispatchEvent(new MouseEvent('mousedown'));
+      } else if (e.key === 'Escape') {
+        closeCombo();
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (!document.getElementById('docCombo').contains(e.target)) closeCombo();
+    });
+
+    document.getElementById('docReqType').onchange = updateTypeAction;
+    document.getElementById('myReqSearch').oninput = renderMyRequests;
+    document.getElementById('myReqStatus').onchange = renderMyRequests;
+    document.getElementById('myReqType').onchange = renderMyRequests;
+
+    document.getElementById('submitDocReq').onclick = function () {
+      var u = currentUser();
+      if (!u) { msg('مطلوب تسجيل الدخول', false); return; }
+      var docId = document.getElementById('docReqDocument').value;
+      var reqType = document.getElementById('docReqType').value;
+      var reason = document.getElementById('docReqReason').value.trim();
+      var dept = document.getElementById('docReqDept').value.trim();
+      if (!docId) { msg('اختر مستنداً من نتائج البحث', false); return; }
+      if (!reason) { msg('سبب الطلب مطلوب', false); return; }
+      if (reqType === 'redirect_dept' && !dept) { msg('الإدارة المقترحة مطلوبة', false); return; }
+      msg('جاري الإرسال...', true);
+      fetch(API + '/api/pm/document-workflow/requests', {
+        method: 'POST',
+        headers: headers(true),
+        credentials: 'include',
+        body: JSON.stringify({
+          DocumentGuide: docId,
+          RequestType: reqType,
+          Reason: reason,
+          SuggestedDepartment: dept || null,
+          RequesterUserGuide: u.user_id,
+          RequesterEmployeeGuide: u.employee_id || null
+        })
+      })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.detail || 'فشل إرسال الطلب');
+          msg(res.j.message || 'تم إرسال الطلب', true);
+          document.getElementById('docReqReason').value = '';
+          document.getElementById('docReqDept').value = '';
+          loadMyDocRequests();
+        })
+        .catch(function (e) { msg(e.message, false); });
+    };
+
+    document.getElementById('refreshDocList').onclick = function () {
+      loadDocumentsForReq().then(loadMyDocRequests);
+    };
+
+    Promise.all([loadRequestTypes(), loadDocumentsForReq()]).then(function () {
+      loadMyDocRequests();
+    });
+  })();
+  </script>
+</body>
+</html>

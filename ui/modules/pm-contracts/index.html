@@ -6,6 +6,42 @@
   
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/assets/app.css?v=20260725a" />
+  <style>
+    #tbody tr { cursor: pointer; }
+    #tbody tr.is-selected { background: rgba(37, 99, 235, 0.08); outline: 1px solid rgba(37, 99, 235, 0.25); }
+    #tbody tr.is-selected td { font-weight: 500; }
+    .svc-status { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.8rem; }
+    .svc-status.open { background: #fef3c7; color: #92400e; }
+    .svc-status.completed { background: #d1fae5; color: #065f46; }
+    #servicesPanel[hidden] { display: none !important; }
+    .svc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .svc-head h2 { margin: 0; }
+    .svc-meta { color: #64748b; font-size: 0.9rem; }
+    .svc-rows { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .svc-row {
+      display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;
+      padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1);
+      background: rgba(0,0,0,.15);
+    }
+    .svc-row label { display:block; font-size:.78rem; color:#9aa4b2; margin-bottom:4px; }
+    .svc-row input, .svc-row select {
+      width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.12);
+      background:#0e1220; color:#e8ecf3; font-family:inherit;
+    }
+    .svc-row .btn-remove {
+      padding: 8px 12px; border:none; border-radius:8px; background:#7f1d1d; color:#fecaca;
+      cursor:pointer; font-family:inherit; font-weight:700;
+    }
+    .svc-add-bar { display:flex; gap:8px; margin-top:10px; align-items:center; }
+    .svc-add-bar .btn-plus {
+      width:40px; height:40px; border-radius:10px; border:1px dashed rgba(124,77,255,.5);
+      background:rgba(124,77,255,.12); color:#c4b5fd; font-size:1.4rem; font-weight:800;
+      cursor:pointer; font-family:inherit;
+    }
+    @media (max-width: 700px) {
+      .svc-row { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body class="module-page glass-scroll">
 <div class="page">
@@ -34,7 +70,18 @@
       <div><label>العملة</label><select id="currencyCode"><option value="EGP">جنيه مصري (EGP)</option><option value="USD">دولار (USD)</option><option value="SAR">ريال (SAR)</option></select></div>
       <div class="field-span"><label>ملاحظات</label><input type="text" id="notes" placeholder="" /></div>
     </div>
-    <button type="button" class="btn" id="btnSave">حفظ العقد</button>
+
+    <div style="margin-top:16px;">
+      <h3 style="margin:0 0 6px;font-size:1rem;">الخدمات (خدمة + الموظف المسؤول)</h3>
+      <p class="svc-meta" style="margin:0 0 8px;">اضغط + لإضافة صف خدمة. كل خدمة تُنشئ مهمة في «مهامي → مهام العقود» حتى انتهاء العقد.</p>
+      <div class="svc-rows" id="newSvcRows"></div>
+      <div class="svc-add-bar">
+        <button type="button" class="btn-plus" id="btnAddSvcRow" title="إضافة خدمة">+</button>
+        <span class="svc-meta">إضافة خدمة</span>
+      </div>
+    </div>
+
+    <button type="button" class="btn" id="btnSave" style="margin-top:14px;">حفظ العقد</button>
   </div>
 
   <div class="toolbar toolbar-stack-sm">
@@ -44,6 +91,7 @@
 
   <div class="card">
     <h2>قائمة العقود</h2>
+    <p class="svc-meta" style="margin-top:0;">انقر صفاً لاختيار عقد وإدارة خدماته.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>العميل</th><th>رقم العقد</th><th>نوع الخدمة</th><th>من</th><th>إلى</th><th>القيمة</th><th></th></tr></thead>
       <tbody id="tbody"></tbody>
@@ -51,13 +99,109 @@
     <div id="empty" class="empty" style="display:none;">لا توجد عقود.</div>
   </div>
 
+  <div class="card" id="servicesPanel" hidden>
+    <div class="svc-head">
+      <h2>خدمات العقد</h2>
+      <div class="svc-meta" id="selectedContractLabel">—</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field-span"><label>اسم الخدمة *</label><input type="text" id="svcName" placeholder="مثلاً: مراجعة سنوية" /></div>
+      <div>
+        <label>القسم *</label>
+        <select id="svcDept"><option value="">— اختر القسم أولاً —</option></select>
+      </div>
+      <div>
+        <label>الموظف *</label>
+        <select id="svcEmployee" disabled><option value="">— اختر القسم أولاً —</option></select>
+      </div>
+      <div class="field-span"><label>ملاحظات</label><input type="text" id="svcNotes" placeholder="" /></div>
+    </div>
+    <button type="button" class="btn" id="btnAddService">إضافة خدمة</button>
+
+    <div class="table-wrap" style="margin-top:1rem;"><table>
+      <thead><tr><th>الخدمة</th><th>القسم</th><th>الموظف</th><th>الحالة</th><th></th></tr></thead>
+      <tbody id="svcTbody"></tbody>
+    </table></div>
+    <div id="svcEmpty" class="empty" style="display:none;">لا توجد خدمات لهذا العقد.</div>
+  </div>
+
   <script>
   (function(){
     var API = (new URLSearchParams(location.search)).get('api_base') || location.origin || 'http://127.0.0.1:3333';
+    var authToken = '';
+    try { authToken = localStorage.getItem('pm_auth_token') || ''; } catch (e) {}
+
+    var selectedContractId = null;
+    var selectedContractMeta = null;
+    var costCenters = [];
+    var employees = [];
+    var newSvcRowSeq = 0;
+
+    function authHeaders(json) {
+      var h = {};
+      if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+      if (json) h['Content-Type'] = 'application/json';
+      return h;
+    }
+
     function msg(t,ok){var el=document.getElementById('status');el.textContent=t;el.style.borderColor=ok?'#34d399':'#f87171';}
 
+    function esc(s){
+      return String(s==null?'':s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;');
+    }
+
+    function employeeOptionsHtml(selected) {
+      var opts = '<option value="">— اختر الموظف المسؤول —</option>';
+      employees.forEach(function(e){
+        var sel = selected && String(selected) === String(e.CardGuide) ? ' selected' : '';
+        var dept = e.CostCenterName ? (' · ' + e.CostCenterName) : '';
+        opts += '<option value="'+e.CardGuide+'"'+sel+'>'+(e.EmployeeName||'')+dept+'</option>';
+      });
+      return opts;
+    }
+
+    function addNewSvcRow(prefill) {
+      newSvcRowSeq += 1;
+      var id = 'nsvc-' + newSvcRowSeq;
+      var row = document.createElement('div');
+      row.className = 'svc-row';
+      row.id = id;
+      row.innerHTML =
+        '<div><label>خدمة *</label><input type="text" class="nsvc-name" placeholder="اسم الخدمة" value="' + esc((prefill && prefill.name) || '') + '" /></div>' +
+        '<div><label>الموظف المسؤول *</label><select class="nsvc-emp">' + employeeOptionsHtml(prefill && prefill.employeeId) + '</select></div>' +
+        '<button type="button" class="btn-remove" title="حذف الصف">×</button>';
+      row.querySelector('.btn-remove').onclick = function () { row.remove(); };
+      document.getElementById('newSvcRows').appendChild(row);
+    }
+
+    function collectNewServices() {
+      var rows = [];
+      document.querySelectorAll('#newSvcRows .svc-row').forEach(function (row) {
+        var name = (row.querySelector('.nsvc-name').value || '').trim();
+        var emp = row.querySelector('.nsvc-emp').value;
+        if (name || emp) rows.push({ ServiceName: name, AssigneeEmployeeGuide: emp || null });
+      });
+      return rows;
+    }
+
+    function refreshAllEmployeeSelects() {
+      document.querySelectorAll('#newSvcRows .nsvc-emp, #svcEmployee').forEach(function (sel) {
+        var old = sel.value;
+        var isPanel = sel.id === 'svcEmployee';
+        if (isPanel) {
+          sel.disabled = false;
+          sel.innerHTML = employeeOptionsHtml(old);
+        } else {
+          sel.innerHTML = employeeOptionsHtml(old);
+        }
+      });
+    }
+
     function loadClients(cb){
-      fetch(API+'/api/pm/clients').then(r=>r.json()).then(d=>{
+      fetch(API+'/api/pm/clients',{headers:authHeaders()}).then(r=>r.json()).then(d=>{
         var list = d.clients||[];
         ['clientGuide','filterClient'].forEach(function(id){
           var sel=document.getElementById(id);
@@ -70,61 +214,290 @@
       }).catch(()=>{});
     }
 
-    function loadList(){
+    function loadCostCenters(){
+      return fetch(API+'/api/pm/cost-centers',{headers:authHeaders()})
+        .then(r=>r.json())
+        .then(d=>{
+          costCenters = d.cost_centers || [];
+          var sel = document.getElementById('svcDept');
+          var old = sel.value;
+          sel.innerHTML = '<option value="">— اختر القسم أولاً —</option>';
+          costCenters.forEach(function(c){
+            sel.innerHTML += '<option value="'+c.CardGuide+'">'+(c.CostCenterName||c.CostCenterCode||'')+'</option>';
+          });
+          sel.value = old;
+        })
+        .catch(function(){ costCenters = []; });
+    }
+
+    function loadEmployees(){
+      return fetch(API+'/api/pm/employees?active_only=true',{headers:authHeaders()})
+        .then(r=>r.json())
+        .then(d=>{
+          employees = d.employees || [];
+          refreshAllEmployeeSelects();
+          refreshEmployeeOptions();
+        })
+        .catch(function(){ employees = []; refreshAllEmployeeSelects(); refreshEmployeeOptions(); });
+    }
+
+    function refreshEmployeeOptions(){
+      // Panel form: show all employees (department optional); keep dept filter if selected
+      var dept = document.getElementById('svcDept').value;
+      var sel = document.getElementById('svcEmployee');
+      var old = sel.value;
+      sel.disabled = false;
+      var list = employees;
+      if (dept) {
+        list = employees.filter(function(e){
+          return e.CostCenterGuide && String(e.CostCenterGuide).toLowerCase() === String(dept).toLowerCase();
+        });
+      }
+      sel.innerHTML = '<option value="">— اختر الموظف —</option>';
+      list.forEach(function(e){
+        sel.innerHTML += '<option value="'+e.CardGuide+'">'+(e.EmployeeName||'')+'</option>';
+      });
+      if(list.some(function(e){ return e.CardGuide === old; })) sel.value = old;
+    }
+
+    function selectContract(c){
+      selectedContractId = c.CardGuide;
+      selectedContractMeta = c;
+      document.querySelectorAll('#tbody tr').forEach(function(tr){
+        tr.classList.toggle('is-selected', tr.dataset.id === selectedContractId);
+      });
+      var panel = document.getElementById('servicesPanel');
+      panel.hidden = false;
+      document.getElementById('selectedContractLabel').textContent =
+        (c.ClientName || '—') + ' · ' + (c.ContractNumber || c.CardGuide.slice(0,8));
+      document.getElementById('svcName').value = '';
+      document.getElementById('svcNotes').value = '';
+      document.getElementById('svcDept').value = '';
+      refreshEmployeeOptions();
+      loadServices();
+    }
+
+    function loadServices(){
+      if(!selectedContractId) return;
+      fetch(API+'/api/pm/contracts/'+encodeURIComponent(selectedContractId)+'/services',{headers:authHeaders()})
+        .then(r=>r.json())
+        .then(d=>{
+          var list = d.services || [];
+          var tb = document.getElementById('svcTbody');
+          tb.innerHTML = '';
+          list.forEach(function(s){
+            var st = (s.Status || 'open').toLowerCase();
+            var isOpen = st === 'open';
+            var statusLabel = isOpen ? 'مفتوحة' : 'مكتملة';
+            tb.innerHTML += '<tr data-sid="'+esc(s.CardGuide)+'">'+
+              '<td>'+esc(s.ServiceName||'—')+'</td>'+
+              '<td>'+esc(s.CostCenterName||'—')+'</td>'+
+              '<td>'+esc(s.AssigneeEmployeeName||'—')+'</td>'+
+              '<td><span class="svc-status '+esc(st)+'">'+statusLabel+'</span></td>'+
+              '<td>'+(isOpen?'<button type="button" class="btn btn-complete" data-id="'+esc(s.CardGuide)+'">إكمال</button>':'—')+'</td>'+
+            '</tr>';
+          });
+          document.getElementById('svcEmpty').style.display = list.length ? 'none' : 'block';
+        })
+        .catch(e=>msg('خطأ تحميل الخدمات: '+e.message,false));
+    }
+
+    function loadList(preferSelectId){
       var cl=document.getElementById('filterClient').value;
       var url=API+'/api/pm/contracts'+(cl?'?client_id='+encodeURIComponent(cl):'');
-      fetch(url).then(r=>r.json()).then(d=>{
+      fetch(url,{headers:authHeaders()}).then(r=>r.json()).then(d=>{
         var list=d.contracts||[];
         var tb=document.getElementById('tbody');
         tb.innerHTML='';
         list.forEach(c=>{
           var amt = c.Amount ? parseFloat(c.Amount).toLocaleString('ar-EG',{minimumFractionDigits:2})+' '+c.CurrencyCode : '—';
-          tb.innerHTML+='<tr>'+
+          tb.innerHTML+='<tr data-id="'+c.CardGuide+'">'+
             '<td>'+(c.ClientName||'—')+'</td>'+
             '<td><span class="badge">'+(c.ContractNumber||'—')+'</span></td>'+
             '<td>'+(c.ServiceType||'—')+'</td>'+
             '<td>'+(c.StartDate?c.StartDate.slice(0,10):'—')+'</td>'+
             '<td>'+(c.EndDate?c.EndDate.slice(0,10):'—')+'</td>'+
             '<td>'+amt+'</td>'+
-            '<td><button class="btn-del" data-id="'+c.CardGuide+'">حذف</button></td>'+
+            '<td><button type="button" class="btn-del" data-id="'+c.CardGuide+'">حذف</button></td>'+
           '</tr>';
         });
         document.getElementById('empty').style.display=list.length?'none':'block';
         msg('تم تحميل '+list.length+' عقد',true);
+
+        var pickId = preferSelectId || selectedContractId;
+        if(pickId){
+          var found = list.find(function(c){ return c.CardGuide === pickId; });
+          if(found) selectContract(found);
+          else {
+            selectedContractId = null;
+            selectedContractMeta = null;
+            document.getElementById('servicesPanel').hidden = true;
+          }
+        }
       }).catch(e=>msg('خطأ: '+e.message,false));
     }
 
     document.getElementById('btnSave').onclick=function(){
       var cg=document.getElementById('clientGuide').value;
-      if(!cg){msg('اختر العميل أولاً',false);return;}
-      msg('جاري الحفظ...',true);
+      if(!cg){msg('Select a client first',false);return;}
+      var services = collectNewServices();
+      for (var i = 0; i < services.length; i++) {
+        if (!services[i].ServiceName) { msg('Enter a service name in each row', false); return; }
+        if (!services[i].AssigneeEmployeeGuide) { msg('Choose the responsible employee for each service', false); return; }
+      }
+      var amtRaw = (document.getElementById('amount').value || '').trim();
+      var amount = null;
+      if (amtRaw !== '') {
+        amount = Number(amtRaw);
+        if (!isFinite(amount)) { msg('Invalid amount', false); return; }
+        if (Math.abs(amount) >= 1e16) { msg('Amount is too large', false); return; }
+        amount = Math.round(amount * 100) / 100;
+      }
+      msg('Saving...',true);
       var body={
         ClientGuide:cg,
         ContractNumber:document.getElementById('contractNumber').value.trim()||null,
         ServiceType:document.getElementById('serviceType').value.trim()||null,
         StartDate:document.getElementById('startDate').value||null,
         EndDate:document.getElementById('endDate').value||null,
-        Amount:parseFloat(document.getElementById('amount').value)||null,
+        Amount: amount,
         CurrencyCode:document.getElementById('currencyCode').value,
         Notes:document.getElementById('notes').value.trim()||null
       };
-      fetch(API+'/api/pm/contracts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-        .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error(d.detail||r.status)});return r.json();})
-        .then(d=>{msg('تم حفظ العقد',true);loadList();['contractNumber','serviceType','startDate','endDate','amount','notes'].forEach(id=>document.getElementById(id).value='');})
-        .catch(e=>msg('خطأ: '+e.message,false));
+      fetch(API+'/api/pm/contracts',{method:'POST',headers:authHeaders(true),body:JSON.stringify(body)})
+        .then(r=>{if(!r.ok)return r.json().then(d=>{throw new Error((d && (d.detail||d.message))||('HTTP '+r.status))});return r.json();})
+        .then(function(d){
+          var cid = d.CardGuide;
+          var chain = Promise.resolve();
+          services.forEach(function(svc){
+            chain = chain.then(function(){
+              return fetch(API+'/api/pm/contracts/'+encodeURIComponent(cid)+'/services',{
+                method:'POST',
+                headers:authHeaders(true),
+                body: JSON.stringify({
+                  ServiceName: svc.ServiceName,
+                  AssigneeEmployeeGuide: svc.AssigneeEmployeeGuide,
+                  CostCenterGuide: null,
+                  Notes: null
+                })
+              }).then(function(r){
+                if(!r.ok) return r.json().then(function(j){ throw new Error((j && (j.detail||j.message))||('HTTP '+r.status)); });
+                return r.json();
+              });
+            });
+          });
+          return chain.then(function(){ return cid; });
+        })
+        .then(function(cid){
+          msg('Contract saved' + (services.length ? (' with ' + services.length + ' service(s)') : ''), true);
+          ['contractNumber','serviceType','startDate','endDate','amount','notes'].forEach(id=>document.getElementById(id).value='');
+          document.getElementById('newSvcRows').innerHTML = '';
+          addNewSvcRow();
+          loadList(cid);
+        })
+        .catch(e=>msg('Error: '+e.message,false));
     };
 
+    document.getElementById('btnAddSvcRow').onclick = function () { addNewSvcRow(); };
+
     document.getElementById('tbody').addEventListener('click',function(e){
-      if(e.target.classList.contains('btn-del')){
+      var del = e.target.closest('.btn-del');
+      if(del){
+        e.stopPropagation();
         if(!confirm('حذف هذا العقد؟'))return;
-        fetch(API+'/api/pm/contracts/'+e.target.dataset.id,{method:'DELETE'})
-          .then(r=>r.json()).then(()=>loadList()).catch(e=>msg('خطأ: '+e.message,false));
+        fetch(API+'/api/pm/contracts/'+del.dataset.id,{method:'DELETE',headers:authHeaders()})
+          .then(r=>r.json()).then(function(){
+            if(selectedContractId === del.dataset.id){
+              selectedContractId = null;
+              selectedContractMeta = null;
+              document.getElementById('servicesPanel').hidden = true;
+            }
+            loadList();
+          }).catch(e=>msg('خطأ: '+e.message,false));
+        return;
       }
+      var tr = e.target.closest('tr[data-id]');
+      if(!tr) return;
+      var id = tr.dataset.id;
+      var cl = document.getElementById('filterClient').value;
+      var url = API+'/api/pm/contracts'+(cl?'?client_id='+encodeURIComponent(cl):'');
+      fetch(url,{headers:authHeaders()}).then(r=>r.json()).then(d=>{
+        var found = (d.contracts||[]).find(function(c){ return c.CardGuide === id; });
+        if(found) selectContract(found);
+        else {
+          selectContract({
+            CardGuide: id,
+            ClientName: tr.cells[0] ? tr.cells[0].textContent : '',
+            ContractNumber: tr.cells[1] ? tr.cells[1].textContent.trim() : id
+          });
+        }
+      }).catch(function(){
+        selectContract({
+          CardGuide: id,
+          ClientName: tr.cells[0] ? tr.cells[0].textContent : '',
+          ContractNumber: tr.cells[1] ? tr.cells[1].textContent.trim() : id
+        });
+      });
     });
 
-    document.getElementById('btnRefresh').onclick=loadList;
-    document.getElementById('filterClient').onchange=loadList;
+    document.getElementById('svcDept').onchange = refreshEmployeeOptions;
+
+    document.getElementById('btnAddService').onclick = function(){
+      if(!selectedContractId){ msg('اختر عقداً أولاً', false); return; }
+      var name = document.getElementById('svcName').value.trim();
+      var dept = document.getElementById('svcDept').value || null;
+      var emp = document.getElementById('svcEmployee').value;
+      if(!name){ msg('أدخل اسم الخدمة', false); return; }
+      if(!emp){ msg('اختر الموظف المسؤول', false); return; }
+      msg('جاري إضافة الخدمة...', true);
+      var body = {
+        ServiceName: name,
+        CostCenterGuide: dept,
+        AssigneeEmployeeGuide: emp,
+        Notes: document.getElementById('svcNotes').value.trim() || null
+      };
+      fetch(API+'/api/pm/contracts/'+encodeURIComponent(selectedContractId)+'/services', {
+        method: 'POST',
+        headers: authHeaders(true),
+        body: JSON.stringify(body)
+      })
+        .then(function(r){
+          if(!r.ok) return r.json().then(function(d){ throw new Error(d.detail || r.status); });
+          return r.json();
+        })
+        .then(function(){
+          msg('تمت إضافة الخدمة وإنشاء المهمة في مهام العقود', true);
+          document.getElementById('svcName').value = '';
+          document.getElementById('svcNotes').value = '';
+          document.getElementById('svcDept').value = '';
+          refreshEmployeeOptions();
+          loadServices();
+        })
+        .catch(function(e){ msg('خطأ: '+e.message, false); });
+    };
+
+    document.getElementById('svcTbody').addEventListener('click', function(e){
+      var btn = e.target.closest('.btn-complete');
+      if(!btn) return;
+      if(!confirm('إكمال هذه الخدمة؟')) return;
+      msg('جاري الإكمال...', true);
+      fetch(API+'/api/pm/contracts/services/'+encodeURIComponent(btn.dataset.id)+'/complete', {
+        method: 'POST',
+        headers: authHeaders()
+      })
+        .then(function(r){
+          if(!r.ok) return r.json().then(function(d){ throw new Error(d.detail || r.status); });
+          return r.json();
+        })
+        .then(function(){ msg('تم إكمال الخدمة', true); loadServices(); })
+        .catch(function(e){ msg('خطأ: '+e.message, false); });
+    });
+
+    document.getElementById('btnRefresh').onclick=function(){ loadList(); };
+    document.getElementById('filterClient').onchange=function(){ loadList(); };
     loadClients();
+    loadCostCenters();
+    loadEmployees().then(function(){ addNewSvcRow(); });
     loadList();
   })();
   </script>

@@ -15,13 +15,14 @@
       <div class="page-hero-body">
         <div class="page-hero-label">وحدة النظام</div>
         <h1>خصائص المهام</h1>
-        <p>قوالب وخصائص المهام المتكررة</p>
+        <p>قوالبك الخاصة فقط — كل موظف له قوالب منفصلة</p>
       </div>
     </div>
   </header>
 
         <div class="card form-container">
             <h3 class="card-section-title" id="templateFormTitle">خاصية مهام جديدة</h3>
+            <p class="muted small" style="margin-top:0;">هذه القوالب خاصة بحسابك ولن يراها موظفون آخرون.</p>
             <form id="templateForm">
                 <div class="form-group">
                     <label>اسم الخاصية *</label>
@@ -58,7 +59,7 @@
             </form>
         </div>
         
-        <h2 class="card-section-title">خصائص المهام المعرّفة</h2>
+        <h2 class="card-section-title">قوالبي</h2>
         <div class="action-bar">
             <button class="btn-primary" onclick="loadTemplates()">🔄 تحديث</button>
         </div>
@@ -71,11 +72,33 @@
         let stepsCount = 0;
         let templatesCache = [];
         let editingTemplateId = null;
+        let authToken = '';
+        try { authToken = localStorage.getItem('pm_auth_token') || ''; } catch (e) {}
+
+        window.addEventListener('message', function (ev) {
+            if (ev.data && ev.data.type === 'pm-auth-session' && ev.data.token) {
+                authToken = ev.data.token;
+            }
+        });
+
+        function authHeaders(json) {
+            const h = {};
+            if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+            if (json) h['Content-Type'] = 'application/json';
+            return h;
+        }
         
         async function loadTemplates() {
             try {
-                const res = await fetch(`${API_BASE}/task-templates`);
+                const res = await fetch(`${API_BASE}/task-templates`, {
+                    headers: authHeaders(),
+                    credentials: 'include'
+                });
                 const data = await res.json();
+                if (res.status === 401) {
+                    document.getElementById('templatesList').innerHTML = '<div class="empty-state">مطلوب تسجيل الدخول</div>';
+                    return;
+                }
                 templatesCache = data.templates || [];
                 displayTemplates(templatesCache);
             } catch (e) {
@@ -88,7 +111,7 @@
             const container = document.getElementById('templatesList');
             
             if (!templates || templates.length === 0) {
-                container.innerHTML = '<div class="empty-state"><span class="empty-state-icon">📋</span><p>لا توجد قوالب</p></div>';
+                container.innerHTML = '<div class="empty-state"><span class="empty-state-icon">📋</span><p>لا توجد قوالب خاصة بك بعد — أنشئ قالباً أعلاه</p></div>';
                 return;
             }
             
@@ -232,7 +255,8 @@
                     : `${API_BASE}/task-templates/create`;
                 const res = await fetch(url, {
                     method: editingTemplateId ? 'PATCH' : 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: authHeaders(true),
+                    credentials: 'include',
                     body: JSON.stringify({
                         template_name: name,
                         description: description,
@@ -247,7 +271,7 @@
                     resetTemplateForm();
                     loadTemplates();
                 } else {
-                    alert(`❌ خطأ: ${data.message}`);
+                    alert(`❌ خطأ: ${data.message || data.detail || 'failed'}`);
                 }
             } catch (e) {
                 alert(`❌ خطأ: ${e.message}`);
@@ -258,12 +282,18 @@
             if (!confirm('هل أنت متأكد من حذف هذه الخاصية؟')) return;
             
             try {
-                const res = await fetch(`${API_BASE}/task-templates/${id}`, {method: 'DELETE'});
+                const res = await fetch(`${API_BASE}/task-templates/${id}`, {
+                    method: 'DELETE',
+                    headers: authHeaders(),
+                    credentials: 'include'
+                });
                 const data = await res.json();
                 
                 if (data.status === 'success') {
                     alert('✅ تم حذف الخاصية!');
                     loadTemplates();
+                } else {
+                    alert(`❌ ${data.message || data.detail || 'تعذر الحذف'}`);
                 }
             } catch (e) {
                 alert(`❌ خطأ: ${e.message}`);
