@@ -988,12 +988,59 @@ def ensure_all_tables(conn):
             pass
         errors.append(f"seed_cs_desk: {e}")
 
+    # Extra ensures previously only on API startup
+    extras = []
+    try:
+        ensure_task_templates_owner(conn)
+        extras.append("PM_TaskTemplates.OwnerEmployeeGuide")
+    except Exception as e:
+        errors.append(f"task_templates_owner: {e}")
+
+    try:
+        ensure_contract_services(conn)
+        extras.append("PM_ContractServices(migrate)")
+    except Exception as e:
+        errors.append(f"contract_services: {e}")
+
+    try:
+        from role_pages import ensure_role_pages_table
+        rp = ensure_role_pages_table(conn)
+        extras.append("PM_RolePages")
+        if rp.get("seeded_roles"):
+            extras.append("PM_RolePages.seed:" + ",".join(rp["seeded_roles"]))
+    except Exception as e:
+        errors.append(f"role_pages: {e}")
+
+    try:
+        from document_workflow import ensure_document_workflow_tables
+        ensure_document_workflow_tables(conn)
+        extras.append("PM_DocumentRequests/Circulation(+ResponseLink)")
+    except Exception as e:
+        errors.append(f"document_workflow: {e}")
+
+    try:
+        from phase2_identity import run_phase2_identity_migration
+        run_phase2_identity_migration(conn)
+        extras.append("phase2_identity")
+    except Exception as e:
+        errors.append(f"phase2: {e}")
+
+    try:
+        from phase3_task_sources import run_phase3_task_source_migration
+        p3 = run_phase3_task_source_migration(conn)
+        extras.append("phase3_task_sources")
+        if p3.get("columns_ensured"):
+            altered.extend(["phase3:" + c for c in p3["columns_ensured"]])
+    except Exception as e:
+        errors.append(f"phase3: {e}")
+
     return {
         "status": "success" if not errors else "partial",
         "message": "تم تهيئة الجداول الناقصة فقط (بدون حذف بيانات)",
         "created": created,
         "already_existed": skipped,
         "altered": altered,
+        "extras": extras,
         "errors": errors or None,
         "timestamp": datetime.now().isoformat(),
     }

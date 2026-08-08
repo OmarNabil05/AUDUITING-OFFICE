@@ -1,6 +1,11 @@
 @echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+echo Starting Practice Management...
+echo UI: http://127.0.0.1:3333/
+echo Requires ODBC Driver 17 or 18 for SQL Server
 cd /d "%~dp0backend"
-echo تشغيل نظام إدارة الممارسة...
-echo الواجهة: http://127.0.0.1:2223/
-python -m uvicorn api_server:app --host 0.0.0.0 --port 2223
+set PYTHONIOENCODING=utf-8
+set PYTHONUTF8=1
+python run_app.py
 pause

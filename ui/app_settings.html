@@ -189,13 +189,15 @@
         
         <p>ستقوم هذه العملية بإنشاء الجداول الناقصة فقط (لا تحذف بيانات موجودة ولا تمس جداول TBL*):</p>
         <ul>
-          <li>أساسي: PM_CostCenters, PM_Clients, PM_Employees, PM_Tasks, PM_Contracts, PM_Missions, PM_Documents, PM_Emails, PM_GPS_Log</li>
-          <li>مستخدمون: PM_Roles, PM_Users, PM_Permissions, PM_UserPermissions</li>
+          <li>أساسي: PM_CostCenters, PM_Clients, PM_Employees, PM_Tasks, PM_Contracts, PM_ContractServices, PM_Missions, PM_Documents, PM_Emails, PM_GPS_Log</li>
+          <li>مستخدمون وصلاحيات: PM_Roles, PM_Users, PM_Permissions, PM_UserPermissions, PM_RolePages</li>
           <li>سير عمل: PM_Cases, PM_WorkflowTasks, PM_Hierarchy, PM_ActivityLog</li>
-          <li>مهام v2: PM_TaskTemplates, PM_TaskTemplateSteps, PM_TaskSteps, PM_Reminders, PM_ClientRequests</li>
+          <li>مهام v2: PM_TaskTemplates (+OwnerEmployeeGuide), PM_TaskTemplateSteps, PM_TaskSteps, PM_Reminders, PM_ClientRequests</li>
+          <li>مستندات: PM_DocumentRequests (+ResponseLink), PM_DocumentCirculation, PM_UserNotifications</li>
           <li>بورتال: sys_settings, client_*, email_templates</li>
           <li>مراسلات وتوجيه: PM_Correspondence, PM_RoutingPackages, PM_RoutingAssignments, PM_DeskNotifications</li>
           <li>مالي: invoices, invoice_items, payments, expenses</li>
+          <li>ترحيلات: Phase2 هوية/أدوار، Phase3 مصادر المهام، ترحيل خدمات العقود</li>
           <li>بيانات أولية: دور CS + مركز تكلفة CC-CS إن لم يكونا موجودين</li>
         </ul>
         
@@ -372,8 +374,9 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || data.message || 'فشل التهيئة');
         const created = (data.created || []).length ? data.created.join(', ') : 'لا جديد (الكل موجود)';
+        const extras = (data.extras || []).length ? `\nإضافات: ${data.extras.join(', ')}` : '';
         const errs = data.errors ? `\nتحذيرات: ${data.errors.join(' | ')}` : '';
-        showMsg('initMsg', `✅ ${data.message || 'تمت التهيئة'}\nتم الإنشاء: ${created}${errs}`, data.errors ? 'info' : 'success');
+        showMsg('initMsg', `✅ ${data.message || 'تمت التهيئة'}\nتم الإنشاء: ${created}${extras}${errs}`, data.errors ? 'info' : 'success');
       } catch (e) {
         showMsg('initMsg', `❌ خطأ: ${e.message}`, 'error');
       } finally {

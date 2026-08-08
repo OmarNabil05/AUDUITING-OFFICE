@@ -29,3 +29,8 @@ ui/assets/client-portal-uploads/
 # Frontend build
 ui/node_modules/
 
+# PyInstaller
+build/
+dist/
+*.spec.bak
+

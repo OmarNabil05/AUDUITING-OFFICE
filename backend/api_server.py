@@ -3,6 +3,7 @@
 مكتب محاسبة — مستقل 100% — متصل بـ SQL Server
 """
 import os
+import sys
 from fastapi import FastAPI, HTTPException, Body
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
@@ -11,9 +12,25 @@ from starlette.requests import Request
 from pathlib import Path
 import json
 
-# المجلد الجذر للمشروع
-BASE_DIR = Path(__file__).resolve().parents[1]
-UI_DIR = BASE_DIR / "ui"
+# المجلد الجذر — يدعم التشغيل من المصدر أو من ملف exe (PyInstaller)
+def _resolve_roots():
+    if getattr(sys, "frozen", False):
+        app_root = Path(sys.executable).resolve().parent
+        bundle = Path(getattr(sys, "_MEIPASS", str(app_root)))
+    else:
+        app_root = Path(__file__).resolve().parents[1]
+        bundle = app_root
+    return app_root, bundle
+
+
+APP_ROOT, BUNDLE_ROOT = _resolve_roots()
+BASE_DIR = APP_ROOT
+UI_DIR = BUNDLE_ROOT / "ui"
+# Fallback: ui next to exe (onedir copy)
+if not UI_DIR.exists():
+    alt = APP_ROOT / "ui"
+    if alt.exists():
+        UI_DIR = alt
 
 
 class PrettyJSONResponse(JSONResponse):
@@ -283,9 +300,16 @@ def pm_settings():
 @app.get("/api/settings/connection")
 def api_settings_get():
     try:
-        from config import get_settings
+        from config import get_settings, get_odbc_driver_name
         d = get_settings()
-        return {"server": d.get("server", ""), "port": d.get("port", 1411), "database": d.get("database", ""), "uid": d.get("uid", ""), "password": d.get("password", "")}
+        return {
+            "server": d.get("server", ""),
+            "port": d.get("port", 1411),
+            "database": d.get("database", ""),
+            "uid": d.get("uid", ""),
+            "password": d.get("password", ""),
+            "odbc_driver": get_odbc_driver_name(),
+        }
     except Exception:
         return {"server": "", "port": 1411, "database": "", "uid": "", "password": ""}
 

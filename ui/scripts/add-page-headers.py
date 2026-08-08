@@ -29,7 +29,9 @@ HERO = '''  <header class="page-hero">
 
 
 def hero(icon, title, subtitle):
-    return HERO.format(icon=icon, title=title, subtitle=subtitle).replace("<motion", "<motion").replace("</motion>", "</motion>")
+    return HERO.format(icon=icon, title=title, subtitle=subtitle)
+    # .replace("<motion", "<motion").replace("</motion>", "</motion>")
+    # repeated part so i left it out 
 
 
 def main():
