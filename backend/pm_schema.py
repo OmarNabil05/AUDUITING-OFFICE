@@ -697,6 +697,27 @@ CREATE TABLE PM_DocumentCirculation (
     ClosedAt DATETIME NULL
 )
 """),
+    # Employee problem reports (soft UUID refs to PM_Users / PM_Employees — no hard FKs)
+    ("PM_Problems", """
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+CREATE TABLE PM_Problems (
+    ProblemId UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    UserGuide UNIQUEIDENTIFIER NOT NULL,
+    EmployeeGuide UNIQUEIDENTIFIER NULL,
+    Description NVARCHAR(MAX) NOT NULL,
+    ProblemType NVARCHAR(50) NOT NULL,
+    Priority NVARCHAR(50) NOT NULL,
+    ScreenshotPath NVARCHAR(500) NULL,
+    ApplicationVersion NVARCHAR(50) NULL,
+    ContextJson NVARCHAR(MAX) NULL,
+    Status NVARCHAR(50) NOT NULL DEFAULT N'New',
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+    UpdatedAt DATETIME NULL,
+    CursorNotifyStatus NVARCHAR(50) NOT NULL DEFAULT N'Pending',
+    CursorNotifyAt DATETIME NULL,
+    CursorNotifyAttempts INT NOT NULL DEFAULT 0
+)
+"""),
 ]
 
 # Extra columns if an older PM_Tasks already exists without v2/approval fields
@@ -795,6 +816,51 @@ ALTER TABLE PM_TaskSteps ADD CompletedAt DATETIME NULL
 IF EXISTS (SELECT * FROM sys.tables WHERE name = 'client_users')
 AND COL_LENGTH('client_users', 'pm_client_guide') IS NULL
 ALTER TABLE client_users ADD pm_client_guide NVARCHAR(50) NULL
+"""),
+    ("IX_PM_Problems_Status", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_PM_Problems_Status' AND object_id = OBJECT_ID('PM_Problems'))
+CREATE INDEX IX_PM_Problems_Status ON PM_Problems(Status)
+"""),
+    ("IX_PM_Problems_CreatedAt", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_PM_Problems_CreatedAt' AND object_id = OBJECT_ID('PM_Problems'))
+CREATE INDEX IX_PM_Problems_CreatedAt ON PM_Problems(CreatedAt)
+"""),
+    ("IX_PM_Problems_Status_CreatedAt", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_PM_Problems_Status_CreatedAt' AND object_id = OBJECT_ID('PM_Problems'))
+CREATE INDEX IX_PM_Problems_Status_CreatedAt ON PM_Problems(Status, CreatedAt)
+"""),
+    ("IX_PM_Problems_UserGuide", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_PM_Problems_UserGuide' AND object_id = OBJECT_ID('PM_Problems'))
+CREATE INDEX IX_PM_Problems_UserGuide ON PM_Problems(UserGuide)
+"""),
+    ("IX_PM_Problems_EmployeeGuide", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_PM_Problems_EmployeeGuide' AND object_id = OBJECT_ID('PM_Problems'))
+CREATE INDEX IX_PM_Problems_EmployeeGuide ON PM_Problems(EmployeeGuide)
+"""),
+    ("PM_Problems.CursorNotifyStatus", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND COL_LENGTH('PM_Problems', 'CursorNotifyStatus') IS NULL
+ALTER TABLE PM_Problems ADD CursorNotifyStatus NVARCHAR(50) NOT NULL CONSTRAINT DF_PM_Problems_CursorNotifyStatus DEFAULT N'Pending'
+"""),
+    ("PM_Problems.CursorNotifyAt", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND COL_LENGTH('PM_Problems', 'CursorNotifyAt') IS NULL
+ALTER TABLE PM_Problems ADD CursorNotifyAt DATETIME NULL
+"""),
+    ("PM_Problems.CursorNotifyAttempts", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND COL_LENGTH('PM_Problems', 'CursorNotifyAttempts') IS NULL
+ALTER TABLE PM_Problems ADD CursorNotifyAttempts INT NOT NULL CONSTRAINT DF_PM_Problems_CursorNotifyAttempts DEFAULT 0
+"""),
+    ("IX_PM_Problems_CursorNotifyStatus", """
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PM_Problems')
+AND NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_PM_Problems_CursorNotifyStatus' AND object_id = OBJECT_ID('PM_Problems'))
+CREATE INDEX IX_PM_Problems_CursorNotifyStatus ON PM_Problems(CursorNotifyStatus)
 """),
 ]
 

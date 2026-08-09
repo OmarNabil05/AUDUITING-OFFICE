@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>الإبلاغ عن مشكلة — مكتب كمال عبود</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/app.css?v=20260809a" />
+  <style>
+    @keyframes fb-spin { to { transform: rotate(360deg); } }
+    .report-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: "Tajawal", system-ui, sans-serif;
+    }
+    .report-main {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 1.5rem 1rem 2.5rem;
+    }
+    .report-card {
+      width: 100%;
+      max-width: 28rem;
+    }
+    .report-card h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+    .report-card .sub {
+      margin: 0 0 1.15rem;
+      color: var(--muted, #9aa4b2);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body class="report-shell font-tajawal text-text bg-office-bg bg-office-photo bg-cover bg-fixed bg-[center_right] relative">
+  <div class="fixed inset-0 -z-10 pointer-events-none bg-gradient-to-l from-office-bg/80 via-office-bg/55 to-office-bg/25"></div>
+
+  <header class="sticky top-0 z-40 h-14 shrink-0 px-3 sm:px-5 flex items-center justify-between gap-3 border-b border-white/[0.06] bg-office-bg-elevated/95 backdrop-blur-md">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-[10px] bg-gradient-accent flex items-center justify-center text-sm font-extrabold shrink-0">🏢</div>
+      <div class="min-w-0">
+        <div class="text-sm sm:text-base font-bold truncate">مكتب كمال عبود</div>
+        <div class="text-[0.7rem] sm:text-xs text-muted truncate">الإبلاغ عن مشكلة</div>
+      </div>
+    </div>
+    <a href="/" class="shrink-0 px-2.5 py-1.5 rounded-lg border border-white/[0.08] bg-office-surface text-text hover:bg-white/[0.06] text-xs sm:text-sm no-underline">العودة للنظام</a>
+  </header>
+
+  <main class="report-main">
+    <div class="modal report-card">
+      <h1>🐛 الإبلاغ عن مشكلة</h1>
+      <p class="sub">صف ما واجهته بوضوح. يمكنك إرفاق لقطة شاشة إن أردت.</p>
+      <div id="fbPageMount"></div>
+    </div>
+  </main>
+
+  <script src="/static/assets/feedback-report.js?v=20260809a"></script>
+</body>
+</html>

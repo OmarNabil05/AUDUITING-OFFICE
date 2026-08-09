@@ -9,5 +9,9 @@
   "xtra_port": 1411,
   "xtra_database": "La7_ahmedsalman2026",
   "xtra_uid": "LA7",
-  "xtra_password": "LA72020"
+  "xtra_password": "LA72020",
+  "problems_agent_token": "change-me-long-random-token",
+  "cursor_automation_webhook_url": "",
+  "cursor_automation_auth_token": "",
+  "problems_api_public_base_url": ""
 }

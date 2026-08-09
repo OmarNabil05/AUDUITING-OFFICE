@@ -20,6 +20,9 @@
       </div>
     </div>
     <div class="flex items-center gap-2 text-xs sm:text-sm shrink-0">
+      <button id="btnReportProblem" type="button"
+        class="shrink-0 px-2.5 py-1.5 rounded-lg border border-white/[0.08] bg-office-surface text-text hover:bg-white/[0.06] text-[0.7rem] sm:text-xs"
+        title="الإبلاغ عن مشكلة"><span class="sm:hidden">🐛</span><span class="hidden sm:inline">🐛 الإبلاغ عن مشكلة</span></button>
       <div class="hidden sm:flex flex-col items-end leading-tight me-1">
         <span id="authUserName" class="font-semibold truncate max-w-[140px]">—</span>
         <span id="authUserRole" class="text-[0.68rem] text-muted truncate max-w-[140px]">—</span>
@@ -117,9 +120,21 @@
     </div>
   </main>
 
+  <style>
+    @keyframes fb-spin { to { transform: rotate(360deg); } }
+  </style>
+
+  <div class="modal-overlay" id="feedbackModal" aria-hidden="true" role="dialog" aria-labelledby="feedbackModalTitle">
+    <div class="modal" style="max-width:28rem;">
+      <h3 id="feedbackModalTitle" style="margin:0 0 1rem;font-size:1.05rem;font-weight:700;">🐛 الإبلاغ عن مشكلة</h3>
+      <div id="fbModalMount"></div>
+    </div>
+  </div>
+
+  <script src="/static/assets/feedback-report.js?v=20260809a"></script>
   <script>
     (function () {
-      var UI_BUILD = '20260802n';
+      var UI_BUILD = '20260809a';
       var STORAGE_MODULE = 'pm_last_module';
       var STORAGE_BASE = 'pm_last_base';
 

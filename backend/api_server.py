@@ -102,6 +102,11 @@ from management import router as management_router, init_management
 init_management(get_pm_connection)
 app.include_router(management_router)
 
+# بلاغات الموظفين
+from problems import router as problems_router, init_problems
+init_problems(get_pm_connection)
+app.include_router(problems_router)
+
 
 @app.middleware("http")
 async def require_office_auth(request: Request, call_next):
@@ -118,6 +123,9 @@ async def require_office_auth(request: Request, call_next):
     if path.startswith("/api/client-portal"):
         return await call_next(request)
     if path in ("/api/health", "/api/pm/settings") or path.startswith("/api/settings"):
+        return await call_next(request)
+    # Problems API: route-level auth (JWT for POST; JWT or agent token for GET)
+    if path.startswith("/api/pm/problems"):
         return await call_next(request)
     if (
         path.startswith("/api/pm")
@@ -413,6 +421,14 @@ def dashboard_page():
 def office_login_page():
     """بوابة دخول موظفي المكتب."""
     fp = UI_DIR / "office-login.html"
+    if fp.exists():
+        return FileResponse(str(fp))
+    raise HTTPException(404, "Not found")
+
+@app.get("/report-problem")
+def report_problem_page():
+    """صفحة إبلاغ الموظفين عن مشكلة (واجهة فقط في هذه المرحلة)."""
+    fp = UI_DIR / "report-problem.html"
     if fp.exists():
         return FileResponse(str(fp))
     raise HTTPException(404, "Not found")
